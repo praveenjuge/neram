@@ -1,6 +1,6 @@
 #!/usr/bin/env bun
-// Renders the Open Graph images to public/og at build time (they used to be
-// `next/og` routes). One image for the home page, one per docs page.
+// Renders the Open Graph images to public/og at build time: one for the home
+// page and one per docs page.
 import { resolve } from "node:path"
 
 import { Resvg } from "@resvg/resvg-js"
@@ -14,7 +14,7 @@ const outDir = resolve(root, "public/og")
 const docsDir = resolve(root, "content/docs")
 const size = { width: 1200, height: 630 }
 
-// Geist regular, the face `next/og` drew these images with.
+// Geist regular, the typeface of the original share images.
 const fonts = [
   {
     name: "Geist",

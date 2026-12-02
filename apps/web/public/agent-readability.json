@@ -8,7 +8,7 @@
     "sitemap": "https://neram.praveenjuge.com/sitemap.xml"
   },
   "description": "Projects hold all work. One optional Sprint keeps humans and agents focused on what matters now.",
-  "generator": "@neram/web (next.js)",
+  "generator": "@neram/web (TanStack Start on Cloudflare Workers)",
   "name": "Neram",
   "site": "https://neram.praveenjuge.com",
   "contentUsage": {
