@@ -3,12 +3,15 @@ import tailwindcss from "@tailwindcss/vite"
 import { tanstackStart } from "@tanstack/react-start/plugin/vite"
 import react from "@vitejs/plugin-react"
 import { fumadocsMdx } from "fumadocs-mdx/vite"
+import { readdirSync } from "node:fs"
 import { defineConfig } from "vite"
 
 // Docs pages and the text dumps for agents. The dumps are server routes;
 // prerendering turns all of them into static assets that Cloudflare serves
 // without running the Worker.
-const docsSlugs = ["index", "cli", "mcp", "concepts", "reference", "privacy", "terms"]
+const docsSlugs = readdirSync(new URL("content/docs", import.meta.url))
+  .filter((file) => file.endsWith(".mdx"))
+  .map((file) => file.slice(0, -".mdx".length))
 const staticPages = [
   "/",
   ...docsSlugs.map((slug) => (slug === "index" ? "/docs" : `/docs/${slug}`)),

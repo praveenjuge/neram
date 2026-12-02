@@ -24,6 +24,7 @@ export function SiteFooter() {
             className="transition hover:text-foreground"
             to="/docs/$"
             params={{ _splat: "privacy" }}
+            preload={false}
           >
             Privacy
           </Link>
@@ -31,6 +32,7 @@ export function SiteFooter() {
             className="transition hover:text-foreground"
             to="/docs/$"
             params={{ _splat: "terms" }}
+            preload={false}
           >
             Terms
           </Link>
