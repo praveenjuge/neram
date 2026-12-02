@@ -1,5 +1,0 @@
-{
-  "framework": "nextjs",
-  "installCommand": "bun install --frozen-lockfile",
-  "buildCommand": "cd ../.. && if [ \"$VERCEL_ENV\" = \"production\" ]; then bun run deploy:convex; else bun run build --filter=@neram/web; fi"
-}

@@ -1,4 +1,4 @@
-// Brand pieces for `next/og` images, mirroring `components/logo.tsx`.
+// Brand pieces for the Open Graph images, mirroring `components/logo.tsx`.
 // The wordmark is Sora Bold traced to outlines, so share
 // images need no font download and other text keeps the default face.
 

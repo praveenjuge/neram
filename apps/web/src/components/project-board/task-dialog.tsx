@@ -1,5 +1,3 @@
-"use client"
-
 import { useQuery } from "convex-helpers/react/cache"
 import { useMutation } from "convex/react"
 import type { FunctionReturnType } from "convex/server"

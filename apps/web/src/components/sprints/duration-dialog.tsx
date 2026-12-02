@@ -1,5 +1,3 @@
-"use client"
-
 import { useMutation, useQuery } from "convex/react"
 import { CalendarClock } from "lucide-react"
 import { useState } from "react"

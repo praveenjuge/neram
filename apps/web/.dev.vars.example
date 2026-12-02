@@ -1,0 +1,7 @@
+# Worker runtime values for `bun run dev` / `bun run preview`.
+# Copy to .dev.vars. Production sets these in wrangler.jsonc (vars) and
+# with `wrangler secret put` (secrets).
+CLERK_SECRET_KEY=
+NERAM_CONVEX_URL=
+NERAM_CLERK_FRONTEND_API_URL=
+NERAM_CLERK_OAUTH_CLIENT_ID=

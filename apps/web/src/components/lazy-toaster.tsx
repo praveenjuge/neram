@@ -1,12 +1,16 @@
-"use client"
+import { ClientOnly } from "@tanstack/react-router"
+import { lazy, Suspense } from "react"
 
-import dynamic from "next/dynamic"
-
-const Toaster = dynamic(
-  () => import("@/components/ui/sonner").then((mod) => mod.Toaster),
-  { ssr: false }
+const Toaster = lazy(() =>
+  import("@/components/ui/sonner").then((mod) => ({ default: mod.Toaster }))
 )
 
 export function LazyToaster() {
-  return <Toaster position="bottom-right" />
+  return (
+    <ClientOnly>
+      <Suspense fallback={null}>
+        <Toaster position="bottom-right" />
+      </Suspense>
+    </ClientOnly>
+  )
 }

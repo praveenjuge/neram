@@ -23,14 +23,13 @@ dist-ssr
 *.njsproj
 *.sln
 *.sw?
-.vercel
-apps/web/.next
+.wrangler
+.dev.vars*
+!.dev.vars.example
 apps/web/.source
-apps/web/next-env.d.ts
-apps/web/tsconfig.tsbuildinfo
-
-apps/web/test-results
-apps/web/playwright-report
+apps/web/.tanstack
+apps/web/public/og
+apps/web/worker-configuration.d.ts
 
 # Apple app (apps/apple)
 xcuserdata/

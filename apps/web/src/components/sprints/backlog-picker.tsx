@@ -1,5 +1,3 @@
-"use client"
-
 import { useMutation, useQuery } from "convex/react"
 import { Search } from "lucide-react"
 import { useMemo, useState } from "react"

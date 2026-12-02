@@ -1,5 +1,3 @@
-"use client"
-
 import { usePaginatedQuery, useQuery } from "convex/react"
 
 import { api } from "@neram/convex/api"

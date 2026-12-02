@@ -1,5 +1,3 @@
-"use client"
-
 import { useMutation, useQuery } from "convex/react"
 import { Play } from "lucide-react"
 import type { ReactNode } from "react"

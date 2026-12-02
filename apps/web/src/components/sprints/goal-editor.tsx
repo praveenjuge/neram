@@ -1,5 +1,3 @@
-"use client"
-
 import { useMutation } from "convex/react"
 import { Check, Pencil, X } from "lucide-react"
 import { useState } from "react"

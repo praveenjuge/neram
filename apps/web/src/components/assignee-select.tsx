@@ -1,4 +1,4 @@
-import { useUser } from "@clerk/nextjs"
+import { useUser } from "@clerk/tanstack-react-start"
 
 import { Label } from "@/components/ui/label"
 import {
