@@ -17,8 +17,10 @@ import { Route as IndexDotmdxRouteImport } from './routes/[index][.]mdx'
 import { Route as LlmsFullDottxtRouteImport } from './routes/llms-full[.]txt'
 import { Route as LlmsDottxtRouteImport } from './routes/llms[.]txt'
 import { Route as McpRouteImport } from './routes/mcp'
+import { Route as SignInRouteImport } from './routes/sign-in'
 import { Route as SitemapDotxmlRouteImport } from './routes/sitemap[.]xml'
 import { Route as DotwellKnownAppleAppSiteAssociationRouteImport } from './routes/[.]well-known/apple-app-site-association'
+import { Route as DotwellKnownNeramAgentDotjsonRouteImport } from './routes/[.]well-known/neram-agent[.]json'
 import { Route as DotwellKnownOauthProtectedResourceRouteImport } from './routes/[.]well-known/oauth-protected-resource'
 import { Route as ApiAgentConfigRouteImport } from './routes/api/agent-config'
 import { Route as ApiSearchRouteImport } from './routes/api/search'
@@ -74,6 +76,11 @@ const McpRoute = McpRouteImport.update({
   path: '/mcp',
   getParentRoute: () => rootRouteImport,
 } as any)
+const SignInRoute = SignInRouteImport.update({
+  id: '/sign-in',
+  path: '/sign-in',
+  getParentRoute: () => rootRouteImport,
+} as any)
 const SitemapDotxmlRoute = SitemapDotxmlRouteImport.update({
   id: '/sitemap.xml',
   path: '/sitemap.xml',
@@ -83,6 +90,12 @@ const DotwellKnownAppleAppSiteAssociationRoute =
   DotwellKnownAppleAppSiteAssociationRouteImport.update({
     id: '/.well-known/apple-app-site-association',
     path: '/.well-known/apple-app-site-association',
+    getParentRoute: () => rootRouteImport,
+  } as any)
+const DotwellKnownNeramAgentDotjsonRoute =
+  DotwellKnownNeramAgentDotjsonRouteImport.update({
+    id: '/.well-known/neram-agent.json',
+    path: '/.well-known/neram-agent.json',
     getParentRoute: () => rootRouteImport,
   } as any)
 const DotwellKnownOauthProtectedResourceRoute =
@@ -172,9 +185,11 @@ export interface FileRoutesByFullPath {
   '/llms-full.txt': typeof LlmsFullDottxtRoute
   '/llms.txt': typeof LlmsDottxtRoute
   '/mcp': typeof McpRoute
+  '/sign-in': typeof SignInRoute
   '/sitemap.xml': typeof SitemapDotxmlRoute
   '/w/$organizationSlug': typeof WOrganizationSlugRouteRouteWithChildren
   '/.well-known/apple-app-site-association': typeof DotwellKnownAppleAppSiteAssociationRoute
+  '/.well-known/neram-agent.json': typeof DotwellKnownNeramAgentDotjsonRoute
   '/.well-known/oauth-protected-resource': typeof DotwellKnownOauthProtectedResourceRoute
   '/api/agent-config': typeof ApiAgentConfigRoute
   '/api/search': typeof ApiSearchRoute
@@ -198,9 +213,11 @@ export interface FileRoutesByTo {
   '/llms-full.txt': typeof LlmsFullDottxtRoute
   '/llms.txt': typeof LlmsDottxtRoute
   '/mcp': typeof McpRoute
+  '/sign-in': typeof SignInRoute
   '/sitemap.xml': typeof SitemapDotxmlRoute
   '/w/$organizationSlug': typeof WOrganizationSlugRouteRouteWithChildren
   '/.well-known/apple-app-site-association': typeof DotwellKnownAppleAppSiteAssociationRoute
+  '/.well-known/neram-agent.json': typeof DotwellKnownNeramAgentDotjsonRoute
   '/.well-known/oauth-protected-resource': typeof DotwellKnownOauthProtectedResourceRoute
   '/api/agent-config': typeof ApiAgentConfigRoute
   '/api/search': typeof ApiSearchRoute
@@ -225,9 +242,11 @@ export interface FileRoutesById {
   '/llms-full.txt': typeof LlmsFullDottxtRoute
   '/llms.txt': typeof LlmsDottxtRoute
   '/mcp': typeof McpRoute
+  '/sign-in': typeof SignInRoute
   '/sitemap.xml': typeof SitemapDotxmlRoute
   '/w/$organizationSlug': typeof WOrganizationSlugRouteRouteWithChildren
   '/.well-known/apple-app-site-association': typeof DotwellKnownAppleAppSiteAssociationRoute
+  '/.well-known/neram-agent.json': typeof DotwellKnownNeramAgentDotjsonRoute
   '/.well-known/oauth-protected-resource': typeof DotwellKnownOauthProtectedResourceRoute
   '/api/agent-config': typeof ApiAgentConfigRoute
   '/api/search': typeof ApiSearchRoute
@@ -253,9 +272,11 @@ export interface FileRouteTypes {
     | '/llms-full.txt'
     | '/llms.txt'
     | '/mcp'
+    | '/sign-in'
     | '/sitemap.xml'
     | '/w/$organizationSlug'
     | '/.well-known/apple-app-site-association'
+    | '/.well-known/neram-agent.json'
     | '/.well-known/oauth-protected-resource'
     | '/api/agent-config'
     | '/api/search'
@@ -279,9 +300,11 @@ export interface FileRouteTypes {
     | '/llms-full.txt'
     | '/llms.txt'
     | '/mcp'
+    | '/sign-in'
     | '/sitemap.xml'
     | '/w/$organizationSlug'
     | '/.well-known/apple-app-site-association'
+    | '/.well-known/neram-agent.json'
     | '/.well-known/oauth-protected-resource'
     | '/api/agent-config'
     | '/api/search'
@@ -305,9 +328,11 @@ export interface FileRouteTypes {
     | '/llms-full.txt'
     | '/llms.txt'
     | '/mcp'
+    | '/sign-in'
     | '/sitemap.xml'
     | '/w/$organizationSlug'
     | '/.well-known/apple-app-site-association'
+    | '/.well-known/neram-agent.json'
     | '/.well-known/oauth-protected-resource'
     | '/api/agent-config'
     | '/api/search'
@@ -332,9 +357,11 @@ export interface RootRouteChildren {
   LlmsFullDottxtRoute: typeof LlmsFullDottxtRoute
   LlmsDottxtRoute: typeof LlmsDottxtRoute
   McpRoute: typeof McpRoute
+  SignInRoute: typeof SignInRoute
   SitemapDotxmlRoute: typeof SitemapDotxmlRoute
   WOrganizationSlugRouteRoute: typeof WOrganizationSlugRouteRouteWithChildren
   DotwellKnownAppleAppSiteAssociationRoute: typeof DotwellKnownAppleAppSiteAssociationRoute
+  DotwellKnownNeramAgentDotjsonRoute: typeof DotwellKnownNeramAgentDotjsonRoute
   DotwellKnownOauthProtectedResourceRoute: typeof DotwellKnownOauthProtectedResourceRoute
   ApiAgentConfigRoute: typeof ApiAgentConfigRoute
   ApiSearchRoute: typeof ApiSearchRoute
@@ -402,6 +429,13 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof McpRouteImport
       parentRoute: typeof rootRouteImport
     }
+    '/sign-in': {
+      id: '/sign-in'
+      path: '/sign-in'
+      fullPath: '/sign-in'
+      preLoaderRoute: typeof SignInRouteImport
+      parentRoute: typeof rootRouteImport
+    }
     '/sitemap.xml': {
       id: '/sitemap.xml'
       path: '/sitemap.xml'
@@ -414,6 +448,13 @@ declare module '@tanstack/react-router' {
       path: '/.well-known/apple-app-site-association'
       fullPath: '/.well-known/apple-app-site-association'
       preLoaderRoute: typeof DotwellKnownAppleAppSiteAssociationRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/.well-known/neram-agent.json': {
+      id: '/.well-known/neram-agent.json'
+      path: '/.well-known/neram-agent.json'
+      fullPath: '/.well-known/neram-agent.json'
+      preLoaderRoute: typeof DotwellKnownNeramAgentDotjsonRouteImport
       parentRoute: typeof rootRouteImport
     }
     '/.well-known/oauth-protected-resource': {
@@ -551,10 +592,12 @@ const rootRouteChildren: RootRouteChildren = {
   LlmsFullDottxtRoute: LlmsFullDottxtRoute,
   LlmsDottxtRoute: LlmsDottxtRoute,
   McpRoute: McpRoute,
+  SignInRoute: SignInRoute,
   SitemapDotxmlRoute: SitemapDotxmlRoute,
   WOrganizationSlugRouteRoute: WOrganizationSlugRouteRouteWithChildren,
   DotwellKnownAppleAppSiteAssociationRoute:
     DotwellKnownAppleAppSiteAssociationRoute,
+  DotwellKnownNeramAgentDotjsonRoute: DotwellKnownNeramAgentDotjsonRoute,
   DotwellKnownOauthProtectedResourceRoute:
     DotwellKnownOauthProtectedResourceRoute,
   ApiAgentConfigRoute: ApiAgentConfigRoute,

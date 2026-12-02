@@ -57,11 +57,14 @@ prerendered into static assets at build time. The Worker handles `/w`, `/mcp`,
 
 Configuration lives in three places:
 
-- `apps/web/.env.production` — public browser values (committed).
+- Workers Builds build variables: `VITE_CLERK_PUBLISHABLE_KEY` (public) and
+  `CONVEX_DEPLOY_KEY` (secret). `VITE_CONVEX_URL` comes from `convex deploy`.
 - `apps/web/wrangler.jsonc` — public Worker runtime values (`vars`).
-- Secrets, set once: `CLERK_SECRET_KEY` on the Worker
-  (`bunx wrangler secret put CLERK_SECRET_KEY` from `apps/web`) and
-  `CONVEX_DEPLOY_KEY` as a Workers Builds build variable.
+- The Worker secret `CLERK_SECRET_KEY`
+  (`bunx wrangler secret put CLERK_SECRET_KEY` from `apps/web`).
+
+For a local production build (`bun run build`), put `VITE_*` values in
+`apps/web/.env.production.local`.
 
 ## Apple app
 

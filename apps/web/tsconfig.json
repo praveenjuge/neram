@@ -2,7 +2,7 @@
   "compilerOptions": {
     "target": "ES2023",
     "lib": ["DOM", "DOM.Iterable", "ES2023"],
-    "types": ["vite/client", "node"],
+    "types": ["vite/client", "node", "bun"],
     "allowJs": false,
     "skipLibCheck": true,
     "strict": true,

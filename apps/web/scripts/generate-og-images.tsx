@@ -1,8 +1,7 @@
 #!/usr/bin/env bun
 // Renders the Open Graph images to public/og at build time (they used to be
 // `next/og` routes). One image for the home page, one per docs page.
-import { mkdirSync, readdirSync, readFileSync, writeFileSync } from "node:fs"
-import { dirname, resolve } from "node:path"
+import { resolve } from "node:path"
 
 import { Resvg } from "@resvg/resvg-js"
 import type { ReactNode } from "react"
@@ -20,20 +19,20 @@ const fonts = [
   {
     name: "Geist",
     weight: 400 as const,
-    data: readFileSync(
+    data: await Bun.file(
       resolve(root, "node_modules/@fontsource/geist/files/geist-latin-400-normal.woff")
-    ),
+    ).arrayBuffer(),
   },
 ]
 
 function frontmatter(source: string) {
   const block = /^---\n([\s\S]*?)\n---/.exec(source)?.[1] ?? ""
-  const field = (key: string) =>
-    new RegExp(`^${key}:\\s*(.+)$`, "m")
-      .exec(block)?.[1]
-      ?.trim()
-      .replace(/^(["'])(.*)\1$/, "$2")
-  return { title: field("title"), description: field("description") }
+  const clean = (value?: string) =>
+    value?.trim().replace(/^(["'])(.*)\1$/, "$2")
+  return {
+    title: clean(/^title:\s*(.+)$/m.exec(block)?.[1]),
+    description: clean(/^description:\s*(.+)$/m.exec(block)?.[1]),
+  }
 }
 
 function Frame({ children }: { children: ReactNode }) {
@@ -130,17 +129,16 @@ async function render(element: ReactNode, path: string) {
   const png = new Resvg(svg, { fitTo: { mode: "width", value: size.width } })
     .render()
     .asPng()
-  const file = resolve(outDir, path)
-  mkdirSync(dirname(file), { recursive: true })
-  writeFileSync(file, png)
+  // Bun.write creates missing parent directories.
+  await Bun.write(resolve(outDir, path), png)
 }
 
 await render(<HomeImage />, "home.png")
 
-const docs = readdirSync(docsDir).filter((file) => file.endsWith(".mdx"))
+const docs = await Array.fromAsync(new Bun.Glob("*.mdx").scan(docsDir))
 for (const file of docs) {
   const { title = "Docs", description = "" } = frontmatter(
-    readFileSync(resolve(docsDir, file), "utf8")
+    await Bun.file(resolve(docsDir, file)).text()
   )
   await render(
     <DocsImage description={description} title={title} />,

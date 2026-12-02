@@ -1,7 +1,8 @@
 import { clerkMiddleware } from "@clerk/tanstack-react-start/server"
 import { createMiddleware, createStart } from "@tanstack/react-start"
 
-const clerk = clerkMiddleware()
+const clerk = clerkMiddleware().options.server
+if (!clerk) throw new Error("clerkMiddleware() has no server handler")
 
 // Clerk only needs to see workspace pages and server functions. Keeping it off
 // /mcp and the public JSON routes means their bearer tokens and CORS requests
@@ -12,7 +13,7 @@ const workspaceAuth = createMiddleware().server((args) => {
     pathname === "/w" ||
     pathname.startsWith("/w/") ||
     pathname.startsWith("/_serverFn/")
-  return needsClerk ? clerk.options.server!(args) : args.next()
+  return needsClerk ? clerk(args) : args.next()
 })
 
 export const startInstance = createStart(() => ({
