@@ -1,5 +1,3 @@
-"use client"
-
 import { useMutation } from "convex/react"
 import type { FunctionReturnType } from "convex/server"
 import { format } from "date-fns"

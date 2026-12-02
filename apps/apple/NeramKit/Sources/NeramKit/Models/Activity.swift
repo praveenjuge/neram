@@ -30,7 +30,7 @@ public struct ActivityItem: Codable, Sendable, Hashable, Identifiable {
   }
 
   /// A short past-tense phrase for what the actor did. Mirrors `describe` in
-  /// apps/web/src/app/w/[organizationSlug]/(app)/activity/activity-client.tsx.
+  /// apps/web/src/routes/w/$organizationSlug/activity.tsx.
   public var action: String {
     let task = taskTitle ?? "a task"
     let sprint = sprintNumber.map { " \(Int($0))" } ?? ""

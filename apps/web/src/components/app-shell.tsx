@@ -1,9 +1,5 @@
-"use client"
-
-import { OrganizationSwitcher, RedirectToSignIn } from "@clerk/nextjs"
-import dynamic from "next/dynamic"
-import Link from "next/link"
-import { useParams, usePathname } from "next/navigation"
+import { OrganizationSwitcher, RedirectToSignIn } from "@clerk/tanstack-react-start"
+import { Link, useLocation, useParams } from "@tanstack/react-router"
 import { useQuery } from "convex-helpers/react/cache"
 import { Authenticated, AuthLoading, Unauthenticated } from "convex/react"
 import type { FunctionReturnType } from "convex/server"
@@ -17,7 +13,7 @@ import {
   Pencil,
   Plus,
 } from "lucide-react"
-import { type ReactNode, useEffect, useState } from "react"
+import { lazy, type ReactNode, Suspense, useEffect, useState } from "react"
 
 import { api } from "@neram/convex/api"
 import { AppUserButton } from "@/components/theme-toggle"
@@ -60,26 +56,20 @@ import { workspaceHref } from "@/lib/workspace"
 // Dialogs (forms, calendars, pickers) split from sidebar initial bundle.
 // Loaded on demand when user opens them. NewProjectDialog stays eager
 // because its trigger is visible affordance (avoids CLS).
-const NewTaskDialog = dynamic(
-  () =>
-    import("@/components/project-board/new-task-dialog").then(
-      (mod) => mod.NewTaskDialog
-    ),
-  { ssr: false }
+const NewTaskDialog = lazy(() =>
+  import("@/components/project-board/new-task-dialog").then((mod) => ({
+    default: mod.NewTaskDialog,
+  }))
 )
-const ArchiveProjectDialog = dynamic(
-  () =>
-    import("@/components/project-dialogs/archive-project-dialog").then(
-      (mod) => mod.ArchiveProjectDialog
-    ),
-  { ssr: false }
+const ArchiveProjectDialog = lazy(() =>
+  import("@/components/project-dialogs/archive-project-dialog").then(
+    (mod) => ({ default: mod.ArchiveProjectDialog })
+  )
 )
-const EditProjectDialog = dynamic(
-  () =>
-    import("@/components/project-dialogs/edit-project-dialog").then(
-      (mod) => mod.EditProjectDialog
-    ),
-  { ssr: false }
+const EditProjectDialog = lazy(() =>
+  import("@/components/project-dialogs/edit-project-dialog").then((mod) => ({
+    default: mod.EditProjectDialog,
+  }))
 )
 
 type SidebarProject = FunctionReturnType<typeof api.projects.names>[number]
@@ -145,32 +135,34 @@ function ProjectActions({ project }: { project: SidebarProject }) {
         </DropdownMenuContent>
       </DropdownMenu>
 
-      {dialog === "add" ? (
-        <NewTaskDialog
-          onOpenChange={onOpenChange}
-          open
-          projectId={project._id}
-        />
-      ) : null}
-      {dialog === "edit" ? (
-        <EditProjectDialog
-          color={project.color}
-          icon={project.icon}
-          id={project._id}
-          name={project.name}
-          onOpenChange={onOpenChange}
-          open
-          role={project.role}
-        />
-      ) : null}
-      {dialog === "archive" && project.role === "org:admin" ? (
-        <ArchiveProjectDialog
-          id={project._id}
-          name={project.name}
-          onOpenChange={onOpenChange}
-          open
-        />
-      ) : null}
+      <Suspense fallback={null}>
+        {dialog === "add" ? (
+          <NewTaskDialog
+            onOpenChange={onOpenChange}
+            open
+            projectId={project._id}
+          />
+        ) : null}
+        {dialog === "edit" ? (
+          <EditProjectDialog
+            color={project.color}
+            icon={project.icon}
+            id={project._id}
+            name={project.name}
+            onOpenChange={onOpenChange}
+            open
+            role={project.role}
+          />
+        ) : null}
+        {dialog === "archive" && project.role === "org:admin" ? (
+          <ArchiveProjectDialog
+            id={project._id}
+            name={project.name}
+            onOpenChange={onOpenChange}
+            open
+          />
+        ) : null}
+      </Suspense>
     </>
   )
 }
@@ -189,7 +181,8 @@ function ProjectMenuItem({
     <SidebarMenuItem>
       <SidebarMenuButton asChild isActive={isActive} tooltip={project.name}>
         <Link
-          href={workspaceHref(organizationSlug, `/projects/${project._id}`)}
+          to="/w/$organizationSlug/projects/$projectId"
+          params={{ organizationSlug, projectId: project._id }}
           onFocus={() => prefetch(project._id)}
           onMouseEnter={() => prefetch(project._id)}
         >
@@ -214,12 +207,10 @@ function ProjectMenuItem({
 
 function AppSidebar() {
   const projects = useQuery(api.projects.names)
-  const params = useParams()
-  const activeProjectId =
-    typeof params.projectId === "string" ? params.projectId : undefined
-  const pathname = usePathname()
-  const organizationSlug =
-    typeof params.organizationSlug === "string" ? params.organizationSlug : ""
+  const params = useParams({ strict: false })
+  const activeProjectId = params.projectId
+  const { pathname } = useLocation()
+  const organizationSlug = params.organizationSlug ?? ""
   const dashboardHref = workspaceHref(organizationSlug)
 
   return (
@@ -265,7 +256,10 @@ function AppSidebar() {
                   isActive={pathname === dashboardHref}
                   tooltip="Dashboard"
                 >
-                  <Link href={dashboardHref}>
+                  <Link
+                    to="/w/$organizationSlug/dashboard"
+                    params={{ organizationSlug }}
+                  >
                     <LayoutDashboard />
                     <span>Dashboard</span>
                   </Link>
@@ -279,7 +273,10 @@ function AppSidebar() {
                   }
                   tooltip="Focus"
                 >
-                  <Link href={workspaceHref(organizationSlug, "/sprints")}>
+                  <Link
+                    to="/w/$organizationSlug/sprints"
+                    params={{ organizationSlug }}
+                  >
                     <IterationCcw />
                     <span>Focus</span>
                   </Link>
@@ -293,7 +290,10 @@ function AppSidebar() {
                   }
                   tooltip="Tasks"
                 >
-                  <Link href={workspaceHref(organizationSlug, "/tasks")}>
+                  <Link
+                    to="/w/$organizationSlug/tasks"
+                    params={{ organizationSlug }}
+                  >
                     <ListTodo />
                     <span>Tasks</span>
                   </Link>
@@ -307,7 +307,10 @@ function AppSidebar() {
                   }
                   tooltip="Activity"
                 >
-                  <Link href={workspaceHref(organizationSlug, "/activity")}>
+                  <Link
+                    to="/w/$organizationSlug/activity"
+                    params={{ organizationSlug }}
+                  >
                     <Activity />
                     <span>Activity</span>
                   </Link>
@@ -321,7 +324,10 @@ function AppSidebar() {
                   }
                   tooltip="Archived"
                 >
-                  <Link href={workspaceHref(organizationSlug, "/archived")}>
+                  <Link
+                    to="/w/$organizationSlug/archived"
+                    params={{ organizationSlug }}
+                  >
                     <Archive />
                     <span>Archived</span>
                   </Link>
@@ -405,7 +411,9 @@ function GlobalAddTask() {
 
   return (
     <>
-      {open ? <NewTaskDialog onOpenChange={setOpen} open /> : null}
+      <Suspense fallback={null}>
+        {open ? <NewTaskDialog onOpenChange={setOpen} open /> : null}
+      </Suspense>
       <div className="pointer-events-none fixed inset-x-0 bottom-0 z-40 flex justify-end p-4 md:p-6">
         <Button
           aria-label="Add task"

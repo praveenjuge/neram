@@ -1,6 +1,4 @@
-"use client"
-
-import { ClerkProvider, useAuth } from "@clerk/nextjs"
+import { ClerkProvider, useAuth } from "@clerk/tanstack-react-start"
 import { shadcn } from "@clerk/ui/themes"
 import { ConvexReactClient } from "convex/react"
 import { ConvexProviderWithClerk } from "convex/react-clerk"
@@ -9,8 +7,8 @@ import type { ReactNode } from "react"
 
 import { MissingEnv } from "@/components/missing-env"
 
-const clerkKey = process.env.NEXT_PUBLIC_CLERK_PUBLISHABLE_KEY
-const convexUrl = process.env.NEXT_PUBLIC_CONVEX_URL
+const clerkKey = import.meta.env.VITE_CLERK_PUBLISHABLE_KEY
+const convexUrl = import.meta.env.VITE_CONVEX_URL
 const convex = convexUrl ? new ConvexReactClient(convexUrl) : null
 
 export function AppProviders({ children }: { children: ReactNode }) {

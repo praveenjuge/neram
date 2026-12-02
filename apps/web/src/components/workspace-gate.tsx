@@ -1,12 +1,10 @@
-"use client"
-
 import {
   OrganizationList,
   useOrganization,
   useOrganizationList,
-} from "@clerk/nextjs"
+} from "@clerk/tanstack-react-start"
 import { useAction } from "convex/react"
-import { useParams } from "next/navigation"
+import { useParams } from "@tanstack/react-router"
 import { type ReactNode, useEffect, useState } from "react"
 
 import { api } from "@neram/convex/api"
@@ -47,9 +45,7 @@ function WorkspaceError({
 }
 
 export function WorkspaceGate({ children }: { children: ReactNode }) {
-  const params = useParams()
-  const slug =
-    typeof params.organizationSlug === "string" ? params.organizationSlug : ""
+  const slug = useParams({ strict: false }).organizationSlug ?? ""
   const { isLoaded: organizationLoaded, organization } = useOrganization()
   const {
     isLoaded: listLoaded,

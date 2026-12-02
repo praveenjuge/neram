@@ -1,5 +1,3 @@
-"use client"
-
 import { usePaginatedQuery } from "convex/react"
 import { useEffect } from "react"
 

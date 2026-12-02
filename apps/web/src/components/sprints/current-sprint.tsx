@@ -1,5 +1,3 @@
-"use client"
-
 import { useMutation, useQuery } from "convex/react"
 import { differenceInCalendarDays } from "date-fns"
 import { ListPlus, Play, Plus, Square } from "lucide-react"

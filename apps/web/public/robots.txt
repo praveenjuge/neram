@@ -1,0 +1,7 @@
+User-Agent: *
+Allow: /
+Disallow: /w/
+Disallow: /api/
+Disallow: /mcp
+
+Sitemap: https://neram.praveenjuge.com/sitemap.xml

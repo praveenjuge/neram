@@ -1,6 +1,4 @@
-"use client"
-
-import { UserButton } from "@clerk/nextjs"
+import { UserButton } from "@clerk/tanstack-react-start"
 import { BookOpen, Monitor, Moon, Sun } from "lucide-react"
 
 import { useTheme } from "@/components/theme-provider"

@@ -4,6 +4,9 @@ import { Logo } from "@/components/logo"
 
 export const SITE_URL = "https://neram.praveenjuge.com"
 
+export const HOSTED_SIGN_IN_URL =
+  "https://accounts.neram.praveenjuge.com/sign-in?redirect_url=https%3A%2F%2Fneram.praveenjuge.com%2Fw"
+
 export function baseOptions(): BaseLayoutProps {
   return {
     nav: {
@@ -18,7 +21,7 @@ export function baseOptions(): BaseLayoutProps {
       },
       {
         text: "Sign in",
-        url: "https://accounts.neram.praveenjuge.com/sign-in?redirect_url=https%3A%2F%2Fneram.praveenjuge.com%2Fw",
+        url: HOSTED_SIGN_IN_URL,
       },
     ],
   }
@@ -43,7 +46,7 @@ export function homeOptions(): BaseLayoutProps {
         children: (
           <a
             className="inline-flex h-8 items-center rounded-full bg-foreground px-4 text-sm font-medium text-background transition hover:opacity-90"
-            href="https://accounts.neram.praveenjuge.com/sign-in?redirect_url=https%3A%2F%2Fneram.praveenjuge.com%2Fw"
+            href={HOSTED_SIGN_IN_URL}
           >
             Sign in
           </a>

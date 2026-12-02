@@ -1,4 +1,4 @@
-import Link from "next/link"
+import { Link } from "@tanstack/react-router"
 
 export function SiteFooter() {
   return (
@@ -22,15 +22,17 @@ export function SiteFooter() {
           </a>
           <Link
             className="transition hover:text-foreground"
-            href="/docs/privacy"
-            prefetch={false}
+            to="/docs/$"
+            params={{ _splat: "privacy" }}
+            preload={false}
           >
             Privacy
           </Link>
           <Link
             className="transition hover:text-foreground"
-            href="/docs/terms"
-            prefetch={false}
+            to="/docs/$"
+            params={{ _splat: "terms" }}
+            preload={false}
           >
             Terms
           </Link>

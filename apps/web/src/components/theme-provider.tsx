@@ -1,5 +1,3 @@
-"use client"
-
 import {
   ThemeProvider as NextThemesProvider,
   useTheme as useNextTheme,

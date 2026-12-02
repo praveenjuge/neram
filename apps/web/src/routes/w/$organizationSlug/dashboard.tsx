@@ -1,0 +1,207 @@
+import { useQuery } from "convex-helpers/react/cache"
+import type { FunctionReturnType } from "convex/server"
+import { FolderPlus, ListChecks, Pencil, Plus, Share2 } from "lucide-react"
+
+import { createFileRoute, Link } from "@tanstack/react-router"
+import { api } from "@neram/convex/api"
+import { NewTaskDialog } from "@/components/project-board/new-task-dialog"
+import {
+  EditProjectDialog,
+  NewProjectDialog,
+  ShareProjectsDialog,
+} from "@/components/project-dialogs"
+import { useProjectPrefetch } from "@/lib/prefetch"
+import { getProjectColorText } from "@/lib/project-colors"
+import { ProjectIcon } from "@/lib/project-icons"
+import { cn } from "@/lib/utils"
+import { Button } from "@/components/ui/button"
+import { Card, CardContent } from "@/components/ui/card"
+import { DialogTrigger } from "@/components/ui/dialog"
+import { DashboardSkeleton } from "@/components/route-skeleton"
+import {
+  Tooltip,
+  TooltipContent,
+  TooltipTrigger,
+} from "@/components/ui/tooltip"
+
+export const Route = createFileRoute("/w/$organizationSlug/dashboard")({
+  head: () => ({ meta: [{ title: "Dashboard — Neram" }] }),
+  component: DashboardPage,
+})
+
+type DashboardProject = FunctionReturnType<typeof api.projects.list>[number]
+
+function DashboardPage() {
+  // The list already arrives ordered by most recently updated first, so the
+  // freshest projects surface at the top with no client-side grouping.
+  const projects = useQuery(api.projects.list)
+  const organization = useQuery(api.organizations.current)
+  const { organizationSlug } = Route.useParams()
+
+  return (
+    <section className="mx-auto grid w-full max-w-6xl gap-6 p-5">
+      <div className="flex flex-wrap items-center justify-between gap-3">
+        <h1 className="font-heading text-lg font-medium">Projects</h1>
+        <div className="flex items-center gap-2">
+          <NewTaskDialog
+            trigger={
+              <DialogTrigger asChild>
+                <Button variant="outline">
+                  <Plus /> Add task
+                </Button>
+              </DialogTrigger>
+            }
+          />
+          {organization?.membership.role === "org:admin" ? (
+            <ShareProjectsDialog
+              trigger={
+                <DialogTrigger asChild>
+                  <Button variant="outline">
+                    <Share2 /> Share projects
+                  </Button>
+                </DialogTrigger>
+              }
+            />
+          ) : null}
+          <NewProjectDialog
+            trigger={
+              <DialogTrigger asChild>
+                <Button data-testid="new-project-trigger">
+                  <FolderPlus /> New project
+                </Button>
+              </DialogTrigger>
+            }
+          />
+        </div>
+      </div>
+      {projects === undefined ? (
+        <DashboardSkeleton />
+      ) : projects.length === 0 ? (
+        <EmptyState />
+      ) : (
+        <div
+          className="grid gap-0 divide-y divide-border rounded-lg border"
+          data-testid="dashboard-project-list"
+        >
+          {projects.map((project) => (
+            <ProjectRow
+              key={project._id}
+              organizationSlug={organizationSlug}
+              project={project}
+            />
+          ))}
+        </div>
+      )}
+    </section>
+  )
+}
+
+function ProjectRow({
+  project,
+  organizationSlug,
+}: {
+  project: DashboardProject
+  organizationSlug: string
+}) {
+  const prefetch = useProjectPrefetch()
+  const counts = [
+    { label: "Todo", value: project.todoCount },
+    { label: "Doing", value: project.inProgressCount },
+  ]
+
+  return (
+    <div className="flex items-center gap-3 px-4 py-3 transition-colors hover:bg-muted/50">
+      <Link
+        className="flex min-w-0 flex-1 items-center gap-3"
+        data-testid="project-card"
+        to="/w/$organizationSlug/projects/$projectId"
+        params={{ organizationSlug, projectId: project._id }}
+        onFocus={() => prefetch(project._id)}
+        onMouseEnter={() => prefetch(project._id)}
+      >
+        <ProjectIcon
+          className={cn("size-4 shrink-0", getProjectColorText(project.color))}
+          name={project.icon}
+        />
+        <span className="min-w-0 flex-1 truncate text-sm font-medium">
+          {project.name}
+        </span>
+        <div className="flex items-center gap-4 text-xs text-muted-foreground">
+          {counts.map((count) => (
+            <span key={count.label} className="whitespace-nowrap">
+              <span className="font-medium text-foreground">{count.value}</span>{" "}
+              {count.label}
+            </span>
+          ))}
+        </div>
+      </Link>
+      <div className="flex shrink-0 items-center gap-0.5">
+        <NewTaskDialog
+          projectId={project._id}
+          trigger={
+            <DialogTrigger asChild>
+              <Button
+                data-testid="add-task-trigger"
+                size="icon-sm"
+                variant="ghost"
+              >
+                <Plus />
+              </Button>
+            </DialogTrigger>
+          }
+        />
+        <EditProjectDialog
+          color={project.color}
+          icon={project.icon}
+          id={project._id}
+          name={project.name}
+          role={project.role}
+          trigger={
+            <Tooltip>
+              <TooltipTrigger asChild>
+                <DialogTrigger asChild>
+                  <Button
+                    aria-label="Edit project"
+                    data-testid="edit-project-trigger"
+                    size="icon-sm"
+                    variant="ghost"
+                  >
+                    <Pencil />
+                  </Button>
+                </DialogTrigger>
+              </TooltipTrigger>
+              <TooltipContent>Edit project</TooltipContent>
+            </Tooltip>
+          }
+        />
+      </div>
+    </div>
+  )
+}
+
+function EmptyState() {
+  return (
+    <Card className="items-center justify-center gap-3 border border-dashed py-12 text-center shadow-none ring-0">
+      <CardContent className="flex flex-col items-center gap-3">
+        <div className="grid size-11 place-items-center rounded-full bg-muted text-muted-foreground">
+          <ListChecks className="size-5" />
+        </div>
+        <div className="space-y-1">
+          <p className="font-medium">No projects yet</p>
+          <p className="text-sm text-muted-foreground">
+            Create your first project to open a kanban board.
+          </p>
+        </div>
+        <NewProjectDialog
+          trigger={
+            <DialogTrigger asChild>
+              <Button>
+                <FolderPlus /> New project
+              </Button>
+            </DialogTrigger>
+          }
+        />
+      </CardContent>
+    </Card>
+  )
+}

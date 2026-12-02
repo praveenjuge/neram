@@ -1,12 +1,4 @@
-import { Sora } from "next/font/google"
-
 import { cn } from "@/lib/utils"
-
-const wordmark = Sora({
-  subsets: ["latin"],
-  weight: "700",
-  display: "swap",
-})
 
 /** The task box mark: a checked Markdown task, `[✓]`, on brand lime. */
 export function LogoMark({ className }: { className?: string }) {
@@ -44,7 +36,7 @@ export function Logo({ className }: { className?: string }) {
     <span className={cn("inline-flex items-center gap-2", className)}>
       <LogoMark />
       <span
-        className={cn(wordmark.className, "text-[1.0625rem] tracking-tight")}
+        className="font-wordmark text-[1.0625rem] font-bold tracking-tight"
       >
         Neram
       </span>

@@ -1,5 +1,3 @@
-"use client"
-
 import type { ReactNode } from "react"
 
 import { AppLayout, Protected } from "@/components/app-shell"

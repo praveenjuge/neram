@@ -1,7 +1,7 @@
 # Neram
 
-Neram is a project and task workspace built with Clerk, Convex, Next.js, and
-native SwiftUI.
+Neram is a project and task workspace built with Clerk, Convex, TanStack Start
+on Cloudflare Workers, and native SwiftUI.
 Clerk Organizations are the canonical tenant. Projects hold all work, while an
 optional Sprint gives the workspace one shared focus list across projects.
 
@@ -9,8 +9,9 @@ optional Sprint gives the workspace one shared focus list across projects.
 
 ```text
 apps/
-  web/            Next.js App Router, React, and shadcn/ui — serves the public
-                  site (landing + /docs via Fumadocs) and the app at /w
+  web/            TanStack Start, React, and shadcn/ui on Cloudflare Workers —
+                  serves the public site (landing + /docs via Fumadocs) and
+                  the app at /w
   apple/          Native SwiftUI app for iPhone, iPad, and Mac (iOS/macOS 26+)
 packages/
   convex/         Convex functions, generated API, and backend tests
@@ -26,7 +27,9 @@ bun install --frozen-lockfile
 
 Create local env files from the examples:
 
-- `apps/web/.env.local` contains browser-safe `NEXT_PUBLIC_*` values.
+- `apps/web/.env.local` contains browser-safe `VITE_*` values.
+- `apps/web/.dev.vars` contains Worker runtime values for local dev, including
+  the dev `CLERK_SECRET_KEY` (see `.dev.vars.example`).
 - `packages/convex/.env.local` contains Convex and Clerk configuration.
 
 Start development:
@@ -35,8 +38,33 @@ Start development:
 bun run dev
 ```
 
-The production Vercel project uses `bun run deploy:convex`, which deploys Convex
-and builds the Next.js site (marketing + docs + app) as one release.
+`bun run dev` runs the site inside workerd through the Cloudflare Vite plugin,
+so local behavior matches production. `bun run preview` serves a production
+build the same way.
+
+## Deploying the web app
+
+The site is the `neram` Worker on Cloudflare, served at `neram.praveenjuge.com`.
+Workers Builds deploys every push to `main`:
+
+- Build command: `bun run deploy:convex` — deploys Convex, then builds the site
+  against it so backend and site ship together.
+- Deploy command: `bun run --cwd apps/web deploy`
+
+The landing page, docs, and the `llms.txt` / `.md` / `.mdx` dumps are
+prerendered into static assets at build time. The Worker handles `/w`, `/mcp`,
+`/api/*`, and `/.well-known/*`.
+
+Configuration lives in three places:
+
+- Workers Builds build variables: `VITE_CLERK_PUBLISHABLE_KEY` (public) and
+  `CONVEX_DEPLOY_KEY` (secret). `VITE_CONVEX_URL` comes from `convex deploy`.
+- `apps/web/wrangler.jsonc` — public Worker runtime values (`vars`).
+- The Worker secret `CLERK_SECRET_KEY`
+  (`bunx wrangler secret put CLERK_SECRET_KEY` from `apps/web`).
+
+For a local production build (`bun run build`), put `VITE_*` values in
+`apps/web/.env.production.local`.
 
 ## Apple app
 
@@ -55,7 +83,7 @@ builds use production. Both are public values in `apps/apple/Config/*.xcconfig`.
 `packages/convex/fixtures`, so a backend shape change fails them.
 
 Workspace links (`https://neram.praveenjuge.com/w/…`) open in the app as
-Universal Links, served by `apps/web/src/app/.well-known/apple-app-site-association`.
+Universal Links, served by `apps/web/src/routes/[.]well-known/apple-app-site-association.ts`.
 Release builds report crashes to Sentry once `SENTRY_DSN` is set in
 `Config/Release.xcconfig`.
 
