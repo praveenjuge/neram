@@ -1,7 +1,13 @@
 import { useQuery } from "@/lib/query"
 import { useMutation } from "convex/react"
 import type { FunctionReturnType } from "convex/server"
-import { MoreHorizontal, Trash2 } from "lucide-react"
+import {
+  Check,
+  ChevronDown,
+  ChevronUp,
+  MoreHorizontal,
+  Trash2,
+} from "lucide-react"
 import { useRef, useState } from "react"
 import { toast } from "sonner"
 
@@ -20,7 +26,8 @@ import { incompleteSubtasksToast } from "@/components/project-board/incomplete-s
 import { TaskComments } from "@/components/project-board/task-comments"
 import { TaskSubtasks } from "@/components/project-board/task-subtasks"
 import { Button } from "@/components/ui/button"
-import { Dialog, DialogContent, DialogTitle } from "@/components/ui/dialog"
+import { Sheet, SheetContent, SheetTitle } from "@/components/ui/sheet"
+import { MiniMarkdown } from "@/lib/mini-markdown"
 import {
   DropdownMenu,
   DropdownMenuContent,
@@ -39,6 +46,7 @@ import {
 import { Spinner } from "@/components/ui/spinner"
 import { Textarea } from "@/components/ui/textarea"
 import { dataFromError, messageFromError } from "@/lib/errors"
+import { cn } from "@/lib/utils"
 
 import { columns, type Status } from "./board-shared"
 
@@ -47,29 +55,88 @@ export function TaskDialog({
   commentId,
   onClose,
   onProjectChange,
+  siblings,
+  onNavigate,
 }: {
   taskId: Id<"tasks"> | null
   commentId: Id<"taskComments"> | null
   onClose: () => void
   onProjectChange: (projectId: Id<"projects">) => void
+  /** Tasks in the order the page shows them, for previous and next. */
+  siblings?: Id<"tasks">[]
+  onNavigate?: (taskId: Id<"tasks">) => void
 }) {
+  const index = taskId && siblings ? siblings.indexOf(taskId) : -1
+  const previous = index > 0 ? siblings?.[index - 1] : undefined
+  const next =
+    index >= 0 && siblings && index < siblings.length - 1
+      ? siblings[index + 1]
+      : undefined
+
   return (
-    <Dialog onOpenChange={(open) => !open && onClose()} open={taskId !== null}>
-      <DialogContent
-        className="max-h-[calc(100vh-2rem)] max-w-4xl gap-0 overflow-y-auto p-0 sm:max-w-4xl"
+    <Sheet onOpenChange={(open) => !open && onClose()} open={taskId !== null}>
+      <SheetContent
+        className="w-full gap-0 overflow-y-auto p-0 data-[side=right]:sm:max-w-3xl"
         data-testid="task-dialog"
+        onKeyDown={(event) => {
+          // J and K step through the page's tasks, like in a mail app.
+          if (!onNavigate || isTypingTarget(event.target)) return
+          if (event.metaKey || event.ctrlKey || event.altKey) return
+          if (event.key === "j" && next) onNavigate(next)
+          if (event.key === "k" && previous) onNavigate(previous)
+        }}
       >
-        <DialogTitle className="sr-only">Task details</DialogTitle>
+        <SheetTitle className="sr-only">Task details</SheetTitle>
+        {onNavigate && siblings && index >= 0 ? (
+          <div className="flex items-center gap-1 border-b px-3 py-2 pr-14 text-xs text-muted-foreground">
+            <Button
+              aria-label="Previous task"
+              disabled={!previous}
+              onClick={() => previous && onNavigate(previous)}
+              size="icon-sm"
+              title="Previous task (K)"
+              variant="ghost"
+            >
+              <ChevronUp />
+            </Button>
+            <Button
+              aria-label="Next task"
+              disabled={!next}
+              onClick={() => next && onNavigate(next)}
+              size="icon-sm"
+              title="Next task (J)"
+              variant="ghost"
+            >
+              <ChevronDown />
+            </Button>
+            <span className="tabular-nums">
+              {index + 1} of {siblings.length}
+            </span>
+          </div>
+        ) : null}
         {taskId ? (
           <TaskView
             commentId={commentId}
+            key={taskId}
             onClose={onClose}
             onProjectChange={onProjectChange}
             taskId={taskId}
           />
         ) : null}
-      </DialogContent>
-    </Dialog>
+      </SheetContent>
+    </Sheet>
+  )
+}
+
+function isTypingTarget(target: EventTarget | null) {
+  const element = target as HTMLElement | null
+  const tag = element?.tagName
+  return (
+    tag === "INPUT" ||
+    tag === "TEXTAREA" ||
+    tag === "SELECT" ||
+    Boolean(element?.isContentEditable) ||
+    element?.getAttribute("role") === "combobox"
   )
 }
 
@@ -140,6 +207,15 @@ function InlineFields({ task }: { task: TaskDetail }) {
   } | null>(null)
   const cancelTitle = useRef(false)
   const cancelDescription = useRef(false)
+  const [saved, setSaved] = useState(false)
+  const savedTimer = useRef<ReturnType<typeof setTimeout>>(undefined)
+
+  // A quiet "Saved" next to the title after each change lands.
+  function showSaved() {
+    setSaved(true)
+    clearTimeout(savedTimer.current)
+    savedTimer.current = setTimeout(() => setSaved(false), 2000)
+  }
 
   async function saveTitle(expectedTitle = task.title) {
     const next = title.trim()
@@ -147,6 +223,7 @@ function InlineFields({ task }: { task: TaskDetail }) {
     try {
       await update({ taskId: task._id, title: next, expectedTitle })
       setConflict(null)
+      showSaved()
     } catch (error) {
       const data = dataFromError(error)
       if (data?.code === "EDIT_CONFLICT") {
@@ -171,6 +248,7 @@ function InlineFields({ task }: { task: TaskDetail }) {
         expectedDescription,
       })
       setConflict(null)
+      showSaved()
     } catch (error) {
       const data = dataFromError(error)
       if (data?.code === "EDIT_CONFLICT") {
@@ -243,40 +321,74 @@ function InlineFields({ task }: { task: TaskDetail }) {
         value={editingTitle || conflict?.field === "title" ? title : task.title}
       />
       {conflictActions("title")}
-      <Textarea
-        aria-label="Task description"
-        className="-mx-2 min-h-20 w-[calc(100%+1rem)] rounded-lg bg-transparent px-2 hover:bg-muted/40 focus-visible:border-transparent focus-visible:bg-muted/40 focus-visible:ring-0"
-        maxLength={2000}
-        onBlur={() => {
-          setEditingDescription(false)
-          if (cancelDescription.current) cancelDescription.current = false
-          else void saveDescription()
-        }}
-        onChange={(event) => setDescription(event.target.value)}
-        onFocus={() => {
-          if (conflict?.field !== "description") {
+      <p
+        aria-live="polite"
+        className={cn(
+          "-mt-1 flex h-4 items-center gap-1 text-xs text-muted-foreground transition-opacity",
+          saved ? "opacity-100" : "opacity-0"
+        )}
+      >
+        <Check className="size-3" /> Saved
+      </p>
+      {!editingDescription &&
+      conflict?.field !== "description" &&
+      task.description ? (
+        <div
+          aria-label="Edit description"
+          className="-mx-2 min-h-20 cursor-text rounded-lg px-2 py-2 text-sm leading-6 break-words hover:bg-muted/40"
+          onClick={() => {
             setDescription(task.description ?? "")
+            setEditingDescription(true)
+          }}
+          onKeyDown={(event) => {
+            if (event.key === "Enter") {
+              event.preventDefault()
+              setDescription(task.description ?? "")
+              setEditingDescription(true)
+            }
+          }}
+          role="button"
+          tabIndex={0}
+        >
+          <MiniMarkdown text={task.description} />
+        </div>
+      ) : (
+        <Textarea
+          autoFocus={editingDescription}
+          aria-label="Task description"
+          className="-mx-2 min-h-20 w-[calc(100%+1rem)] rounded-lg bg-transparent px-2 hover:bg-muted/40 focus-visible:border-transparent focus-visible:bg-muted/40 focus-visible:ring-0"
+          maxLength={2000}
+          onBlur={() => {
+            setEditingDescription(false)
+            if (cancelDescription.current) cancelDescription.current = false
+            else void saveDescription()
+          }}
+          onChange={(event) => setDescription(event.target.value)}
+          onFocus={() => {
+            if (conflict?.field !== "description") {
+              setDescription(task.description ?? "")
+            }
+            setEditingDescription(true)
+          }}
+          onKeyDown={(event) => {
+            if ((event.metaKey || event.ctrlKey) && event.key === "Enter") {
+              event.preventDefault()
+              event.currentTarget.blur()
+            }
+            if (event.key === "Escape") {
+              cancelDescription.current = true
+              setDescription(task.description ?? "")
+              event.currentTarget.blur()
+            }
+          }}
+          placeholder="Add a description… (Markdown works)"
+          value={
+            editingDescription || conflict?.field === "description"
+              ? description
+              : (task.description ?? "")
           }
-          setEditingDescription(true)
-        }}
-        onKeyDown={(event) => {
-          if ((event.metaKey || event.ctrlKey) && event.key === "Enter") {
-            event.preventDefault()
-            event.currentTarget.blur()
-          }
-          if (event.key === "Escape") {
-            cancelDescription.current = true
-            setDescription(task.description ?? "")
-            event.currentTarget.blur()
-          }
-        }}
-        placeholder="Add a description…"
-        value={
-          editingDescription || conflict?.field === "description"
-            ? description
-            : (task.description ?? "")
-        }
-      />
+        />
+      )}
       {conflictActions("description")}
     </section>
   )

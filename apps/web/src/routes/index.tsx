@@ -1,7 +1,8 @@
 import { IterationCcw, Kanban, Terminal, Users } from "lucide-react"
-import { createFileRoute } from "@tanstack/react-router"
+import { createFileRoute, Link } from "@tanstack/react-router"
 
 import { CopyCommand } from "@/components/copy-command"
+import { Button } from "@/components/ui/button"
 import { SiteFooter } from "@/components/site-footer"
 import { SiteHeader } from "@/components/site-header"
 import { SITE_URL } from "@/lib/layout.shared"
@@ -46,7 +47,7 @@ const features = [
   {
     icon: Kanban,
     title: "Kanban without theater",
-    desc: "todo → inProgress → done with optional position, assignee, due date, and Sprint.",
+    desc: "To do, In progress, Done. Add an assignee, a due date, or a place in the Sprint only when you need one.",
   },
   {
     icon: Users,
@@ -86,6 +87,84 @@ const structuredData = {
   license: "https://github.com/praveenjuge/neram/blob/main/LICENSE",
 }
 
+type PreviewTask = {
+  title: string
+  tag: string
+  sprint?: boolean
+  agent?: boolean
+}
+
+const previewColumns: Array<{ title: string; tasks: PreviewTask[] }> = [
+  {
+    title: "To do",
+    tasks: [
+      { title: "Write the onboarding email", tag: "Launch", sprint: true },
+      { title: "Audit slow queries", tag: "Backend" },
+    ],
+  },
+  {
+    title: "In progress",
+    tasks: [
+      {
+        title: "Agent drafts release notes",
+        tag: "Launch",
+        sprint: true,
+        agent: true,
+      },
+    ],
+  },
+  {
+    title: "Done",
+    tasks: [
+      { title: "Ship sign-in with email links", tag: "Auth", sprint: true },
+      { title: "Add the MCP server", tag: "Agents", agent: true },
+    ],
+  },
+]
+
+/** A small, static picture of a board: what the app looks like inside. */
+function BoardPreview() {
+  return (
+    <div
+      aria-label="A board with To do, In progress and Done columns"
+      className="mx-auto mt-10 grid max-w-4xl gap-3 rounded-2xl border bg-muted/30 p-3 shadow-sm sm:grid-cols-3"
+      role="img"
+    >
+      {previewColumns.map((column) => (
+        <div className="grid content-start gap-2" key={column.title}>
+          <div className="flex items-center justify-between px-1 text-xs font-medium text-muted-foreground">
+            {column.title}
+            <span>{column.tasks.length}</span>
+          </div>
+          {column.tasks.map((task) => (
+            <div
+              className="grid gap-2 rounded-xl border bg-background p-3 text-left text-sm"
+              key={task.title}
+            >
+              <span className="leading-snug">{task.title}</span>
+              <span className="flex flex-wrap gap-1.5 text-xs text-muted-foreground">
+                <span className="rounded-full bg-muted px-2 py-0.5">
+                  {task.tag}
+                </span>
+                {task.sprint ? (
+                  <span className="rounded-full bg-primary/15 px-2 py-0.5 text-foreground">
+                    Sprint
+                  </span>
+                ) : null}
+                {task.agent ? (
+                  <span className="rounded-full bg-muted px-2 py-0.5">
+                    by an agent
+                  </span>
+                ) : null}
+              </span>
+            </div>
+          ))}
+        </div>
+      ))}
+    </div>
+  )
+}
+
 function HomePage() {
   return (
     <>
@@ -110,7 +189,20 @@ function HomePage() {
             <div className="mt-6 w-full max-w-md">
               <CopyCommand command={mcpOneLiner} />
             </div>
+            <div className="mt-4 flex items-center gap-3 text-sm">
+              <Button asChild>
+                <Link to="/w">Open the web app</Link>
+              </Button>
+              <Link
+                className="text-muted-foreground underline-offset-4 hover:text-foreground hover:underline"
+                params={{ _splat: "" }}
+                to="/docs/$"
+              >
+                Read the docs
+              </Link>
+            </div>
           </div>
+          <BoardPreview />
         </section>
 
         {/* Features */}

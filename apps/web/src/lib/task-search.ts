@@ -29,6 +29,8 @@ export type TasksBoardSearch = TaskSearch & {
   view?: Exclude<AssigneeView, "mine">
   /** Due filters, comma-separated, e.g. `overdue,dueSoon`. */
   due?: string
+  /** `due` lists tasks by due date instead of the status board. */
+  group?: "due"
 }
 
 const dueFilters: readonly DueFilter[] = ["overdue", "dueSoon", "noDueDate"]
@@ -56,7 +58,8 @@ export function validateTasksBoardSearch(
     typeof search.due === "string"
       ? formatDueFilters(parseDueFilters(search.due))
       : undefined
-  return { ...validateTaskSearch(search), view, due }
+  const group = search.group === "due" ? "due" : undefined
+  return { ...validateTaskSearch(search), view, due, group }
 }
 
 declare module "@tanstack/react-router" {

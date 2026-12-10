@@ -51,6 +51,10 @@ function SignInPage() {
       <CheckEmail
         email={sentTo}
         onBack={() => setSentTo(null)}
+        onResend={async () => {
+          const result = await sendMagicLink({ email: sentTo })
+          if (!result.success) setError(authErrorMessage(result.userError))
+        }}
         what="a sign-in link"
       />
     )

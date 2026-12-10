@@ -12,6 +12,7 @@ import {
   useRouter,
 } from "@tanstack/react-router"
 import { api } from "@neram/convex/api"
+import { boardOrder } from "@/components/project-board/board-shared"
 import type { Id } from "@neram/convex/data-model"
 import { dataFromError, messageFromError } from "@/lib/errors"
 import { moveTaskOptimistic } from "@/lib/optimistic"
@@ -188,6 +189,8 @@ function ProjectPage() {
       <TaskDialog
         commentId={commentId}
         onClose={closeTask}
+        onNavigate={openTask}
+        siblings={tasks ? boardOrder(tasks) : undefined}
         onProjectChange={(nextProjectId) => {
           if (!openTaskId) return
           void navigate({

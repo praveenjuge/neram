@@ -6,6 +6,7 @@ import { toast } from "sonner"
 import { calendarDaysBetween } from "@/lib/dates"
 
 import { api } from "@neram/convex/api"
+import { boardOrder } from "@/components/project-board/board-shared"
 import { moveTaskAnywhereOptimistic } from "@/lib/optimistic"
 import type { Id } from "@neram/convex/data-model"
 import {
@@ -136,7 +137,9 @@ export function CurrentSprint() {
       <TaskDialog
         commentId={null}
         onClose={() => setOpenTaskId(null)}
+        onNavigate={setOpenTaskId}
         onProjectChange={() => undefined}
+        siblings={boardOrder(sprintView.tasks)}
         taskId={openTaskId}
       />
     </div>
