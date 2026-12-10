@@ -1,5 +1,5 @@
 import { cn } from "@/lib/utils"
-import { ArrowRightLeft, ListChecks, MessageSquare } from "lucide-react"
+import { ArrowRightLeft, ListChecks, MessageSquare } from "vadivam-react"
 import type { ReactNode } from "react"
 import { Card, CardContent } from "@/components/ui/card"
 import {

@@ -1,7 +1,7 @@
 import { useAuthActions } from "@convex-dev/auth/react"
 import { createFileRoute, Link, useNavigate } from "@tanstack/react-router"
 import { useQuery, useQueryWithStatus } from "@/lib/query"
-import { ChevronRight } from "lucide-react"
+import { ChevronRight } from "vadivam-react"
 import { useEffect } from "react"
 
 import { api } from "@neram/convex/api"

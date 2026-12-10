@@ -1,5 +1,5 @@
 import { useMutation } from "convex/react"
-import { FolderPlus } from "lucide-react"
+import { FolderPlus } from "vadivam-react"
 import type { FormEvent } from "react"
 import { useState } from "react"
 import { toast } from "sonner"

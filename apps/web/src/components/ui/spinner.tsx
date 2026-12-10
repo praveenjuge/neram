@@ -1,5 +1,5 @@
 import { cn } from "@/lib/utils"
-import { Loader2Icon } from "lucide-react"
+import { LoaderCircleIcon as Loader2Icon } from "vadivam-react"
 
 function Spinner({ className, ...props }: React.ComponentProps<"svg">) {
   return (

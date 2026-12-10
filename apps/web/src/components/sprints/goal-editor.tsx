@@ -1,5 +1,5 @@
 import { useMutation } from "convex/react"
-import { Check, Pencil, X } from "lucide-react"
+import { Check, Pencil, X } from "vadivam-react"
 import { useState } from "react"
 
 import { api } from "@neram/convex/api"

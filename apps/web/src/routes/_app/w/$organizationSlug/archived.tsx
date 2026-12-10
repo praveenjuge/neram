@@ -2,7 +2,11 @@ import { createFileRoute } from "@tanstack/react-router"
 import { useMutation } from "convex/react"
 import { usePaginatedQuery } from "@/lib/query"
 import type { FunctionReturnType } from "convex/server"
-import { ArchiveRestore, Inbox, Trash2 } from "lucide-react"
+import {
+  ArchiveArrowUp as ArchiveRestore,
+  Inbox,
+  Trash as Trash2,
+} from "vadivam-react"
 import { toast } from "sonner"
 
 import { api } from "@neram/convex/api"

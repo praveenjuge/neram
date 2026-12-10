@@ -7,8 +7,8 @@ import {
   MessageSquareReply,
   Pencil,
   Send,
-  Trash2,
-} from "lucide-react"
+  Trash as Trash2,
+} from "vadivam-react"
 import { useEffect, useRef, useState } from "react"
 import { toast } from "sonner"
 

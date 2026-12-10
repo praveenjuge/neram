@@ -3,9 +3,9 @@ import { Toaster as Sonner, type ToasterProps } from "sonner"
 import {
   CircleCheckIcon,
   InfoIcon,
-  TriangleAlertIcon,
+  TriangleExclamationPointIcon as TriangleAlertIcon,
   OctagonXIcon,
-} from "lucide-react"
+} from "vadivam-react"
 import { Spinner } from "@/components/ui/spinner"
 
 const Toaster = ({ ...props }: ToasterProps) => {

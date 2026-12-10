@@ -1,6 +1,6 @@
 import { useMutation } from "convex/react"
 import { useQuery } from "@/lib/query"
-import { Plus } from "lucide-react"
+import { Plus } from "vadivam-react"
 import type { FormEvent, ReactNode } from "react"
 import { useState } from "react"
 import { toast } from "sonner"

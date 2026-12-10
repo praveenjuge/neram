@@ -1,5 +1,5 @@
 import { useMutation } from "convex/react"
-import { Archive } from "lucide-react"
+import { Archive } from "vadivam-react"
 import { toast } from "sonner"
 
 import { api } from "@neram/convex/api"

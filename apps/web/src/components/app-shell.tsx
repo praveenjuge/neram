@@ -12,9 +12,9 @@ import {
   Archive,
   ListTodo,
   IterationCcw,
-  MoreHorizontal,
+  Ellipsis as MoreHorizontal,
   Plus,
-} from "lucide-react"
+} from "vadivam-react"
 import { lazy, type ReactNode, Suspense, useEffect, useState } from "react"
 
 import { api } from "@neram/convex/api"

@@ -1,5 +1,5 @@
 import { Link } from "@tanstack/react-router"
-import { Moon, Sun } from "lucide-react"
+import { Moon, Sun } from "vadivam-react"
 
 import { Logo } from "@/components/logo"
 import { useTheme } from "@/components/theme-provider"

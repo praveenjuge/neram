@@ -1,4 +1,4 @@
-import { IterationCcw, Kanban, Terminal, Users } from "lucide-react"
+import { IterationCcw, Kanban, Terminal, Users } from "vadivam-react"
 import { createFileRoute, Link } from "@tanstack/react-router"
 
 import { CopyCommand } from "@/components/copy-command"

@@ -24,7 +24,7 @@
     "clsx": "^2.1.1",
     "convex": "^1.51.2",
     "convex-helpers": "^0.1.119",
-    "lucide-react": "^1.21.0",
+    "vadivam-react": "^0.0.83",
     "marked": "^18.4.1",
     "neram": "workspace:*",
     "next-themes": "^0.4.6",

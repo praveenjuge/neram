@@ -1,4 +1,4 @@
-import { Check } from "lucide-react"
+import { Check } from "vadivam-react"
 
 import {
   getProjectColorLabel,

@@ -5,9 +5,9 @@ import {
   Check,
   ChevronDown,
   ChevronUp,
-  MoreHorizontal,
-  Trash2,
-} from "lucide-react"
+  Ellipsis as MoreHorizontal,
+  Trash as Trash2,
+} from "vadivam-react"
 import { useRef, useState } from "react"
 import { toast } from "sonner"
 

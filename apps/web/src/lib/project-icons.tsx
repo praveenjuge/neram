@@ -1,4 +1,4 @@
-import type { LucideIcon } from "lucide-react"
+import type { VadivamIcon } from "vadivam-react"
 import { createElement, useSyncExternalStore } from "react"
 
 import {
@@ -17,7 +17,7 @@ export {
 
 // The ~150 project icons are a separate chunk, loaded the first time any
 // project icon renders, so pages that show none don't download them.
-let iconSet: Record<ProjectIconName, LucideIcon> | null = null
+let iconSet: Record<ProjectIconName, VadivamIcon> | null = null
 let loading: Promise<void> | null = null
 const listeners = new Set<() => void>()
 
@@ -64,7 +64,7 @@ export function ProjectIcon({
     return (
       <svg
         aria-hidden="true"
-        className={["lucide", className].filter(Boolean).join(" ")}
+        className={["vadivam", className].filter(Boolean).join(" ")}
         height={24}
         viewBox="0 0 24 24"
         width={24}
