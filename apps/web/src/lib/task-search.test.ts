@@ -37,17 +37,17 @@ describe("validateTaskSearch", () => {
 describe("validateTasksBoardSearch", () => {
   test("keeps known views and due filters in a stable order", () => {
     expect(
-      validateTasksBoardSearch({ view: "all", due: "noDueDate,overdue" })
+      validateTasksBoardSearch({ view: "mine", due: "noDueDate,overdue" })
     ).toEqual({
       task: undefined,
       comment: undefined,
-      view: "all",
+      view: "mine",
       due: "overdue,noDueDate",
     })
   })
 
   test("drops unknown values", () => {
-    expect(validateTasksBoardSearch({ view: "mine", due: "soon" })).toEqual({
+    expect(validateTasksBoardSearch({ view: "all", due: "soon" })).toEqual({
       task: undefined,
       comment: undefined,
       view: undefined,

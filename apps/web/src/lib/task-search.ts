@@ -25,8 +25,8 @@ export type AssigneeView = "mine" | "unassigned" | "all"
 export type DueFilter = "overdue" | "dueSoon" | "noDueDate"
 
 export type TasksBoardSearch = TaskSearch & {
-  /** Omitted means "mine", the default view. */
-  view?: Exclude<AssigneeView, "mine">
+  /** Omitted means "all", the default view. */
+  view?: Exclude<AssigneeView, "all">
   /** Due filters, comma-separated, e.g. `overdue,dueSoon`. */
   due?: string
   /** `due` lists tasks by due date instead of the status board. */
@@ -51,7 +51,7 @@ export function validateTasksBoardSearch(
   search: Record<string, unknown>
 ): TasksBoardSearch {
   const view =
-    search.view === "unassigned" || search.view === "all"
+    search.view === "mine" || search.view === "unassigned"
       ? search.view
       : undefined
   const due =

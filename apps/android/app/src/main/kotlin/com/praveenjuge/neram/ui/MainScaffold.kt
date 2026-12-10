@@ -49,7 +49,7 @@ import com.praveenjuge.neram.ui.tasks.MyTasksScreen
 import com.praveenjuge.neram.ui.tasks.TaskScreen
 
 private enum class Section(val label: String, val icon: ImageVector, val root: Route) {
-    Tasks("My Tasks", Icons.AutoMirrored.Outlined.List, Route.MyTasks),
+    Tasks("Tasks", Icons.AutoMirrored.Outlined.List, Route.MyTasks),
     Sprint("Sprint", Icons.Outlined.CenterFocusStrong, Route.Sprint),
     Home("Projects", Icons.Outlined.Folder, Route.Home),
     Activity("Activity", Icons.Outlined.History, Route.Activity),

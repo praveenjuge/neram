@@ -45,9 +45,9 @@ import javax.inject.Inject
 
 /** Whose tasks My Tasks shows, like the web's Tasks page. */
 enum class TaskScope(val label: String) {
+    All("All"),
     Mine("Mine"),
     Unassigned("Unassigned"),
-    All("All"),
 }
 
 @HiltViewModel
@@ -58,7 +58,7 @@ class MyTasksViewModel @Inject constructor(client: NeramClient) : ViewModel() {
         LiveQuery(viewModelScope) { client.observe(Queries.allTasks(assignedToMe = false)) }
     val moves = TaskMoves(client, viewModelScope)
 
-    var scope by mutableStateOf(TaskScope.Mine)
+    var scope by mutableStateOf(TaskScope.All)
     var due by mutableStateOf(emptySet<DueFilter>())
 
     /** Unassigned narrows everyone's tasks; due chips combine with OR. */
@@ -70,7 +70,7 @@ class MyTasksViewModel @Inject constructor(client: NeramClient) : ViewModel() {
     }
 
     fun clearFilters() {
-        scope = TaskScope.Mine
+        scope = TaskScope.All
         due = emptySet()
     }
 }
@@ -87,7 +87,7 @@ fun MyTasksScreen(
     var creating by remember { mutableStateOf(false) }
 
     TopLevelScreen(
-        "My Tasks",
+        "Tasks",
         actions = {
             IconButton(onClick = { creating = true }, enabled = isConnected) {
                 Icon(Icons.Outlined.Add, contentDescription = "New Task")
@@ -157,7 +157,7 @@ private fun Filters(viewModel: MyTasksViewModel, shownCount: Int?) {
             }
         }
         // Shown when any filter differs from the default, like the web.
-        if (viewModel.due.isNotEmpty() || viewModel.scope != TaskScope.Mine) {
+        if (viewModel.due.isNotEmpty() || viewModel.scope != TaskScope.All) {
             Row(verticalAlignment = Alignment.CenterVertically) {
                 Text(
                     shownCount?.let { "$it shown" } ?: "",
