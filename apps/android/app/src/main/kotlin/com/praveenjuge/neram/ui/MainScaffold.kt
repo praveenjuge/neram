@@ -9,11 +9,6 @@ import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.statusBars
 import androidx.compose.foundation.layout.statusBarsPadding
-import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.automirrored.outlined.List
-import androidx.compose.material.icons.outlined.CenterFocusStrong
-import androidx.compose.material.icons.outlined.Folder
-import androidx.compose.material.icons.outlined.History
 import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
@@ -47,12 +42,17 @@ import com.praveenjuge.neram.ui.projects.ProjectScreen
 import com.praveenjuge.neram.ui.sprint.SprintScreen
 import com.praveenjuge.neram.ui.tasks.MyTasksScreen
 import com.praveenjuge.neram.ui.tasks.TaskScreen
+import com.praveenjuge.vadivam.VadivamIcons
+import com.praveenjuge.vadivam.icons.Activity
+import com.praveenjuge.vadivam.icons.Folder
+import com.praveenjuge.vadivam.icons.IterationCcw
+import com.praveenjuge.vadivam.icons.ListTodo
 
 private enum class Section(val label: String, val icon: ImageVector, val root: Route) {
-    Tasks("Tasks", Icons.AutoMirrored.Outlined.List, Route.MyTasks),
-    Sprint("Sprint", Icons.Outlined.CenterFocusStrong, Route.Sprint),
-    Home("Projects", Icons.Outlined.Folder, Route.Home),
-    Activity("Activity", Icons.Outlined.History, Route.Activity),
+    Tasks("Tasks", VadivamIcons.ListTodo, Route.MyTasks),
+    Sprint("Sprint", VadivamIcons.IterationCcw, Route.Sprint),
+    Home("Projects", VadivamIcons.Folder, Route.Home),
+    Activity("Activity", VadivamIcons.Activity, Route.Activity),
 }
 
 /**

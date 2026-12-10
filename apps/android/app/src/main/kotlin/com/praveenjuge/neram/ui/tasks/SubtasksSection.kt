@@ -8,8 +8,6 @@ import androidx.compose.foundation.lazy.LazyListScope
 import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.text.KeyboardActions
 import androidx.compose.foundation.text.KeyboardOptions
-import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.outlined.Close
 import androidx.compose.material3.Checkbox
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
@@ -43,6 +41,8 @@ import com.praveenjuge.neram.data.model.DocumentId
 import com.praveenjuge.neram.data.model.Subtask
 import com.praveenjuge.neram.data.prefixUtf16
 import com.praveenjuge.neram.ui.common.Live
+import com.praveenjuge.vadivam.VadivamIcons
+import com.praveenjuge.vadivam.icons.X
 
 private const val SUBTASK_LIMIT = 200
 
@@ -210,7 +210,7 @@ private fun SubtaskRow(subtask: Subtask, viewModel: TaskViewModel, enabled: Bool
                 onClick = { viewModel.run(Calls.removeSubtask(subtask.id)) },
                 enabled = enabled,
             ) {
-                Icon(Icons.Outlined.Close, contentDescription = "Delete Subtask")
+                Icon(VadivamIcons.X, contentDescription = "Delete Subtask")
             }
         },
     ) {

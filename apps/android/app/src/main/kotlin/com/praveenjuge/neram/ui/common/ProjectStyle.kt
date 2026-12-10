@@ -1,147 +1,149 @@
 package com.praveenjuge.neram.ui.common
 
-import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.automirrored.outlined.Assignment
-import androidx.compose.material.icons.automirrored.outlined.CallSplit
-import androidx.compose.material.icons.automirrored.outlined.Chat
-import androidx.compose.material.icons.automirrored.outlined.DirectionsBike
-import androidx.compose.material.icons.automirrored.outlined.MenuBook
-import androidx.compose.material.icons.automirrored.outlined.Send
-import androidx.compose.material.icons.automirrored.outlined.ShowChart
-import androidx.compose.material.icons.automirrored.outlined.StickyNote2
-import androidx.compose.material.icons.outlined.AcUnit
-import androidx.compose.material.icons.outlined.Adjust
-import androidx.compose.material.icons.outlined.Air
-import androidx.compose.material.icons.outlined.AlternateEmail
-import androidx.compose.material.icons.outlined.Anchor
-import androidx.compose.material.icons.outlined.Archive
-import androidx.compose.material.icons.outlined.AttachMoney
-import androidx.compose.material.icons.outlined.AutoAwesome
-import androidx.compose.material.icons.outlined.BakeryDining
-import androidx.compose.material.icons.outlined.Bolt
-import androidx.compose.material.icons.outlined.Bookmark
-import androidx.compose.material.icons.outlined.Brush
-import androidx.compose.material.icons.outlined.BugReport
-import androidx.compose.material.icons.outlined.Build
-import androidx.compose.material.icons.outlined.Cake
-import androidx.compose.material.icons.outlined.CalendarMonth
-import androidx.compose.material.icons.outlined.CalendarToday
-import androidx.compose.material.icons.outlined.Camera
-import androidx.compose.material.icons.outlined.Campaign
-import androidx.compose.material.icons.outlined.CardGiftcard
-import androidx.compose.material.icons.outlined.Category
-import androidx.compose.material.icons.outlined.ChatBubbleOutline
-import androidx.compose.material.icons.outlined.Checklist
-import androidx.compose.material.icons.outlined.Cloud
-import androidx.compose.material.icons.outlined.Code
-import androidx.compose.material.icons.outlined.Coffee
-import androidx.compose.material.icons.outlined.ConfirmationNumber
-import androidx.compose.material.icons.outlined.ContentCut
-import androidx.compose.material.icons.outlined.ContentPaste
-import androidx.compose.material.icons.outlined.Cookie
-import androidx.compose.material.icons.outlined.CreditCard
-import androidx.compose.material.icons.outlined.CrueltyFree
-import androidx.compose.material.icons.outlined.DarkMode
-import androidx.compose.material.icons.outlined.Description
-import androidx.compose.material.icons.outlined.Diamond
-import androidx.compose.material.icons.outlined.DirectionsCar
-import androidx.compose.material.icons.outlined.Dns
-import androidx.compose.material.icons.outlined.DoneAll
-import androidx.compose.material.icons.outlined.Draw
-import androidx.compose.material.icons.outlined.Eco
-import androidx.compose.material.icons.outlined.Edit
-import androidx.compose.material.icons.outlined.EditNote
-import androidx.compose.material.icons.outlined.Egg
-import androidx.compose.material.icons.outlined.EmojiEvents
-import androidx.compose.material.icons.outlined.Explore
-import androidx.compose.material.icons.outlined.Extension
-import androidx.compose.material.icons.outlined.FavoriteBorder
-import androidx.compose.material.icons.outlined.Festival
-import androidx.compose.material.icons.outlined.FitnessCenter
-import androidx.compose.material.icons.outlined.Flag
-import androidx.compose.material.icons.outlined.Flight
-import androidx.compose.material.icons.outlined.FlutterDash
-import androidx.compose.material.icons.outlined.Folder
-import androidx.compose.material.icons.outlined.Forest
-import androidx.compose.material.icons.outlined.FormatPaint
-import androidx.compose.material.icons.outlined.Grass
-import androidx.compose.material.icons.outlined.GridView
-import androidx.compose.material.icons.outlined.Group
-import androidx.compose.material.icons.outlined.Headphones
-import androidx.compose.material.icons.outlined.Hexagon
-import androidx.compose.material.icons.outlined.Home
-import androidx.compose.material.icons.outlined.Hub
-import androidx.compose.material.icons.outlined.Icecream
-import androidx.compose.material.icons.outlined.Image
-import androidx.compose.material.icons.outlined.Inbox
-import androidx.compose.material.icons.outlined.Inventory
-import androidx.compose.material.icons.outlined.Inventory2
-import androidx.compose.material.icons.outlined.Key
-import androidx.compose.material.icons.outlined.Language
-import androidx.compose.material.icons.outlined.Layers
-import androidx.compose.material.icons.outlined.Lightbulb
-import androidx.compose.material.icons.outlined.LocalDrink
-import androidx.compose.material.icons.outlined.LocalFireDepartment
-import androidx.compose.material.icons.outlined.LocalPizza
-import androidx.compose.material.icons.outlined.LocalShipping
-import androidx.compose.material.icons.outlined.LocationOn
-import androidx.compose.material.icons.outlined.Lock
-import androidx.compose.material.icons.outlined.Mail
-import androidx.compose.material.icons.outlined.Map
-import androidx.compose.material.icons.outlined.Memory
-import androidx.compose.material.icons.outlined.Mic
-import androidx.compose.material.icons.outlined.MilitaryTech
-import androidx.compose.material.icons.outlined.MonetizationOn
-import androidx.compose.material.icons.outlined.MonitorHeart
-import androidx.compose.material.icons.outlined.Movie
-import androidx.compose.material.icons.outlined.MusicNote
-import androidx.compose.material.icons.outlined.Notifications
-import androidx.compose.material.icons.outlined.Numbers
-import androidx.compose.material.icons.outlined.Palette
-import androidx.compose.material.icons.outlined.Person
-import androidx.compose.material.icons.outlined.Pets
-import androidx.compose.material.icons.outlined.Phone
-import androidx.compose.material.icons.outlined.PhotoCamera
-import androidx.compose.material.icons.outlined.Psychology
-import androidx.compose.material.icons.outlined.PushPin
-import androidx.compose.material.icons.outlined.Restaurant
-import androidx.compose.material.icons.outlined.RiceBowl
-import androidx.compose.material.icons.outlined.RocketLaunch
-import androidx.compose.material.icons.outlined.School
-import androidx.compose.material.icons.outlined.Science
-import androidx.compose.material.icons.outlined.Sell
-import androidx.compose.material.icons.outlined.SentimentSatisfiedAlt
-import androidx.compose.material.icons.outlined.SetMeal
-import androidx.compose.material.icons.outlined.Settings
-import androidx.compose.material.icons.outlined.Shield
-import androidx.compose.material.icons.outlined.ShoppingBag
-import androidx.compose.material.icons.outlined.ShoppingCart
-import androidx.compose.material.icons.outlined.SmartToy
-import androidx.compose.material.icons.outlined.Spa
-import androidx.compose.material.icons.outlined.SportsEsports
-import androidx.compose.material.icons.outlined.SportsMartialArts
-import androidx.compose.material.icons.outlined.Star
-import androidx.compose.material.icons.outlined.Stars
-import androidx.compose.material.icons.outlined.Storage
-import androidx.compose.material.icons.outlined.Straighten
-import androidx.compose.material.icons.outlined.Tag
-import androidx.compose.material.icons.outlined.Tapas
-import androidx.compose.material.icons.outlined.Terminal
-import androidx.compose.material.icons.outlined.Terrain
-import androidx.compose.material.icons.outlined.TheaterComedy
-import androidx.compose.material.icons.outlined.Timer
-import androidx.compose.material.icons.outlined.Umbrella
-import androidx.compose.material.icons.outlined.Videocam
-import androidx.compose.material.icons.outlined.ViewInAr
-import androidx.compose.material.icons.outlined.ViewKanban
-import androidx.compose.material.icons.outlined.Wallet
-import androidx.compose.material.icons.outlined.WbSunny
-import androidx.compose.material.icons.outlined.Widgets
-import androidx.compose.material.icons.outlined.Wifi
-import androidx.compose.material.icons.outlined.WineBar
-import androidx.compose.material.icons.outlined.Work
-import androidx.compose.material.icons.outlined.WorkspacePremium
 import androidx.compose.ui.graphics.vector.ImageVector
+import com.praveenjuge.vadivam.VadivamIcons
+import com.praveenjuge.vadivam.icons.Activity
+import com.praveenjuge.vadivam.icons.Anchor
+import com.praveenjuge.vadivam.icons.Aperture
+import com.praveenjuge.vadivam.icons.Apple
+import com.praveenjuge.vadivam.icons.Archive
+import com.praveenjuge.vadivam.icons.AtSign
+import com.praveenjuge.vadivam.icons.Atom
+import com.praveenjuge.vadivam.icons.Award
+import com.praveenjuge.vadivam.icons.Beaker
+import com.praveenjuge.vadivam.icons.Bell
+import com.praveenjuge.vadivam.icons.Binary
+import com.praveenjuge.vadivam.icons.Bird
+import com.praveenjuge.vadivam.icons.BookOpen
+import com.praveenjuge.vadivam.icons.Bookmark
+import com.praveenjuge.vadivam.icons.Bot
+import com.praveenjuge.vadivam.icons.Box
+import com.praveenjuge.vadivam.icons.Boxes
+import com.praveenjuge.vadivam.icons.Brain
+import com.praveenjuge.vadivam.icons.Briefcase
+import com.praveenjuge.vadivam.icons.Brush
+import com.praveenjuge.vadivam.icons.Bug
+import com.praveenjuge.vadivam.icons.Cake
+import com.praveenjuge.vadivam.icons.Calendar
+import com.praveenjuge.vadivam.icons.CalendarDays
+import com.praveenjuge.vadivam.icons.Camera
+import com.praveenjuge.vadivam.icons.Car
+import com.praveenjuge.vadivam.icons.Carrot
+import com.praveenjuge.vadivam.icons.Cat
+import com.praveenjuge.vadivam.icons.ChartLine
+import com.praveenjuge.vadivam.icons.CheckCheck
+import com.praveenjuge.vadivam.icons.Cherry
+import com.praveenjuge.vadivam.icons.Clipboard
+import com.praveenjuge.vadivam.icons.ClipboardList
+import com.praveenjuge.vadivam.icons.Cloud
+import com.praveenjuge.vadivam.icons.Code
+import com.praveenjuge.vadivam.icons.Coffee
+import com.praveenjuge.vadivam.icons.Cog
+import com.praveenjuge.vadivam.icons.Coins
+import com.praveenjuge.vadivam.icons.Compass
+import com.praveenjuge.vadivam.icons.Component
+import com.praveenjuge.vadivam.icons.Cpu
+import com.praveenjuge.vadivam.icons.CreditCard
+import com.praveenjuge.vadivam.icons.Croissant
+import com.praveenjuge.vadivam.icons.Crown
+import com.praveenjuge.vadivam.icons.CupSoda
+import com.praveenjuge.vadivam.icons.Database
+import com.praveenjuge.vadivam.icons.Diamond
+import com.praveenjuge.vadivam.icons.Dog
+import com.praveenjuge.vadivam.icons.DollarSign
+import com.praveenjuge.vadivam.icons.Dumbbell
+import com.praveenjuge.vadivam.icons.EighthNotes
+import com.praveenjuge.vadivam.icons.FaceSlightlySmiling
+import com.praveenjuge.vadivam.icons.Feather
+import com.praveenjuge.vadivam.icons.FileText
+import com.praveenjuge.vadivam.icons.Film
+import com.praveenjuge.vadivam.icons.Fish
+import com.praveenjuge.vadivam.icons.Flag
+import com.praveenjuge.vadivam.icons.Flame
+import com.praveenjuge.vadivam.icons.Folder
+import com.praveenjuge.vadivam.icons.FolderKanban
+import com.praveenjuge.vadivam.icons.Gamepad2
+import com.praveenjuge.vadivam.icons.Gem
+import com.praveenjuge.vadivam.icons.Ghost
+import com.praveenjuge.vadivam.icons.Gift
+import com.praveenjuge.vadivam.icons.GitBranch
+import com.praveenjuge.vadivam.icons.Globe
+import com.praveenjuge.vadivam.icons.GraduationCap
+import com.praveenjuge.vadivam.icons.Hash
+import com.praveenjuge.vadivam.icons.Headphones
+import com.praveenjuge.vadivam.icons.Heart
+import com.praveenjuge.vadivam.icons.House
+import com.praveenjuge.vadivam.icons.IceCreamCone
+import com.praveenjuge.vadivam.icons.Image
+import com.praveenjuge.vadivam.icons.Inbox
+import com.praveenjuge.vadivam.icons.Key
+import com.praveenjuge.vadivam.icons.Layers
+import com.praveenjuge.vadivam.icons.LayoutGrid
+import com.praveenjuge.vadivam.icons.Leaf
+import com.praveenjuge.vadivam.icons.Lightbulb
+import com.praveenjuge.vadivam.icons.ListChecks
+import com.praveenjuge.vadivam.icons.Lock
+import com.praveenjuge.vadivam.icons.Mail
+import com.praveenjuge.vadivam.icons.Map
+import com.praveenjuge.vadivam.icons.MapPin
+import com.praveenjuge.vadivam.icons.Medal
+import com.praveenjuge.vadivam.icons.Megaphone
+import com.praveenjuge.vadivam.icons.MessageCircle
+import com.praveenjuge.vadivam.icons.MessageSquare
+import com.praveenjuge.vadivam.icons.Mic
+import com.praveenjuge.vadivam.icons.Moon
+import com.praveenjuge.vadivam.icons.Mountain
+import com.praveenjuge.vadivam.icons.NotebookPen
+import com.praveenjuge.vadivam.icons.Package
+import com.praveenjuge.vadivam.icons.Paintbrush
+import com.praveenjuge.vadivam.icons.Palette
+import com.praveenjuge.vadivam.icons.PawPrint
+import com.praveenjuge.vadivam.icons.PenTool
+import com.praveenjuge.vadivam.icons.Pencil
+import com.praveenjuge.vadivam.icons.PersonCycling
+import com.praveenjuge.vadivam.icons.Phone
+import com.praveenjuge.vadivam.icons.Pin
+import com.praveenjuge.vadivam.icons.Pizza
+import com.praveenjuge.vadivam.icons.Plane
+import com.praveenjuge.vadivam.icons.Puzzle
+import com.praveenjuge.vadivam.icons.Rabbit
+import com.praveenjuge.vadivam.icons.Rocket
+import com.praveenjuge.vadivam.icons.Ruler
+import com.praveenjuge.vadivam.icons.Salad
+import com.praveenjuge.vadivam.icons.Scissors
+import com.praveenjuge.vadivam.icons.Send
+import com.praveenjuge.vadivam.icons.Server
+import com.praveenjuge.vadivam.icons.Shapes
+import com.praveenjuge.vadivam.icons.Shield
+import com.praveenjuge.vadivam.icons.ShoppingBag
+import com.praveenjuge.vadivam.icons.ShoppingCart
+import com.praveenjuge.vadivam.icons.Snowflake
+import com.praveenjuge.vadivam.icons.Sparkles
+import com.praveenjuge.vadivam.icons.Sprout
+import com.praveenjuge.vadivam.icons.Star
+import com.praveenjuge.vadivam.icons.StickyNote
+import com.praveenjuge.vadivam.icons.Sun
+import com.praveenjuge.vadivam.icons.Swords
+import com.praveenjuge.vadivam.icons.Tag
+import com.praveenjuge.vadivam.icons.Target
+import com.praveenjuge.vadivam.icons.Tent
+import com.praveenjuge.vadivam.icons.Terminal
+import com.praveenjuge.vadivam.icons.Ticket
+import com.praveenjuge.vadivam.icons.Timer
+import com.praveenjuge.vadivam.icons.Trees
+import com.praveenjuge.vadivam.icons.Trophy
+import com.praveenjuge.vadivam.icons.Truck
+import com.praveenjuge.vadivam.icons.Umbrella
+import com.praveenjuge.vadivam.icons.User
+import com.praveenjuge.vadivam.icons.Users
+import com.praveenjuge.vadivam.icons.Utensils
+import com.praveenjuge.vadivam.icons.Video
+import com.praveenjuge.vadivam.icons.Wallet
+import com.praveenjuge.vadivam.icons.Wifi
+import com.praveenjuge.vadivam.icons.Wind
+import com.praveenjuge.vadivam.icons.Wine
+import com.praveenjuge.vadivam.icons.Wrench
+import com.praveenjuge.vadivam.icons.Zap
 
 /**
  * Project icons and colors. Keys are the web's stable identifiers stored in Convex
@@ -196,157 +198,157 @@ object ProjectStyle {
     private val iconTable =
         listOf(
             // Boards & planning
-            "folder-kanban" to Icons.Outlined.ViewKanban,
-            "list-checks" to Icons.Outlined.Checklist,
-            "layout-grid" to Icons.Outlined.GridView,
-            "check-check" to Icons.Outlined.DoneAll,
-            "folder" to Icons.Outlined.Folder,
-            "archive" to Icons.Outlined.Archive,
-            "inbox" to Icons.Outlined.Inbox,
-            "clipboard" to Icons.Outlined.ContentPaste,
-            "clipboard-list" to Icons.AutoMirrored.Outlined.Assignment,
-            "sticky-note" to Icons.AutoMirrored.Outlined.StickyNote2,
-            "notebook-pen" to Icons.Outlined.EditNote,
-            "file-text" to Icons.Outlined.Description,
-            "calendar" to Icons.Outlined.CalendarToday,
-            "calendar-days" to Icons.Outlined.CalendarMonth,
-            "timer" to Icons.Outlined.Timer,
-            "pin" to Icons.Outlined.PushPin,
-            "tag" to Icons.Outlined.Sell,
-            "hash" to Icons.Outlined.Tag,
-            "flag" to Icons.Outlined.Flag,
-            "bookmark" to Icons.Outlined.Bookmark,
-            "target" to Icons.Outlined.Adjust,
-            "briefcase" to Icons.Outlined.Work,
+            "folder-kanban" to VadivamIcons.FolderKanban,
+            "list-checks" to VadivamIcons.ListChecks,
+            "layout-grid" to VadivamIcons.LayoutGrid,
+            "check-check" to VadivamIcons.CheckCheck,
+            "folder" to VadivamIcons.Folder,
+            "archive" to VadivamIcons.Archive,
+            "inbox" to VadivamIcons.Inbox,
+            "clipboard" to VadivamIcons.Clipboard,
+            "clipboard-list" to VadivamIcons.ClipboardList,
+            "sticky-note" to VadivamIcons.StickyNote,
+            "notebook-pen" to VadivamIcons.NotebookPen,
+            "file-text" to VadivamIcons.FileText,
+            "calendar" to VadivamIcons.Calendar,
+            "calendar-days" to VadivamIcons.CalendarDays,
+            "timer" to VadivamIcons.Timer,
+            "pin" to VadivamIcons.Pin,
+            "tag" to VadivamIcons.Tag,
+            "hash" to VadivamIcons.Hash,
+            "flag" to VadivamIcons.Flag,
+            "bookmark" to VadivamIcons.Bookmark,
+            "target" to VadivamIcons.Target,
+            "briefcase" to VadivamIcons.Briefcase,
             // Goals & energy
-            "rocket" to Icons.Outlined.RocketLaunch,
-            "star" to Icons.Outlined.Star,
-            "sparkles" to Icons.Outlined.AutoAwesome,
-            "zap" to Icons.Outlined.Bolt,
-            "flame" to Icons.Outlined.LocalFireDepartment,
-            "trophy" to Icons.Outlined.EmojiEvents,
-            "medal" to Icons.Outlined.MilitaryTech,
-            "award" to Icons.Outlined.WorkspacePremium,
-            "crown" to Icons.Outlined.Stars,
-            "gem" to Icons.Outlined.Diamond,
-            "diamond" to Icons.Outlined.Hexagon,
-            "gift" to Icons.Outlined.CardGiftcard,
-            "heart" to Icons.Outlined.FavoriteBorder,
-            "smile" to Icons.Outlined.SentimentSatisfiedAlt,
-            "lightbulb" to Icons.Outlined.Lightbulb,
-            "compass" to Icons.Outlined.Explore,
+            "rocket" to VadivamIcons.Rocket,
+            "star" to VadivamIcons.Star,
+            "sparkles" to VadivamIcons.Sparkles,
+            "zap" to VadivamIcons.Zap,
+            "flame" to VadivamIcons.Flame,
+            "trophy" to VadivamIcons.Trophy,
+            "medal" to VadivamIcons.Medal,
+            "award" to VadivamIcons.Award,
+            "crown" to VadivamIcons.Crown,
+            "gem" to VadivamIcons.Gem,
+            "diamond" to VadivamIcons.Diamond,
+            "gift" to VadivamIcons.Gift,
+            "heart" to VadivamIcons.Heart,
+            "smile" to VadivamIcons.FaceSlightlySmiling,
+            "lightbulb" to VadivamIcons.Lightbulb,
+            "compass" to VadivamIcons.Compass,
             // Engineering
-            "code" to Icons.Outlined.Code,
-            "terminal" to Icons.Outlined.Terminal,
-            "binary" to Icons.Outlined.Numbers,
-            "git-branch" to Icons.AutoMirrored.Outlined.CallSplit,
-            "database" to Icons.Outlined.Storage,
-            "server" to Icons.Outlined.Dns,
-            "cpu" to Icons.Outlined.Memory,
-            "component" to Icons.Outlined.Widgets,
-            "layers" to Icons.Outlined.Layers,
-            "box" to Icons.Outlined.Inventory2,
-            "boxes" to Icons.Outlined.Inventory,
-            "package" to Icons.Outlined.ViewInAr,
-            "bot" to Icons.Outlined.SmartToy,
-            "cog" to Icons.Outlined.Settings,
-            "atom" to Icons.Outlined.Hub,
-            "brain" to Icons.Outlined.Psychology,
-            "bug" to Icons.Outlined.BugReport,
-            "activity" to Icons.Outlined.MonitorHeart,
-            "wrench" to Icons.Outlined.Build,
-            "key" to Icons.Outlined.Key,
-            "lock" to Icons.Outlined.Lock,
+            "code" to VadivamIcons.Code,
+            "terminal" to VadivamIcons.Terminal,
+            "binary" to VadivamIcons.Binary,
+            "git-branch" to VadivamIcons.GitBranch,
+            "database" to VadivamIcons.Database,
+            "server" to VadivamIcons.Server,
+            "cpu" to VadivamIcons.Cpu,
+            "component" to VadivamIcons.Component,
+            "layers" to VadivamIcons.Layers,
+            "box" to VadivamIcons.Box,
+            "boxes" to VadivamIcons.Boxes,
+            "package" to VadivamIcons.Package,
+            "bot" to VadivamIcons.Bot,
+            "cog" to VadivamIcons.Cog,
+            "atom" to VadivamIcons.Atom,
+            "brain" to VadivamIcons.Brain,
+            "bug" to VadivamIcons.Bug,
+            "activity" to VadivamIcons.Activity,
+            "wrench" to VadivamIcons.Wrench,
+            "key" to VadivamIcons.Key,
+            "lock" to VadivamIcons.Lock,
             // Design & media
-            "pen-tool" to Icons.Outlined.Draw,
-            "pencil" to Icons.Outlined.Edit,
-            "brush" to Icons.Outlined.Brush,
-            "paintbrush" to Icons.Outlined.FormatPaint,
-            "palette" to Icons.Outlined.Palette,
-            "shapes" to Icons.Outlined.Category,
-            "ruler" to Icons.Outlined.Straighten,
-            "scissors" to Icons.Outlined.ContentCut,
-            "image" to Icons.Outlined.Image,
-            "camera" to Icons.Outlined.PhotoCamera,
-            "aperture" to Icons.Outlined.Camera,
-            "film" to Icons.Outlined.Movie,
-            "video" to Icons.Outlined.Videocam,
-            "mic" to Icons.Outlined.Mic,
-            "music" to Icons.Outlined.MusicNote,
-            "headphones" to Icons.Outlined.Headphones,
+            "pen-tool" to VadivamIcons.PenTool,
+            "pencil" to VadivamIcons.Pencil,
+            "brush" to VadivamIcons.Brush,
+            "paintbrush" to VadivamIcons.Paintbrush,
+            "palette" to VadivamIcons.Palette,
+            "shapes" to VadivamIcons.Shapes,
+            "ruler" to VadivamIcons.Ruler,
+            "scissors" to VadivamIcons.Scissors,
+            "image" to VadivamIcons.Image,
+            "camera" to VadivamIcons.Camera,
+            "aperture" to VadivamIcons.Aperture,
+            "film" to VadivamIcons.Film,
+            "video" to VadivamIcons.Video,
+            "mic" to VadivamIcons.Mic,
+            "music" to VadivamIcons.EighthNotes,
+            "headphones" to VadivamIcons.Headphones,
             // Communication & people
-            "mail" to Icons.Outlined.Mail,
-            "message-square" to Icons.AutoMirrored.Outlined.Chat,
-            "message-circle" to Icons.Outlined.ChatBubbleOutline,
-            "send" to Icons.AutoMirrored.Outlined.Send,
-            "phone" to Icons.Outlined.Phone,
-            "megaphone" to Icons.Outlined.Campaign,
-            "at-sign" to Icons.Outlined.AlternateEmail,
-            "bell" to Icons.Outlined.Notifications,
-            "users" to Icons.Outlined.Group,
-            "user" to Icons.Outlined.Person,
-            "book-open" to Icons.AutoMirrored.Outlined.MenuBook,
-            "graduation-cap" to Icons.Outlined.School,
+            "mail" to VadivamIcons.Mail,
+            "message-square" to VadivamIcons.MessageSquare,
+            "message-circle" to VadivamIcons.MessageCircle,
+            "send" to VadivamIcons.Send,
+            "phone" to VadivamIcons.Phone,
+            "megaphone" to VadivamIcons.Megaphone,
+            "at-sign" to VadivamIcons.AtSign,
+            "bell" to VadivamIcons.Bell,
+            "users" to VadivamIcons.Users,
+            "user" to VadivamIcons.User,
+            "book-open" to VadivamIcons.BookOpen,
+            "graduation-cap" to VadivamIcons.GraduationCap,
             // Places & weather
-            "globe" to Icons.Outlined.Language,
-            "map" to Icons.Outlined.Map,
-            "map-pin" to Icons.Outlined.LocationOn,
-            "plane" to Icons.Outlined.Flight,
-            "anchor" to Icons.Outlined.Anchor,
-            "mountain" to Icons.Outlined.Terrain,
-            "tent" to Icons.Outlined.Festival,
-            "house" to Icons.Outlined.Home,
-            "cloud" to Icons.Outlined.Cloud,
-            "sun" to Icons.Outlined.WbSunny,
-            "moon" to Icons.Outlined.DarkMode,
-            "snowflake" to Icons.Outlined.AcUnit,
-            "wind" to Icons.Outlined.Air,
-            "umbrella" to Icons.Outlined.Umbrella,
+            "globe" to VadivamIcons.Globe,
+            "map" to VadivamIcons.Map,
+            "map-pin" to VadivamIcons.MapPin,
+            "plane" to VadivamIcons.Plane,
+            "anchor" to VadivamIcons.Anchor,
+            "mountain" to VadivamIcons.Mountain,
+            "tent" to VadivamIcons.Tent,
+            "house" to VadivamIcons.House,
+            "cloud" to VadivamIcons.Cloud,
+            "sun" to VadivamIcons.Sun,
+            "moon" to VadivamIcons.Moon,
+            "snowflake" to VadivamIcons.Snowflake,
+            "wind" to VadivamIcons.Wind,
+            "umbrella" to VadivamIcons.Umbrella,
             // Commerce
-            "shopping-cart" to Icons.Outlined.ShoppingCart,
-            "shopping-bag" to Icons.Outlined.ShoppingBag,
-            "credit-card" to Icons.Outlined.CreditCard,
-            "wallet" to Icons.Outlined.Wallet,
-            "dollar-sign" to Icons.Outlined.AttachMoney,
-            "coins" to Icons.Outlined.MonetizationOn,
-            "line-chart" to Icons.AutoMirrored.Outlined.ShowChart,
-            "ticket" to Icons.Outlined.ConfirmationNumber,
-            "truck" to Icons.Outlined.LocalShipping,
+            "shopping-cart" to VadivamIcons.ShoppingCart,
+            "shopping-bag" to VadivamIcons.ShoppingBag,
+            "credit-card" to VadivamIcons.CreditCard,
+            "wallet" to VadivamIcons.Wallet,
+            "dollar-sign" to VadivamIcons.DollarSign,
+            "coins" to VadivamIcons.Coins,
+            "line-chart" to VadivamIcons.ChartLine,
+            "ticket" to VadivamIcons.Ticket,
+            "truck" to VadivamIcons.Truck,
             // Food & drink
-            "coffee" to Icons.Outlined.Coffee,
-            "cup-soda" to Icons.Outlined.LocalDrink,
-            "wine" to Icons.Outlined.WineBar,
-            "pizza" to Icons.Outlined.LocalPizza,
-            "cake" to Icons.Outlined.Cake,
-            "apple" to Icons.Outlined.Egg,
-            "carrot" to Icons.Outlined.Tapas,
-            "cherry" to Icons.Outlined.Cookie,
-            "croissant" to Icons.Outlined.BakeryDining,
-            "ice-cream-cone" to Icons.Outlined.Icecream,
-            "salad" to Icons.Outlined.RiceBowl,
-            "utensils" to Icons.Outlined.Restaurant,
+            "coffee" to VadivamIcons.Coffee,
+            "cup-soda" to VadivamIcons.CupSoda,
+            "wine" to VadivamIcons.Wine,
+            "pizza" to VadivamIcons.Pizza,
+            "cake" to VadivamIcons.Cake,
+            "apple" to VadivamIcons.Apple,
+            "carrot" to VadivamIcons.Carrot,
+            "cherry" to VadivamIcons.Cherry,
+            "croissant" to VadivamIcons.Croissant,
+            "ice-cream-cone" to VadivamIcons.IceCreamCone,
+            "salad" to VadivamIcons.Salad,
+            "utensils" to VadivamIcons.Utensils,
             // Play & sport
-            "dumbbell" to Icons.Outlined.FitnessCenter,
-            "bike" to Icons.AutoMirrored.Outlined.DirectionsBike,
-            "car" to Icons.Outlined.DirectionsCar,
-            "gamepad-2" to Icons.Outlined.SportsEsports,
-            "puzzle" to Icons.Outlined.Extension,
-            "swords" to Icons.Outlined.SportsMartialArts,
-            "shield" to Icons.Outlined.Shield,
-            "ghost" to Icons.Outlined.TheaterComedy,
-            "wifi" to Icons.Outlined.Wifi,
+            "dumbbell" to VadivamIcons.Dumbbell,
+            "bike" to VadivamIcons.PersonCycling,
+            "car" to VadivamIcons.Car,
+            "gamepad-2" to VadivamIcons.Gamepad2,
+            "puzzle" to VadivamIcons.Puzzle,
+            "swords" to VadivamIcons.Swords,
+            "shield" to VadivamIcons.Shield,
+            "ghost" to VadivamIcons.Ghost,
+            "wifi" to VadivamIcons.Wifi,
             // Nature & animals
-            "leaf" to Icons.Outlined.Eco,
-            "sprout" to Icons.Outlined.Grass,
-            "trees" to Icons.Outlined.Forest,
-            "feather" to Icons.Outlined.Spa,
-            "bird" to Icons.Outlined.FlutterDash,
-            "cat" to Icons.Outlined.Pets,
-            "dog" to Icons.Outlined.Pets,
-            "fish" to Icons.Outlined.SetMeal,
-            "rabbit" to Icons.Outlined.CrueltyFree,
-            "paw-print" to Icons.Outlined.Pets,
-            "beaker" to Icons.Outlined.Science,
+            "leaf" to VadivamIcons.Leaf,
+            "sprout" to VadivamIcons.Sprout,
+            "trees" to VadivamIcons.Trees,
+            "feather" to VadivamIcons.Feather,
+            "bird" to VadivamIcons.Bird,
+            "cat" to VadivamIcons.Cat,
+            "dog" to VadivamIcons.Dog,
+            "fish" to VadivamIcons.Fish,
+            "rabbit" to VadivamIcons.Rabbit,
+            "paw-print" to VadivamIcons.PawPrint,
+            "beaker" to VadivamIcons.Beaker,
         )
 
     /** Picker order matches the web. */

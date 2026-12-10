@@ -16,9 +16,6 @@ import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.verticalScroll
-import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.outlined.Check
-import androidx.compose.material.icons.outlined.Shuffle
 import androidx.compose.material3.Button
 import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.Icon
@@ -53,6 +50,9 @@ import com.praveenjuge.neram.ui.common.ConfirmDialog
 import com.praveenjuge.neram.ui.common.ProjectBadge
 import com.praveenjuge.neram.ui.common.ProjectStyle
 import com.praveenjuge.neram.ui.common.rememberHoldingSheetState
+import com.praveenjuge.vadivam.VadivamIcons
+import com.praveenjuge.vadivam.icons.Check
+import com.praveenjuge.vadivam.icons.Shuffle
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.launch
 
@@ -187,7 +187,7 @@ fun ProjectEditorSheet(
                             color = ProjectStyle.colors.random().key
                         }
                     ) {
-                        Icon(Icons.Outlined.Shuffle, contentDescription = "Shuffle")
+                        Icon(VadivamIcons.Shuffle, contentDescription = "Shuffle")
                     }
                 }
             }
@@ -218,7 +218,7 @@ fun ProjectEditorSheet(
                     ) {
                         if (option.key == color) {
                             Icon(
-                                Icons.Outlined.Check,
+                                VadivamIcons.Check,
                                 null,
                                 tint = Color.White,
                                 modifier = Modifier.size(18.dp),

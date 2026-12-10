@@ -4,13 +4,6 @@ import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.RowScope
 import androidx.compose.foundation.layout.size
-import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.automirrored.outlined.Chat
-import androidx.compose.material.icons.filled.CheckCircle
-import androidx.compose.material.icons.outlined.CalendarToday
-import androidx.compose.material.icons.outlined.Checklist
-import androidx.compose.material.icons.outlined.RadioButtonUnchecked
-import androidx.compose.material.icons.outlined.Timelapse
 import androidx.compose.material3.ButtonGroupDefaults
 import androidx.compose.material3.ExperimentalMaterial3ExpressiveApi
 import androidx.compose.material3.Icon
@@ -37,13 +30,20 @@ import com.praveenjuge.neram.data.model.TaskItem
 import com.praveenjuge.neram.data.model.TaskStatus
 import com.praveenjuge.neram.ui.common.ProjectStyle
 import com.praveenjuge.neram.ui.common.UserAvatar
+import com.praveenjuge.vadivam.VadivamIcons
+import com.praveenjuge.vadivam.icons.Calendar
+import com.praveenjuge.vadivam.icons.Circle
+import com.praveenjuge.vadivam.icons.CircleCheck
+import com.praveenjuge.vadivam.icons.CircleDot
+import com.praveenjuge.vadivam.icons.ListChecks
+import com.praveenjuge.vadivam.icons.MessageSquare
 
 val TaskStatus.icon: ImageVector
     get() =
         when (this) {
-            TaskStatus.Todo -> Icons.Outlined.RadioButtonUnchecked
-            TaskStatus.InProgress -> Icons.Outlined.Timelapse
-            TaskStatus.Done -> Icons.Filled.CheckCircle
+            TaskStatus.Todo -> VadivamIcons.Circle
+            TaskStatus.InProgress -> VadivamIcons.CircleDot
+            TaskStatus.Done -> VadivamIcons.CircleCheck
         }
 
 /**
@@ -107,19 +107,19 @@ private fun TaskMeta(task: TaskItem, showsProject: Boolean) {
         horizontalArrangement = Arrangement.spacedBy(12.dp),
         verticalAlignment = Alignment.CenterVertically,
     ) {
-        task.dueDate?.let { MetaLabel(Icons.Outlined.CalendarToday, DueDate.display(it)) }
+        task.dueDate?.let { MetaLabel(VadivamIcons.Calendar, DueDate.display(it)) }
         if (showsProject && task.projectName != null) {
             val style = ProjectStyle.icon(task.projectIcon)
             MetaLabel(style.vector, task.projectName, ProjectStyle.color(task.projectColor).color)
         }
         if (task.totalSubtasks > 0) {
             MetaLabel(
-                Icons.Outlined.Checklist,
+                VadivamIcons.ListChecks,
                 "${task.completedSubtasks.toInt()}/${task.totalSubtasks.toInt()}",
             )
         }
         if (task.activeCommentCount > 0) {
-            MetaLabel(Icons.AutoMirrored.Outlined.Chat, "${task.activeCommentCount.toInt()}")
+            MetaLabel(VadivamIcons.MessageSquare, "${task.activeCommentCount.toInt()}")
         }
     }
 }

@@ -20,6 +20,7 @@ junit = "4.13.2"
 ktfmt = "0.27.0"
 sentry = "8.60.0"
 sentry-plugin = "6.23.0"
+vadivam = "0.0.83"
 
 [libraries]
 androidx-core = { module = "androidx.core:core-ktx", version.ref = "core" }
@@ -40,7 +41,7 @@ compose-material3 = { module = "androidx.compose.material3:material3", version.r
 compose-material3-navigation-suite = { module = "androidx.compose.material3:material3-adaptive-navigation-suite", version.ref = "material3" }
 compose-material3-adaptive = { module = "androidx.compose.material3.adaptive:adaptive", version.ref = "material3-adaptive" }
 compose-material3-adaptive-navigation3 = { module = "androidx.compose.material3.adaptive:adaptive-navigation3", version.ref = "material3-adaptive" }
-compose-material-icons = { module = "androidx.compose.material:material-icons-extended" }
+vadivam-compose = { module = "com.praveenjuge:vadivam-compose", version.ref = "vadivam" }
 hilt-android = { module = "com.google.dagger:hilt-android", version.ref = "hilt" }
 hilt-compiler = { module = "com.google.dagger:hilt-compiler", version.ref = "hilt" }
 kotlinx-coroutines-android = { module = "org.jetbrains.kotlinx:kotlinx-coroutines-android", version.ref = "coroutines" }

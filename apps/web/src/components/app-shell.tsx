@@ -187,10 +187,10 @@ function AppSidebar() {
                 >
                   <Link
                     onFocus={() =>
-                      prefetch([[api.tasks.listAll, { assignedToMe: true }]])
+                      prefetch([[api.tasks.listAll, { assignedToMe: false }]])
                     }
                     onMouseEnter={() =>
-                      prefetch([[api.tasks.listAll, { assignedToMe: true }]])
+                      prefetch([[api.tasks.listAll, { assignedToMe: false }]])
                     }
                     to="/w/$organizationSlug/tasks"
                     params={{ organizationSlug }}

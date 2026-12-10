@@ -16,10 +16,6 @@ import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.verticalScroll
-import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.outlined.Delete
-import androidx.compose.material.icons.outlined.Edit
-import androidx.compose.material.icons.outlined.MoreVert
 import androidx.compose.material3.CircularProgressIndicator
 import androidx.compose.material3.DropdownMenu
 import androidx.compose.material3.DropdownMenuItem
@@ -59,6 +55,10 @@ import com.praveenjuge.neram.ui.common.ConfirmDialog
 import com.praveenjuge.neram.ui.common.UserAvatar
 import com.praveenjuge.neram.ui.common.pageFooter
 import com.praveenjuge.neram.ui.common.rememberHoldingSheetState
+import com.praveenjuge.vadivam.VadivamIcons
+import com.praveenjuge.vadivam.icons.EllipsisVertical
+import com.praveenjuge.vadivam.icons.Pencil
+import com.praveenjuge.vadivam.icons.Trash
 import kotlinx.coroutines.launch
 
 /** What every comment in a task needs to render and act. */
@@ -275,13 +275,13 @@ private fun CommentMenu(
     Box {
         var open by remember { mutableStateOf(false) }
         IconButton(onClick = { open = true }, enabled = enabled) {
-            Icon(Icons.Outlined.MoreVert, contentDescription = "Comment actions")
+            Icon(VadivamIcons.EllipsisVertical, contentDescription = "Comment actions")
         }
         DropdownMenu(expanded = open, onDismissRequest = { open = false }) {
             if (canEdit) {
                 DropdownMenuItem(
                     text = { Text("Edit") },
-                    leadingIcon = { Icon(Icons.Outlined.Edit, null) },
+                    leadingIcon = { Icon(VadivamIcons.Pencil, null) },
                     onClick = {
                         open = false
                         onEdit()
@@ -291,7 +291,7 @@ private fun CommentMenu(
             if (canDelete) {
                 DropdownMenuItem(
                     text = { Text("Delete") },
-                    leadingIcon = { Icon(Icons.Outlined.Delete, null) },
+                    leadingIcon = { Icon(VadivamIcons.Trash, null) },
                     onClick = {
                         open = false
                         onDelete()

@@ -5,10 +5,6 @@ import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
-import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.outlined.Delete
-import androidx.compose.material.icons.outlined.MoreVert
-import androidx.compose.material.icons.outlined.Unarchive
 import androidx.compose.material3.CircularProgressIndicator
 import androidx.compose.material3.DropdownMenu
 import androidx.compose.material3.DropdownMenuItem
@@ -42,6 +38,10 @@ import com.praveenjuge.neram.ui.common.LocalIsConnected
 import com.praveenjuge.neram.ui.common.Message
 import com.praveenjuge.neram.ui.common.ProjectBadge
 import com.praveenjuge.neram.ui.common.pageFooter
+import com.praveenjuge.vadivam.VadivamIcons
+import com.praveenjuge.vadivam.icons.ArchiveArrowUp
+import com.praveenjuge.vadivam.icons.EllipsisVertical
+import com.praveenjuge.vadivam.icons.Trash
 import dagger.hilt.android.lifecycle.HiltViewModel
 import javax.inject.Inject
 import kotlinx.coroutines.launch
@@ -116,7 +116,10 @@ fun ArchivedProjectsScreen(
                                 Box {
                                     var menu by remember { mutableStateOf(false) }
                                     IconButton(onClick = { menu = true }, enabled = isConnected) {
-                                        Icon(Icons.Outlined.MoreVert, contentDescription = "More")
+                                        Icon(
+                                            VadivamIcons.EllipsisVertical,
+                                            contentDescription = "More",
+                                        )
                                     }
                                     DropdownMenu(
                                         expanded = menu,
@@ -124,7 +127,9 @@ fun ArchivedProjectsScreen(
                                     ) {
                                         DropdownMenuItem(
                                             text = { Text("Unarchive") },
-                                            leadingIcon = { Icon(Icons.Outlined.Unarchive, null) },
+                                            leadingIcon = {
+                                                Icon(VadivamIcons.ArchiveArrowUp, null)
+                                            },
                                             onClick = {
                                                 menu = false
                                                 scope.launch { viewModel.unarchive(project) }
@@ -132,7 +137,7 @@ fun ArchivedProjectsScreen(
                                         )
                                         DropdownMenuItem(
                                             text = { Text("Delete") },
-                                            leadingIcon = { Icon(Icons.Outlined.Delete, null) },
+                                            leadingIcon = { Icon(VadivamIcons.Trash, null) },
                                             onClick = {
                                                 menu = false
                                                 deleting = project

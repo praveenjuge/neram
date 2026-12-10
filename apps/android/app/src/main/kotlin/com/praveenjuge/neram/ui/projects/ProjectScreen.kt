@@ -1,8 +1,5 @@
 package com.praveenjuge.neram.ui.projects
 
-import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.outlined.Add
-import androidx.compose.material.icons.outlined.Edit
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
 import androidx.compose.runtime.Composable
@@ -25,6 +22,9 @@ import com.praveenjuge.neram.ui.common.Message
 import com.praveenjuge.neram.ui.tasks.NewTaskSheet
 import com.praveenjuge.neram.ui.tasks.TaskBoard
 import com.praveenjuge.neram.ui.tasks.TaskMoves
+import com.praveenjuge.vadivam.VadivamIcons
+import com.praveenjuge.vadivam.icons.Pencil
+import com.praveenjuge.vadivam.icons.Plus
 import dagger.assisted.Assisted
 import dagger.assisted.AssistedFactory
 import dagger.assisted.AssistedInject
@@ -67,10 +67,10 @@ fun ProjectScreen(
         actions = {
             if (summary != null) {
                 IconButton(onClick = { editing = true }, enabled = isConnected) {
-                    Icon(Icons.Outlined.Edit, contentDescription = "Edit Project")
+                    Icon(VadivamIcons.Pencil, contentDescription = "Edit Project")
                 }
                 IconButton(onClick = { creating = true }, enabled = isConnected) {
-                    Icon(Icons.Outlined.Add, contentDescription = "New Task")
+                    Icon(VadivamIcons.Plus, contentDescription = "New Task")
                 }
             }
         },
