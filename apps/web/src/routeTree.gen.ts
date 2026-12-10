@@ -10,31 +10,43 @@
 
 import { Route as rootRouteImport } from './routes/__root'
 import { Route as IndexRouteImport } from './routes/index'
+import { Route as AppRouteImport } from './routes/_app'
 import { Route as DocsDotmdRouteImport } from './routes/docs[.]md'
 import { Route as IndexDotmdRouteImport } from './routes/[index][.]md'
 import { Route as LlmsFullDottxtRouteImport } from './routes/llms-full[.]txt'
 import { Route as LlmsDottxtRouteImport } from './routes/llms[.]txt'
 import { Route as McpRouteImport } from './routes/mcp'
-import { Route as SignInRouteImport } from './routes/sign-in'
 import { Route as SitemapDotxmlRouteImport } from './routes/sitemap[.]xml'
 import { Route as DotwellKnownAppleAppSiteAssociationRouteImport } from './routes/[.]well-known/apple-app-site-association'
 import { Route as DotwellKnownNeramAgentDotjsonRouteImport } from './routes/[.]well-known/neram-agent[.]json'
 import { Route as DotwellKnownOauthProtectedResourceRouteImport } from './routes/[.]well-known/oauth-protected-resource'
+import { Route as AppForgotPasswordRouteImport } from './routes/_app/forgot-password'
+import { Route as AppInviteRouteImport } from './routes/_app/invite'
+import { Route as AppSignInRouteImport } from './routes/_app/sign-in'
+import { Route as AppSignUpRouteImport } from './routes/_app/sign-up'
 import { Route as ApiAgentConfigRouteImport } from './routes/api/agent-config'
 import { Route as DocsSplatRouteImport } from './routes/docs/$'
 import { Route as DocsChar123Char125DotmdRouteImport } from './routes/docs/{$}[.]md'
-import { Route as WIndexRouteImport } from './routes/w/index'
-import { Route as WOrganizationSlugRouteRouteImport } from './routes/w/$organizationSlug/route'
-import { Route as WOrganizationSlugActivityRouteImport } from './routes/w/$organizationSlug/activity'
-import { Route as WOrganizationSlugArchivedRouteImport } from './routes/w/$organizationSlug/archived'
-import { Route as WOrganizationSlugDashboardRouteImport } from './routes/w/$organizationSlug/dashboard'
-import { Route as WOrganizationSlugSprintsRouteImport } from './routes/w/$organizationSlug/sprints'
-import { Route as WOrganizationSlugTasksRouteImport } from './routes/w/$organizationSlug/tasks'
-import { Route as WOrganizationSlugProjectsProjectIdRouteImport } from './routes/w/$organizationSlug/projects/$projectId'
+import { Route as AppAuthMagicLinkRouteImport } from './routes/_app/auth/magic-link'
+import { Route as AppAuthResetPasswordRouteImport } from './routes/_app/auth/reset-password'
+import { Route as AppAuthVerifyRouteImport } from './routes/_app/auth/verify'
+import { Route as AppWIndexRouteImport } from './routes/_app/w/index'
+import { Route as AppWOrganizationSlugRouteRouteImport } from './routes/_app/w/$organizationSlug/route'
+import { Route as AppWOrganizationSlugActivityRouteImport } from './routes/_app/w/$organizationSlug/activity'
+import { Route as AppWOrganizationSlugArchivedRouteImport } from './routes/_app/w/$organizationSlug/archived'
+import { Route as AppWOrganizationSlugDashboardRouteImport } from './routes/_app/w/$organizationSlug/dashboard'
+import { Route as AppWOrganizationSlugSettingsRouteImport } from './routes/_app/w/$organizationSlug/settings'
+import { Route as AppWOrganizationSlugSprintsRouteImport } from './routes/_app/w/$organizationSlug/sprints'
+import { Route as AppWOrganizationSlugTasksRouteImport } from './routes/_app/w/$organizationSlug/tasks'
+import { Route as AppWOrganizationSlugProjectsProjectIdRouteImport } from './routes/_app/w/$organizationSlug/projects/$projectId'
 
 const IndexRoute = IndexRouteImport.update({
   id: '/',
   path: '/',
+  getParentRoute: () => rootRouteImport,
+} as any)
+const AppRoute = AppRouteImport.update({
+  id: '/_app',
   getParentRoute: () => rootRouteImport,
 } as any)
 const DocsDotmdRoute = DocsDotmdRouteImport.update({
@@ -62,11 +74,6 @@ const McpRoute = McpRouteImport.update({
   path: '/mcp',
   getParentRoute: () => rootRouteImport,
 } as any)
-const SignInRoute = SignInRouteImport.update({
-  id: '/sign-in',
-  path: '/sign-in',
-  getParentRoute: () => rootRouteImport,
-} as any)
 const SitemapDotxmlRoute = SitemapDotxmlRouteImport.update({
   id: '/sitemap.xml',
   path: '/sitemap.xml',
@@ -90,6 +97,26 @@ const DotwellKnownOauthProtectedResourceRoute =
     path: '/.well-known/oauth-protected-resource',
     getParentRoute: () => rootRouteImport,
   } as any)
+const AppForgotPasswordRoute = AppForgotPasswordRouteImport.update({
+  id: '/forgot-password',
+  path: '/forgot-password',
+  getParentRoute: () => AppRoute,
+} as any)
+const AppInviteRoute = AppInviteRouteImport.update({
+  id: '/invite',
+  path: '/invite',
+  getParentRoute: () => AppRoute,
+} as any)
+const AppSignInRoute = AppSignInRouteImport.update({
+  id: '/sign-in',
+  path: '/sign-in',
+  getParentRoute: () => AppRoute,
+} as any)
+const AppSignUpRoute = AppSignUpRouteImport.update({
+  id: '/sign-up',
+  path: '/sign-up',
+  getParentRoute: () => AppRoute,
+} as any)
 const ApiAgentConfigRoute = ApiAgentConfigRouteImport.update({
   id: '/api/agent-config',
   path: '/api/agent-config',
@@ -105,50 +132,73 @@ const DocsChar123Char125DotmdRoute = DocsChar123Char125DotmdRouteImport.update({
   path: '/docs/{$}.md',
   getParentRoute: () => rootRouteImport,
 } as any)
-const WIndexRoute = WIndexRouteImport.update({
+const AppAuthMagicLinkRoute = AppAuthMagicLinkRouteImport.update({
+  id: '/auth/magic-link',
+  path: '/auth/magic-link',
+  getParentRoute: () => AppRoute,
+} as any)
+const AppAuthResetPasswordRoute = AppAuthResetPasswordRouteImport.update({
+  id: '/auth/reset-password',
+  path: '/auth/reset-password',
+  getParentRoute: () => AppRoute,
+} as any)
+const AppAuthVerifyRoute = AppAuthVerifyRouteImport.update({
+  id: '/auth/verify',
+  path: '/auth/verify',
+  getParentRoute: () => AppRoute,
+} as any)
+const AppWIndexRoute = AppWIndexRouteImport.update({
   id: '/w/',
   path: '/w/',
-  getParentRoute: () => rootRouteImport,
+  getParentRoute: () => AppRoute,
 } as any)
-const WOrganizationSlugRouteRoute = WOrganizationSlugRouteRouteImport.update({
-  id: '/w/$organizationSlug',
-  path: '/w/$organizationSlug',
-  getParentRoute: () => rootRouteImport,
-} as any)
-const WOrganizationSlugActivityRoute =
-  WOrganizationSlugActivityRouteImport.update({
+const AppWOrganizationSlugRouteRoute =
+  AppWOrganizationSlugRouteRouteImport.update({
+    id: '/w/$organizationSlug',
+    path: '/w/$organizationSlug',
+    getParentRoute: () => AppRoute,
+  } as any)
+const AppWOrganizationSlugActivityRoute =
+  AppWOrganizationSlugActivityRouteImport.update({
     id: '/activity',
     path: '/activity',
-    getParentRoute: () => WOrganizationSlugRouteRoute,
+    getParentRoute: () => AppWOrganizationSlugRouteRoute,
   } as any)
-const WOrganizationSlugArchivedRoute =
-  WOrganizationSlugArchivedRouteImport.update({
+const AppWOrganizationSlugArchivedRoute =
+  AppWOrganizationSlugArchivedRouteImport.update({
     id: '/archived',
     path: '/archived',
-    getParentRoute: () => WOrganizationSlugRouteRoute,
+    getParentRoute: () => AppWOrganizationSlugRouteRoute,
   } as any)
-const WOrganizationSlugDashboardRoute =
-  WOrganizationSlugDashboardRouteImport.update({
+const AppWOrganizationSlugDashboardRoute =
+  AppWOrganizationSlugDashboardRouteImport.update({
     id: '/dashboard',
     path: '/dashboard',
-    getParentRoute: () => WOrganizationSlugRouteRoute,
+    getParentRoute: () => AppWOrganizationSlugRouteRoute,
   } as any)
-const WOrganizationSlugSprintsRoute =
-  WOrganizationSlugSprintsRouteImport.update({
+const AppWOrganizationSlugSettingsRoute =
+  AppWOrganizationSlugSettingsRouteImport.update({
+    id: '/settings',
+    path: '/settings',
+    getParentRoute: () => AppWOrganizationSlugRouteRoute,
+  } as any)
+const AppWOrganizationSlugSprintsRoute =
+  AppWOrganizationSlugSprintsRouteImport.update({
     id: '/sprints',
     path: '/sprints',
-    getParentRoute: () => WOrganizationSlugRouteRoute,
+    getParentRoute: () => AppWOrganizationSlugRouteRoute,
   } as any)
-const WOrganizationSlugTasksRoute = WOrganizationSlugTasksRouteImport.update({
-  id: '/tasks',
-  path: '/tasks',
-  getParentRoute: () => WOrganizationSlugRouteRoute,
-} as any)
-const WOrganizationSlugProjectsProjectIdRoute =
-  WOrganizationSlugProjectsProjectIdRouteImport.update({
+const AppWOrganizationSlugTasksRoute =
+  AppWOrganizationSlugTasksRouteImport.update({
+    id: '/tasks',
+    path: '/tasks',
+    getParentRoute: () => AppWOrganizationSlugRouteRoute,
+  } as any)
+const AppWOrganizationSlugProjectsProjectIdRoute =
+  AppWOrganizationSlugProjectsProjectIdRouteImport.update({
     id: '/projects/$projectId',
     path: '/projects/$projectId',
-    getParentRoute: () => WOrganizationSlugRouteRoute,
+    getParentRoute: () => AppWOrganizationSlugRouteRoute,
   } as any)
 
 export interface FileRoutesByFullPath {
@@ -158,22 +208,29 @@ export interface FileRoutesByFullPath {
   '/llms-full.txt': typeof LlmsFullDottxtRoute
   '/llms.txt': typeof LlmsDottxtRoute
   '/mcp': typeof McpRoute
-  '/sign-in': typeof SignInRoute
   '/sitemap.xml': typeof SitemapDotxmlRoute
-  '/w/$organizationSlug': typeof WOrganizationSlugRouteRouteWithChildren
   '/.well-known/apple-app-site-association': typeof DotwellKnownAppleAppSiteAssociationRoute
   '/.well-known/neram-agent.json': typeof DotwellKnownNeramAgentDotjsonRoute
   '/.well-known/oauth-protected-resource': typeof DotwellKnownOauthProtectedResourceRoute
+  '/forgot-password': typeof AppForgotPasswordRoute
+  '/invite': typeof AppInviteRoute
+  '/sign-in': typeof AppSignInRoute
+  '/sign-up': typeof AppSignUpRoute
   '/api/agent-config': typeof ApiAgentConfigRoute
   '/docs/$': typeof DocsSplatRoute
   '/docs/{$}.md': typeof DocsChar123Char125DotmdRoute
-  '/w/': typeof WIndexRoute
-  '/w/$organizationSlug/activity': typeof WOrganizationSlugActivityRoute
-  '/w/$organizationSlug/archived': typeof WOrganizationSlugArchivedRoute
-  '/w/$organizationSlug/dashboard': typeof WOrganizationSlugDashboardRoute
-  '/w/$organizationSlug/sprints': typeof WOrganizationSlugSprintsRoute
-  '/w/$organizationSlug/tasks': typeof WOrganizationSlugTasksRoute
-  '/w/$organizationSlug/projects/$projectId': typeof WOrganizationSlugProjectsProjectIdRoute
+  '/w/$organizationSlug': typeof AppWOrganizationSlugRouteRouteWithChildren
+  '/auth/magic-link': typeof AppAuthMagicLinkRoute
+  '/auth/reset-password': typeof AppAuthResetPasswordRoute
+  '/auth/verify': typeof AppAuthVerifyRoute
+  '/w/': typeof AppWIndexRoute
+  '/w/$organizationSlug/activity': typeof AppWOrganizationSlugActivityRoute
+  '/w/$organizationSlug/archived': typeof AppWOrganizationSlugArchivedRoute
+  '/w/$organizationSlug/dashboard': typeof AppWOrganizationSlugDashboardRoute
+  '/w/$organizationSlug/settings': typeof AppWOrganizationSlugSettingsRoute
+  '/w/$organizationSlug/sprints': typeof AppWOrganizationSlugSprintsRoute
+  '/w/$organizationSlug/tasks': typeof AppWOrganizationSlugTasksRoute
+  '/w/$organizationSlug/projects/$projectId': typeof AppWOrganizationSlugProjectsProjectIdRoute
 }
 export interface FileRoutesByTo {
   '/': typeof IndexRoute
@@ -182,47 +239,62 @@ export interface FileRoutesByTo {
   '/llms-full.txt': typeof LlmsFullDottxtRoute
   '/llms.txt': typeof LlmsDottxtRoute
   '/mcp': typeof McpRoute
-  '/sign-in': typeof SignInRoute
   '/sitemap.xml': typeof SitemapDotxmlRoute
-  '/w/$organizationSlug': typeof WOrganizationSlugRouteRouteWithChildren
   '/.well-known/apple-app-site-association': typeof DotwellKnownAppleAppSiteAssociationRoute
   '/.well-known/neram-agent.json': typeof DotwellKnownNeramAgentDotjsonRoute
   '/.well-known/oauth-protected-resource': typeof DotwellKnownOauthProtectedResourceRoute
+  '/forgot-password': typeof AppForgotPasswordRoute
+  '/invite': typeof AppInviteRoute
+  '/sign-in': typeof AppSignInRoute
+  '/sign-up': typeof AppSignUpRoute
   '/api/agent-config': typeof ApiAgentConfigRoute
   '/docs/$': typeof DocsSplatRoute
   '/docs/{$}.md': typeof DocsChar123Char125DotmdRoute
-  '/w': typeof WIndexRoute
-  '/w/$organizationSlug/activity': typeof WOrganizationSlugActivityRoute
-  '/w/$organizationSlug/archived': typeof WOrganizationSlugArchivedRoute
-  '/w/$organizationSlug/dashboard': typeof WOrganizationSlugDashboardRoute
-  '/w/$organizationSlug/sprints': typeof WOrganizationSlugSprintsRoute
-  '/w/$organizationSlug/tasks': typeof WOrganizationSlugTasksRoute
-  '/w/$organizationSlug/projects/$projectId': typeof WOrganizationSlugProjectsProjectIdRoute
+  '/w/$organizationSlug': typeof AppWOrganizationSlugRouteRouteWithChildren
+  '/auth/magic-link': typeof AppAuthMagicLinkRoute
+  '/auth/reset-password': typeof AppAuthResetPasswordRoute
+  '/auth/verify': typeof AppAuthVerifyRoute
+  '/w': typeof AppWIndexRoute
+  '/w/$organizationSlug/activity': typeof AppWOrganizationSlugActivityRoute
+  '/w/$organizationSlug/archived': typeof AppWOrganizationSlugArchivedRoute
+  '/w/$organizationSlug/dashboard': typeof AppWOrganizationSlugDashboardRoute
+  '/w/$organizationSlug/settings': typeof AppWOrganizationSlugSettingsRoute
+  '/w/$organizationSlug/sprints': typeof AppWOrganizationSlugSprintsRoute
+  '/w/$organizationSlug/tasks': typeof AppWOrganizationSlugTasksRoute
+  '/w/$organizationSlug/projects/$projectId': typeof AppWOrganizationSlugProjectsProjectIdRoute
 }
 export interface FileRoutesById {
   __root__: typeof rootRouteImport
   '/': typeof IndexRoute
+  '/_app': typeof AppRouteWithChildren
   '/docs.md': typeof DocsDotmdRoute
   '/index.md': typeof IndexDotmdRoute
   '/llms-full.txt': typeof LlmsFullDottxtRoute
   '/llms.txt': typeof LlmsDottxtRoute
   '/mcp': typeof McpRoute
-  '/sign-in': typeof SignInRoute
   '/sitemap.xml': typeof SitemapDotxmlRoute
-  '/w/$organizationSlug': typeof WOrganizationSlugRouteRouteWithChildren
   '/.well-known/apple-app-site-association': typeof DotwellKnownAppleAppSiteAssociationRoute
   '/.well-known/neram-agent.json': typeof DotwellKnownNeramAgentDotjsonRoute
   '/.well-known/oauth-protected-resource': typeof DotwellKnownOauthProtectedResourceRoute
+  '/_app/forgot-password': typeof AppForgotPasswordRoute
+  '/_app/invite': typeof AppInviteRoute
+  '/_app/sign-in': typeof AppSignInRoute
+  '/_app/sign-up': typeof AppSignUpRoute
   '/api/agent-config': typeof ApiAgentConfigRoute
   '/docs/$': typeof DocsSplatRoute
   '/docs/{$}.md': typeof DocsChar123Char125DotmdRoute
-  '/w/': typeof WIndexRoute
-  '/w/$organizationSlug/activity': typeof WOrganizationSlugActivityRoute
-  '/w/$organizationSlug/archived': typeof WOrganizationSlugArchivedRoute
-  '/w/$organizationSlug/dashboard': typeof WOrganizationSlugDashboardRoute
-  '/w/$organizationSlug/sprints': typeof WOrganizationSlugSprintsRoute
-  '/w/$organizationSlug/tasks': typeof WOrganizationSlugTasksRoute
-  '/w/$organizationSlug/projects/$projectId': typeof WOrganizationSlugProjectsProjectIdRoute
+  '/_app/w/$organizationSlug': typeof AppWOrganizationSlugRouteRouteWithChildren
+  '/_app/auth/magic-link': typeof AppAuthMagicLinkRoute
+  '/_app/auth/reset-password': typeof AppAuthResetPasswordRoute
+  '/_app/auth/verify': typeof AppAuthVerifyRoute
+  '/_app/w/': typeof AppWIndexRoute
+  '/_app/w/$organizationSlug/activity': typeof AppWOrganizationSlugActivityRoute
+  '/_app/w/$organizationSlug/archived': typeof AppWOrganizationSlugArchivedRoute
+  '/_app/w/$organizationSlug/dashboard': typeof AppWOrganizationSlugDashboardRoute
+  '/_app/w/$organizationSlug/settings': typeof AppWOrganizationSlugSettingsRoute
+  '/_app/w/$organizationSlug/sprints': typeof AppWOrganizationSlugSprintsRoute
+  '/_app/w/$organizationSlug/tasks': typeof AppWOrganizationSlugTasksRoute
+  '/_app/w/$organizationSlug/projects/$projectId': typeof AppWOrganizationSlugProjectsProjectIdRoute
 }
 export interface FileRouteTypes {
   fileRoutesByFullPath: FileRoutesByFullPath
@@ -233,19 +305,26 @@ export interface FileRouteTypes {
     | '/llms-full.txt'
     | '/llms.txt'
     | '/mcp'
-    | '/sign-in'
     | '/sitemap.xml'
-    | '/w/$organizationSlug'
     | '/.well-known/apple-app-site-association'
     | '/.well-known/neram-agent.json'
     | '/.well-known/oauth-protected-resource'
+    | '/forgot-password'
+    | '/invite'
+    | '/sign-in'
+    | '/sign-up'
     | '/api/agent-config'
     | '/docs/$'
     | '/docs/{$}.md'
+    | '/w/$organizationSlug'
+    | '/auth/magic-link'
+    | '/auth/reset-password'
+    | '/auth/verify'
     | '/w/'
     | '/w/$organizationSlug/activity'
     | '/w/$organizationSlug/archived'
     | '/w/$organizationSlug/dashboard'
+    | '/w/$organizationSlug/settings'
     | '/w/$organizationSlug/sprints'
     | '/w/$organizationSlug/tasks'
     | '/w/$organizationSlug/projects/$projectId'
@@ -257,65 +336,78 @@ export interface FileRouteTypes {
     | '/llms-full.txt'
     | '/llms.txt'
     | '/mcp'
-    | '/sign-in'
     | '/sitemap.xml'
-    | '/w/$organizationSlug'
     | '/.well-known/apple-app-site-association'
     | '/.well-known/neram-agent.json'
     | '/.well-known/oauth-protected-resource'
+    | '/forgot-password'
+    | '/invite'
+    | '/sign-in'
+    | '/sign-up'
     | '/api/agent-config'
     | '/docs/$'
     | '/docs/{$}.md'
+    | '/w/$organizationSlug'
+    | '/auth/magic-link'
+    | '/auth/reset-password'
+    | '/auth/verify'
     | '/w'
     | '/w/$organizationSlug/activity'
     | '/w/$organizationSlug/archived'
     | '/w/$organizationSlug/dashboard'
+    | '/w/$organizationSlug/settings'
     | '/w/$organizationSlug/sprints'
     | '/w/$organizationSlug/tasks'
     | '/w/$organizationSlug/projects/$projectId'
   id:
     | '__root__'
     | '/'
+    | '/_app'
     | '/docs.md'
     | '/index.md'
     | '/llms-full.txt'
     | '/llms.txt'
     | '/mcp'
-    | '/sign-in'
     | '/sitemap.xml'
-    | '/w/$organizationSlug'
     | '/.well-known/apple-app-site-association'
     | '/.well-known/neram-agent.json'
     | '/.well-known/oauth-protected-resource'
+    | '/_app/forgot-password'
+    | '/_app/invite'
+    | '/_app/sign-in'
+    | '/_app/sign-up'
     | '/api/agent-config'
     | '/docs/$'
     | '/docs/{$}.md'
-    | '/w/'
-    | '/w/$organizationSlug/activity'
-    | '/w/$organizationSlug/archived'
-    | '/w/$organizationSlug/dashboard'
-    | '/w/$organizationSlug/sprints'
-    | '/w/$organizationSlug/tasks'
-    | '/w/$organizationSlug/projects/$projectId'
+    | '/_app/w/$organizationSlug'
+    | '/_app/auth/magic-link'
+    | '/_app/auth/reset-password'
+    | '/_app/auth/verify'
+    | '/_app/w/'
+    | '/_app/w/$organizationSlug/activity'
+    | '/_app/w/$organizationSlug/archived'
+    | '/_app/w/$organizationSlug/dashboard'
+    | '/_app/w/$organizationSlug/settings'
+    | '/_app/w/$organizationSlug/sprints'
+    | '/_app/w/$organizationSlug/tasks'
+    | '/_app/w/$organizationSlug/projects/$projectId'
   fileRoutesById: FileRoutesById
 }
 export interface RootRouteChildren {
   IndexRoute: typeof IndexRoute
+  AppRoute: typeof AppRouteWithChildren
   DocsDotmdRoute: typeof DocsDotmdRoute
   IndexDotmdRoute: typeof IndexDotmdRoute
   LlmsFullDottxtRoute: typeof LlmsFullDottxtRoute
   LlmsDottxtRoute: typeof LlmsDottxtRoute
   McpRoute: typeof McpRoute
-  SignInRoute: typeof SignInRoute
   SitemapDotxmlRoute: typeof SitemapDotxmlRoute
-  WOrganizationSlugRouteRoute: typeof WOrganizationSlugRouteRouteWithChildren
   DotwellKnownAppleAppSiteAssociationRoute: typeof DotwellKnownAppleAppSiteAssociationRoute
   DotwellKnownNeramAgentDotjsonRoute: typeof DotwellKnownNeramAgentDotjsonRoute
   DotwellKnownOauthProtectedResourceRoute: typeof DotwellKnownOauthProtectedResourceRoute
   ApiAgentConfigRoute: typeof ApiAgentConfigRoute
   DocsSplatRoute: typeof DocsSplatRoute
   DocsChar123Char125DotmdRoute: typeof DocsChar123Char125DotmdRoute
-  WIndexRoute: typeof WIndexRoute
 }
 
 declare module '@tanstack/react-router' {
@@ -325,6 +417,13 @@ declare module '@tanstack/react-router' {
       path: '/'
       fullPath: '/'
       preLoaderRoute: typeof IndexRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/_app': {
+      id: '/_app'
+      path: ''
+      fullPath: '/'
+      preLoaderRoute: typeof AppRouteImport
       parentRoute: typeof rootRouteImport
     }
     '/docs.md': {
@@ -362,13 +461,6 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof McpRouteImport
       parentRoute: typeof rootRouteImport
     }
-    '/sign-in': {
-      id: '/sign-in'
-      path: '/sign-in'
-      fullPath: '/sign-in'
-      preLoaderRoute: typeof SignInRouteImport
-      parentRoute: typeof rootRouteImport
-    }
     '/sitemap.xml': {
       id: '/sitemap.xml'
       path: '/sitemap.xml'
@@ -397,6 +489,34 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof DotwellKnownOauthProtectedResourceRouteImport
       parentRoute: typeof rootRouteImport
     }
+    '/_app/forgot-password': {
+      id: '/_app/forgot-password'
+      path: '/forgot-password'
+      fullPath: '/forgot-password'
+      preLoaderRoute: typeof AppForgotPasswordRouteImport
+      parentRoute: typeof AppRoute
+    }
+    '/_app/invite': {
+      id: '/_app/invite'
+      path: '/invite'
+      fullPath: '/invite'
+      preLoaderRoute: typeof AppInviteRouteImport
+      parentRoute: typeof AppRoute
+    }
+    '/_app/sign-in': {
+      id: '/_app/sign-in'
+      path: '/sign-in'
+      fullPath: '/sign-in'
+      preLoaderRoute: typeof AppSignInRouteImport
+      parentRoute: typeof AppRoute
+    }
+    '/_app/sign-up': {
+      id: '/_app/sign-up'
+      path: '/sign-up'
+      fullPath: '/sign-up'
+      preLoaderRoute: typeof AppSignUpRouteImport
+      parentRoute: typeof AppRoute
+    }
     '/api/agent-config': {
       id: '/api/agent-config'
       path: '/api/agent-config'
@@ -418,100 +538,155 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof DocsChar123Char125DotmdRouteImport
       parentRoute: typeof rootRouteImport
     }
-    '/w/': {
-      id: '/w/'
+    '/_app/auth/magic-link': {
+      id: '/_app/auth/magic-link'
+      path: '/auth/magic-link'
+      fullPath: '/auth/magic-link'
+      preLoaderRoute: typeof AppAuthMagicLinkRouteImport
+      parentRoute: typeof AppRoute
+    }
+    '/_app/auth/reset-password': {
+      id: '/_app/auth/reset-password'
+      path: '/auth/reset-password'
+      fullPath: '/auth/reset-password'
+      preLoaderRoute: typeof AppAuthResetPasswordRouteImport
+      parentRoute: typeof AppRoute
+    }
+    '/_app/auth/verify': {
+      id: '/_app/auth/verify'
+      path: '/auth/verify'
+      fullPath: '/auth/verify'
+      preLoaderRoute: typeof AppAuthVerifyRouteImport
+      parentRoute: typeof AppRoute
+    }
+    '/_app/w/': {
+      id: '/_app/w/'
       path: '/w'
       fullPath: '/w/'
-      preLoaderRoute: typeof WIndexRouteImport
-      parentRoute: typeof rootRouteImport
+      preLoaderRoute: typeof AppWIndexRouteImport
+      parentRoute: typeof AppRoute
     }
-    '/w/$organizationSlug': {
-      id: '/w/$organizationSlug'
+    '/_app/w/$organizationSlug': {
+      id: '/_app/w/$organizationSlug'
       path: '/w/$organizationSlug'
       fullPath: '/w/$organizationSlug'
-      preLoaderRoute: typeof WOrganizationSlugRouteRouteImport
-      parentRoute: typeof rootRouteImport
+      preLoaderRoute: typeof AppWOrganizationSlugRouteRouteImport
+      parentRoute: typeof AppRoute
     }
-    '/w/$organizationSlug/activity': {
-      id: '/w/$organizationSlug/activity'
+    '/_app/w/$organizationSlug/activity': {
+      id: '/_app/w/$organizationSlug/activity'
       path: '/activity'
       fullPath: '/w/$organizationSlug/activity'
-      preLoaderRoute: typeof WOrganizationSlugActivityRouteImport
-      parentRoute: typeof WOrganizationSlugRouteRoute
+      preLoaderRoute: typeof AppWOrganizationSlugActivityRouteImport
+      parentRoute: typeof AppWOrganizationSlugRouteRoute
     }
-    '/w/$organizationSlug/archived': {
-      id: '/w/$organizationSlug/archived'
+    '/_app/w/$organizationSlug/archived': {
+      id: '/_app/w/$organizationSlug/archived'
       path: '/archived'
       fullPath: '/w/$organizationSlug/archived'
-      preLoaderRoute: typeof WOrganizationSlugArchivedRouteImport
-      parentRoute: typeof WOrganizationSlugRouteRoute
+      preLoaderRoute: typeof AppWOrganizationSlugArchivedRouteImport
+      parentRoute: typeof AppWOrganizationSlugRouteRoute
     }
-    '/w/$organizationSlug/dashboard': {
-      id: '/w/$organizationSlug/dashboard'
+    '/_app/w/$organizationSlug/dashboard': {
+      id: '/_app/w/$organizationSlug/dashboard'
       path: '/dashboard'
       fullPath: '/w/$organizationSlug/dashboard'
-      preLoaderRoute: typeof WOrganizationSlugDashboardRouteImport
-      parentRoute: typeof WOrganizationSlugRouteRoute
+      preLoaderRoute: typeof AppWOrganizationSlugDashboardRouteImport
+      parentRoute: typeof AppWOrganizationSlugRouteRoute
     }
-    '/w/$organizationSlug/sprints': {
-      id: '/w/$organizationSlug/sprints'
+    '/_app/w/$organizationSlug/settings': {
+      id: '/_app/w/$organizationSlug/settings'
+      path: '/settings'
+      fullPath: '/w/$organizationSlug/settings'
+      preLoaderRoute: typeof AppWOrganizationSlugSettingsRouteImport
+      parentRoute: typeof AppWOrganizationSlugRouteRoute
+    }
+    '/_app/w/$organizationSlug/sprints': {
+      id: '/_app/w/$organizationSlug/sprints'
       path: '/sprints'
       fullPath: '/w/$organizationSlug/sprints'
-      preLoaderRoute: typeof WOrganizationSlugSprintsRouteImport
-      parentRoute: typeof WOrganizationSlugRouteRoute
+      preLoaderRoute: typeof AppWOrganizationSlugSprintsRouteImport
+      parentRoute: typeof AppWOrganizationSlugRouteRoute
     }
-    '/w/$organizationSlug/tasks': {
-      id: '/w/$organizationSlug/tasks'
+    '/_app/w/$organizationSlug/tasks': {
+      id: '/_app/w/$organizationSlug/tasks'
       path: '/tasks'
       fullPath: '/w/$organizationSlug/tasks'
-      preLoaderRoute: typeof WOrganizationSlugTasksRouteImport
-      parentRoute: typeof WOrganizationSlugRouteRoute
+      preLoaderRoute: typeof AppWOrganizationSlugTasksRouteImport
+      parentRoute: typeof AppWOrganizationSlugRouteRoute
     }
-    '/w/$organizationSlug/projects/$projectId': {
-      id: '/w/$organizationSlug/projects/$projectId'
+    '/_app/w/$organizationSlug/projects/$projectId': {
+      id: '/_app/w/$organizationSlug/projects/$projectId'
       path: '/projects/$projectId'
       fullPath: '/w/$organizationSlug/projects/$projectId'
-      preLoaderRoute: typeof WOrganizationSlugProjectsProjectIdRouteImport
-      parentRoute: typeof WOrganizationSlugRouteRoute
+      preLoaderRoute: typeof AppWOrganizationSlugProjectsProjectIdRouteImport
+      parentRoute: typeof AppWOrganizationSlugRouteRoute
     }
   }
 }
 
-interface WOrganizationSlugRouteRouteChildren {
-  WOrganizationSlugActivityRoute: typeof WOrganizationSlugActivityRoute
-  WOrganizationSlugArchivedRoute: typeof WOrganizationSlugArchivedRoute
-  WOrganizationSlugDashboardRoute: typeof WOrganizationSlugDashboardRoute
-  WOrganizationSlugSprintsRoute: typeof WOrganizationSlugSprintsRoute
-  WOrganizationSlugTasksRoute: typeof WOrganizationSlugTasksRoute
-  WOrganizationSlugProjectsProjectIdRoute: typeof WOrganizationSlugProjectsProjectIdRoute
+interface AppWOrganizationSlugRouteRouteChildren {
+  AppWOrganizationSlugActivityRoute: typeof AppWOrganizationSlugActivityRoute
+  AppWOrganizationSlugArchivedRoute: typeof AppWOrganizationSlugArchivedRoute
+  AppWOrganizationSlugDashboardRoute: typeof AppWOrganizationSlugDashboardRoute
+  AppWOrganizationSlugSettingsRoute: typeof AppWOrganizationSlugSettingsRoute
+  AppWOrganizationSlugSprintsRoute: typeof AppWOrganizationSlugSprintsRoute
+  AppWOrganizationSlugTasksRoute: typeof AppWOrganizationSlugTasksRoute
+  AppWOrganizationSlugProjectsProjectIdRoute: typeof AppWOrganizationSlugProjectsProjectIdRoute
 }
 
-const WOrganizationSlugRouteRouteChildren: WOrganizationSlugRouteRouteChildren =
+const AppWOrganizationSlugRouteRouteChildren: AppWOrganizationSlugRouteRouteChildren =
   {
-    WOrganizationSlugActivityRoute: WOrganizationSlugActivityRoute,
-    WOrganizationSlugArchivedRoute: WOrganizationSlugArchivedRoute,
-    WOrganizationSlugDashboardRoute: WOrganizationSlugDashboardRoute,
-    WOrganizationSlugSprintsRoute: WOrganizationSlugSprintsRoute,
-    WOrganizationSlugTasksRoute: WOrganizationSlugTasksRoute,
-    WOrganizationSlugProjectsProjectIdRoute:
-      WOrganizationSlugProjectsProjectIdRoute,
+    AppWOrganizationSlugActivityRoute: AppWOrganizationSlugActivityRoute,
+    AppWOrganizationSlugArchivedRoute: AppWOrganizationSlugArchivedRoute,
+    AppWOrganizationSlugDashboardRoute: AppWOrganizationSlugDashboardRoute,
+    AppWOrganizationSlugSettingsRoute: AppWOrganizationSlugSettingsRoute,
+    AppWOrganizationSlugSprintsRoute: AppWOrganizationSlugSprintsRoute,
+    AppWOrganizationSlugTasksRoute: AppWOrganizationSlugTasksRoute,
+    AppWOrganizationSlugProjectsProjectIdRoute:
+      AppWOrganizationSlugProjectsProjectIdRoute,
   }
 
-const WOrganizationSlugRouteRouteWithChildren =
-  WOrganizationSlugRouteRoute._addFileChildren(
-    WOrganizationSlugRouteRouteChildren,
+const AppWOrganizationSlugRouteRouteWithChildren =
+  AppWOrganizationSlugRouteRoute._addFileChildren(
+    AppWOrganizationSlugRouteRouteChildren,
   )
+
+interface AppRouteChildren {
+  AppForgotPasswordRoute: typeof AppForgotPasswordRoute
+  AppInviteRoute: typeof AppInviteRoute
+  AppSignInRoute: typeof AppSignInRoute
+  AppSignUpRoute: typeof AppSignUpRoute
+  AppWOrganizationSlugRouteRoute: typeof AppWOrganizationSlugRouteRouteWithChildren
+  AppAuthMagicLinkRoute: typeof AppAuthMagicLinkRoute
+  AppAuthResetPasswordRoute: typeof AppAuthResetPasswordRoute
+  AppAuthVerifyRoute: typeof AppAuthVerifyRoute
+  AppWIndexRoute: typeof AppWIndexRoute
+}
+
+const AppRouteChildren: AppRouteChildren = {
+  AppForgotPasswordRoute: AppForgotPasswordRoute,
+  AppInviteRoute: AppInviteRoute,
+  AppSignInRoute: AppSignInRoute,
+  AppSignUpRoute: AppSignUpRoute,
+  AppWOrganizationSlugRouteRoute: AppWOrganizationSlugRouteRouteWithChildren,
+  AppAuthMagicLinkRoute: AppAuthMagicLinkRoute,
+  AppAuthResetPasswordRoute: AppAuthResetPasswordRoute,
+  AppAuthVerifyRoute: AppAuthVerifyRoute,
+  AppWIndexRoute: AppWIndexRoute,
+}
+
+const AppRouteWithChildren = AppRoute._addFileChildren(AppRouteChildren)
 
 const rootRouteChildren: RootRouteChildren = {
   IndexRoute: IndexRoute,
+  AppRoute: AppRouteWithChildren,
   DocsDotmdRoute: DocsDotmdRoute,
   IndexDotmdRoute: IndexDotmdRoute,
   LlmsFullDottxtRoute: LlmsFullDottxtRoute,
   LlmsDottxtRoute: LlmsDottxtRoute,
   McpRoute: McpRoute,
-  SignInRoute: SignInRoute,
   SitemapDotxmlRoute: SitemapDotxmlRoute,
-  WOrganizationSlugRouteRoute: WOrganizationSlugRouteRouteWithChildren,
   DotwellKnownAppleAppSiteAssociationRoute:
     DotwellKnownAppleAppSiteAssociationRoute,
   DotwellKnownNeramAgentDotjsonRoute: DotwellKnownNeramAgentDotjsonRoute,
@@ -520,18 +695,16 @@ const rootRouteChildren: RootRouteChildren = {
   ApiAgentConfigRoute: ApiAgentConfigRoute,
   DocsSplatRoute: DocsSplatRoute,
   DocsChar123Char125DotmdRoute: DocsChar123Char125DotmdRoute,
-  WIndexRoute: WIndexRoute,
 }
 export const routeTree = rootRouteImport
   ._addFileChildren(rootRouteChildren)
   ._addFileTypes<FileRouteTypes>()
 
 import type { getRouter } from './router.tsx'
-import type { startInstance } from './start.ts'
+import type { createStart } from '@tanstack/react-start'
 declare module '@tanstack/react-start' {
   interface Register {
     ssr: true
     router: Awaited<ReturnType<typeof getRouter>>
-    config: Awaited<ReturnType<typeof startInstance.getOptions>>
   }
 }

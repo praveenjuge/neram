@@ -23,6 +23,15 @@ const staticPages = [
   ...docsSlugs.map((slug) => `/docs/${slug}.md`),
 ]
 
+const appPaths = ["/w", "/sign-in", "/sign-up", "/forgot-password", "/invite", "/auth"]
+
+function isAppPath(path: string) {
+  const pathname = path.split(/[?#]/)[0]
+  return appPaths.some(
+    (prefix) => pathname === prefix || pathname.startsWith(`${prefix}/`)
+  )
+}
+
 export default defineConfig({
   server: { port: 3000 },
   resolve: { tsconfigPaths: true },
@@ -35,8 +44,8 @@ export default defineConfig({
         enabled: true,
         crawlLinks: true,
         failOnError: true,
-        // The workspace at /w is client-rendered and signed-in only.
-        filter: ({ path }) => path !== "/w" && !path.startsWith("/w/"),
+        // Sign-in and the workspace render in the browser, from the Worker.
+        filter: ({ path }) => !isAppPath(path),
       },
     }),
     react({ compiler: true }),

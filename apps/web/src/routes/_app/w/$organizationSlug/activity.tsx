@@ -28,7 +28,7 @@ import { DialogTrigger } from "@/components/ui/dialog"
 import { ActivitySkeleton } from "@/components/route-skeleton"
 import { cn } from "@/lib/utils"
 
-export const Route = createFileRoute("/w/$organizationSlug/activity")({
+export const Route = createFileRoute("/_app/w/$organizationSlug/activity")({
   head: () => ({ meta: [{ title: "Activity — Neram" }] }),
   component: ActivityPage,
 })

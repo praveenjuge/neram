@@ -1,20 +1,13 @@
-import {
-  OrganizationList,
-  useOrganization,
-  useOrganizationList,
-} from "@clerk/tanstack-react-start"
-import { useAction } from "convex/react"
-import { useParams } from "@tanstack/react-router"
-import { type ReactNode, useEffect, useState } from "react"
+import { Link, useParams } from "@tanstack/react-router"
+import { useMutation } from "convex/react"
+import { useQuery } from "convex-helpers/react/cache"
+import { type ReactNode, useCallback, useEffect, useRef, useState } from "react"
 
 import { api } from "@neram/convex/api"
 import { Button } from "@/components/ui/button"
 import { Spinner } from "@/components/ui/spinner"
 import { messageFromError } from "@/lib/errors"
-import {
-  findOrganizationBySlug,
-  membershipLookupState,
-} from "@/lib/sprint-planning"
+import { workspaceGateState } from "@/lib/workspace"
 
 function LoadingWorkspace() {
   return (
@@ -24,133 +17,102 @@ function LoadingWorkspace() {
   )
 }
 
-function WorkspaceError({
+function WorkspaceMessage({
+  title,
   message,
-  onRetry,
+  children,
 }: {
+  title: string
   message: string
-  onRetry: () => void
+  children: ReactNode
 }) {
   return (
     <main className="grid min-h-svh place-items-center p-6 text-center">
       <div className="grid max-w-sm gap-3">
-        <p className="font-medium">Workspace unavailable</p>
+        <p className="font-medium">{title}</p>
         <p className="text-sm text-muted-foreground">{message}</p>
-        <Button onClick={onRetry} variant="outline">
-          Try again
-        </Button>
+        {children}
       </div>
     </main>
   )
 }
 
+/**
+ * Opens the workspace named in the URL for this session, so every query on
+ * the page reads that workspace.
+ */
 export function WorkspaceGate({ children }: { children: ReactNode }) {
   const slug = useParams({ strict: false }).organizationSlug ?? ""
-  const { isLoaded: organizationLoaded, organization } = useOrganization()
-  const {
-    isLoaded: listLoaded,
-    setActive,
-    userMemberships,
-  } = useOrganizationList({
-    userMemberships: { infinite: true, pageSize: 100 },
-  })
-  const syncCurrent = useAction(api.organizationActions.syncCurrent)
-  const [syncedId, setSyncedId] = useState<string | null>(null)
+  const workspaces = useQuery(api.workspaces.listMine)
+  const setActive = useMutation(api.workspaces.setActive)
+  const [activatedId, setActivatedId] = useState<string | null>(null)
   const [error, setError] = useState<string | null>(null)
-  const [attempt, setAttempt] = useState(0)
-  const {
-    data: memberships,
-    fetchNext,
-    hasNextPage,
-    isError: membershipsError,
-    isFetching: membershipsFetching,
-    revalidate: revalidateMemberships,
-  } = userMemberships
+  const [switching, setSwitching] = useState(false)
+  const inFlight = useRef<string | null>(null)
+  const state = workspaceGateState(workspaces, slug, activatedId)
 
-  const matchingMembership = findOrganizationBySlug(memberships, slug)
-  const membershipState = membershipLookupState({
-    listLoaded,
-    hasMatch: Boolean(matchingMembership),
-    hasNextPage,
-    isFetching: membershipsFetching,
-    isError: membershipsError,
-  })
-
-  useEffect(() => {
-    if (membershipState !== "fetch-next" || !fetchNext) return
-    fetchNext()
-  }, [fetchNext, membershipState])
-
-  useEffect(() => {
-    if (
-      !listLoaded ||
-      !setActive ||
-      !matchingMembership ||
-      organization?.slug === slug
-    )
-      return
-    void setActive({ organization: matchingMembership.organization.id })
-  }, [listLoaded, matchingMembership, organization?.slug, setActive, slug])
-
-  useEffect(() => {
-    if (
-      !organizationLoaded ||
-      organization?.slug !== slug ||
-      syncedId === organization.id
-    )
-      return
-    let active = true
-    void syncCurrent({})
-      .then(() => {
-        if (active) setSyncedId(organization.id)
-      })
-      .catch((reason) => {
-        if (active)
-          setError(messageFromError(reason, "Could not load this workspace."))
-      })
-    return () => {
-      active = false
-    }
-  }, [attempt, organization, organizationLoaded, slug, syncCurrent, syncedId])
-
-  if (
-    !organizationLoaded ||
-    membershipState === "loading" ||
-    membershipState === "fetch-next"
+  const activate = useCallback(
+    async (organizationId: string) => {
+      inFlight.current = organizationId
+      try {
+        await setActive({ organizationId })
+        setActivatedId(organizationId)
+      } catch (reason) {
+        setError(messageFromError(reason, "Could not open this workspace."))
+      } finally {
+        inFlight.current = null
+      }
+    },
+    [setActive]
   )
-    return <LoadingWorkspace />
-  if (membershipState === "error") {
+
+  const activateId = state.kind === "activate" ? state.organizationId : null
+  useEffect(() => {
+    if (!activateId || inFlight.current === activateId || error) return
+    void activate(activateId)
+  }, [activate, activateId, error])
+
+  if (state.kind === "missing") {
     return (
-      <WorkspaceError
-        message="Could not load your workspace memberships."
-        onRetry={() => void revalidateMemberships?.()}
-      />
+      <WorkspaceMessage
+        message="It doesn’t exist, or you aren’t a member. Ask an admin to invite you."
+        title="Workspace not found"
+      >
+        <Button asChild variant="outline">
+          <Link to="/w">Your workspaces</Link>
+        </Button>
+      </WorkspaceMessage>
     )
   }
-  if (membershipState === "missing") {
+  if (error) {
     return (
-      <main className="grid min-h-svh place-items-center bg-muted/30 p-6">
-        <OrganizationList
-          afterCreateOrganizationUrl="/w/:slug/dashboard"
-          afterSelectOrganizationUrl="/w/:slug/dashboard"
-          hidePersonal
-        />
-      </main>
+      <WorkspaceMessage message={error} title="Workspace unavailable">
+        <Button onClick={() => setError(null)} variant="outline">
+          Try again
+        </Button>
+      </WorkspaceMessage>
     )
   }
-  if (organization?.slug !== slug || syncedId !== organization.id) {
-    if (error) {
-      return (
-        <WorkspaceError
-          message={error}
-          onRetry={() => {
-            setError(null)
-            setAttempt((current) => current + 1)
+  if (state.kind === "switched") {
+    return (
+      <WorkspaceMessage
+        message="You opened another workspace in a different tab."
+        title="Workspace switched"
+      >
+        <Button
+          disabled={switching}
+          onClick={() => {
+            setSwitching(true)
+            void activate(state.organizationId).finally(() =>
+              setSwitching(false)
+            )
           }}
-        />
-      )
-    }
-    return <LoadingWorkspace />
+        >
+          Open this workspace here
+        </Button>
+      </WorkspaceMessage>
+    )
   }
+  if (state.kind !== "ready") return <LoadingWorkspace />
   return children
 }

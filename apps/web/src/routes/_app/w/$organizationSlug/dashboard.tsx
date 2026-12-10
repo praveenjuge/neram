@@ -24,7 +24,7 @@ import {
   TooltipTrigger,
 } from "@/components/ui/tooltip"
 
-export const Route = createFileRoute("/w/$organizationSlug/dashboard")({
+export const Route = createFileRoute("/_app/w/$organizationSlug/dashboard")({
   head: () => ({ meta: [{ title: "Dashboard — Neram" }] }),
   component: DashboardPage,
 })

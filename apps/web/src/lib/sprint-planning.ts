@@ -26,31 +26,3 @@ export function groupBacklogTasks<T extends BacklogTask>(
   }
   return [...groups.entries()]
 }
-
-export function findOrganizationBySlug<
-  T extends { organization: { slug?: string | null } },
->(memberships: T[] | undefined, slug: string) {
-  return memberships?.find(
-    (membership) => membership.organization.slug === slug
-  )
-}
-
-export function membershipLookupState({
-  listLoaded,
-  hasMatch,
-  hasNextPage,
-  isFetching,
-  isError,
-}: {
-  listLoaded: boolean
-  hasMatch: boolean
-  hasNextPage: boolean
-  isFetching: boolean
-  isError: boolean
-}): "loading" | "fetch-next" | "found" | "missing" | "error" {
-  if (!listLoaded) return "loading"
-  if (hasMatch) return "found"
-  if (isError) return "error"
-  if (isFetching) return "loading"
-  return hasNextPage ? "fetch-next" : "missing"
-}

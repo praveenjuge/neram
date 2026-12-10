@@ -3,7 +3,6 @@ import { Moon, Sun } from "lucide-react"
 
 import { Logo } from "@/components/logo"
 import { useTheme } from "@/components/theme-provider"
-import { HOSTED_SIGN_IN_URL } from "@/lib/layout.shared"
 
 function ThemeButton() {
   const { setTheme } = useTheme()
@@ -54,7 +53,7 @@ export function SiteHeader({ themeToggle = false }: { themeToggle?: boolean }) {
           {themeToggle ? <ThemeButton /> : null}
           <a
             className="inline-flex h-8 items-center rounded-full bg-foreground px-4 text-sm font-medium text-background transition hover:opacity-90"
-            href={HOSTED_SIGN_IN_URL}
+            href="/sign-in"
           >
             Sign in
           </a>

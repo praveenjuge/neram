@@ -12,16 +12,16 @@ import { CodeBlock } from "@/components/code-block"
 import { CopyCommand } from "@/components/copy-command"
 import { SiteFooter } from "@/components/site-footer"
 import { SiteHeader } from "@/components/site-header"
-import { HOSTED_SIGN_IN_URL, SITE_URL } from "@/lib/layout.shared"
+import { SITE_URL } from "@/lib/layout.shared"
 
 const title = "Neram — A quieter way to focus"
 const description =
   "Projects hold all work. One optional Sprint keeps humans and agents focused on what matters now."
 
 // `/` is a prerendered static file, so the Worker never sees the request.
-// Clerk's non-HttpOnly `__client_uat` cookie is non-zero while a session
-// exists; send signed-in visitors on to their workspace before first paint.
-const signedInRedirect = `if(/(?:^|;\\s*)__client_uat(?:_[\\w-]+)?=[1-9]/.test(document.cookie))location.replace("/w")`
+// Convex Auth keeps a refresh token in localStorage while a session exists;
+// send signed-in visitors on to their workspace before first paint.
+const signedInRedirect = `try{if(Object.keys(localStorage).some(function(k){return k.indexOf("__convexAuthRefreshToken_")===0}))location.replace("/w")}catch(e){}`
 
 export const Route = createFileRoute("/")({
   head: () => ({
@@ -66,8 +66,8 @@ const features = [
   },
   {
     icon: Users,
-    title: "Clerk workspaces",
-    desc: "Organizations are the tenant. Roles, members, and switching are Clerk-native.",
+    title: "Workspaces",
+    desc: "A workspace is the tenant. Invite by email, set admin or member roles, switch in one click.",
   },
   {
     icon: History,
@@ -216,7 +216,7 @@ function HomePage() {
               </Link>
               <a
                 className="inline-flex h-8 items-center rounded-full border border-border px-3 text-sm transition hover:bg-muted"
-                href={HOSTED_SIGN_IN_URL}
+                href="/sign-in"
               >
                 Sign in
               </a>

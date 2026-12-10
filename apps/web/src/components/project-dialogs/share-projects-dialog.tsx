@@ -1,4 +1,4 @@
-import { useAction } from "convex/react"
+import { useMutation } from "convex/react"
 import { Share2 } from "lucide-react"
 import type { FormEvent, ReactNode } from "react"
 import { useState } from "react"
@@ -20,7 +20,7 @@ import { Label } from "@/components/ui/label"
 import { messageFromError } from "@/lib/errors"
 
 export function ShareProjectsDialog({ trigger }: { trigger: ReactNode }) {
-  const invite = useAction(api.organizationActions.invite)
+  const invite = useMutation(api.workspaces.invite)
   const [open, setOpen] = useState(false)
   const [email, setEmail] = useState("")
   const [working, setWorking] = useState(false)

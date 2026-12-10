@@ -22,7 +22,7 @@ import {
 } from "@/components/ui/tooltip"
 import { cn } from "@/lib/utils"
 
-export const Route = createFileRoute("/w/$organizationSlug/archived")({
+export const Route = createFileRoute("/_app/w/$organizationSlug/archived")({
   head: () => ({ meta: [{ title: "Archived — Neram" }] }),
   component: ArchivedPage,
 })

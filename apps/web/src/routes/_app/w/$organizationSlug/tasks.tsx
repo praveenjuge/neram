@@ -24,7 +24,7 @@ import { moveTaskOptimistic } from "@/lib/optimistic"
 import { cn } from "@/lib/utils"
 import { validateTaskSearch } from "@/lib/task-search"
 
-export const Route = createFileRoute("/w/$organizationSlug/tasks")({
+export const Route = createFileRoute("/_app/w/$organizationSlug/tasks")({
   validateSearch: validateTaskSearch,
   head: () => ({ meta: [{ title: "Tasks — Neram" }] }),
   component: TasksPage,

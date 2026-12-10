@@ -6,8 +6,7 @@ export function MissingEnv() {
           Neram is missing runtime configuration.
         </h1>
         <p className="mt-2 text-muted-foreground">
-          Set VITE_CLERK_PUBLISHABLE_KEY and VITE_CONVEX_URL, then rebuild the
-          app.
+          Set VITE_CONVEX_URL, then rebuild the app.
         </p>
       </div>
     </div>

@@ -29,7 +29,7 @@ import { incompleteSubtasksToast } from "@/components/project-board/incomplete-s
 import { NewTaskDialog } from "@/components/project-board/new-task-dialog"
 import { TaskDialog } from "@/components/project-board/task-dialog"
 
-export const Route = createFileRoute("/w/$organizationSlug/projects/$projectId")({
+export const Route = createFileRoute("/_app/w/$organizationSlug/projects/$projectId")({
   validateSearch: validateTaskSearch,
   head: () => ({ meta: [{ title: "Project — Neram" }] }),
   component: ProjectPage,

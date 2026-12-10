@@ -7,7 +7,7 @@ Last updated: Aug 19, 2026. This is a minimal, developer-oriented notice for the
 
 ## Data we store
 
-Workspaces are Clerk Organizations. We store projects, tasks, and Sprint history in Convex under your Organization id. Clerk holds identity (email, name, org membership). Neram does not sell your data.
+We store your account (email, name, and a password hash if you set a password), workspace memberships, projects, tasks, and Sprint history in Convex. Sign-in and invitation emails are sent with Cloudflare Email Service. Neram does not sell your data.
 
 ## OAuth and tokens
 

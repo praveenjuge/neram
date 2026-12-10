@@ -1,5 +1,9 @@
-import { OrganizationSwitcher, RedirectToSignIn } from "@clerk/tanstack-react-start"
-import { Link, useLocation, useParams } from "@tanstack/react-router"
+import {
+  Link,
+  useLocation,
+  useNavigate,
+  useParams,
+} from "@tanstack/react-router"
 import { useQuery } from "convex-helpers/react/cache"
 import { Authenticated, AuthLoading, Unauthenticated } from "convex/react"
 import type { FunctionReturnType } from "convex/server"
@@ -16,7 +20,6 @@ import {
 import { lazy, type ReactNode, Suspense, useEffect, useState } from "react"
 
 import { api } from "@neram/convex/api"
-import { AppUserButton } from "@/components/theme-toggle"
 import { Button } from "@/components/ui/button"
 import { NewProjectDialog } from "@/components/project-dialogs/new-project-dialog"
 import { DialogTrigger } from "@/components/ui/dialog"
@@ -28,6 +31,8 @@ import {
   DropdownMenuTrigger,
 } from "@/components/ui/dropdown-menu"
 import { Spinner } from "@/components/ui/spinner"
+import { UserMenu } from "@/components/user-menu"
+import { WorkspaceSwitcher } from "@/components/workspace-switcher"
 import {
   Sidebar,
   SidebarContent,
@@ -62,9 +67,9 @@ const NewTaskDialog = lazy(() =>
   }))
 )
 const ArchiveProjectDialog = lazy(() =>
-  import("@/components/project-dialogs/archive-project-dialog").then(
-    (mod) => ({ default: mod.ArchiveProjectDialog })
-  )
+  import("@/components/project-dialogs/archive-project-dialog").then((mod) => ({
+    default: mod.ArchiveProjectDialog,
+  }))
 )
 const EditProjectDialog = lazy(() =>
   import("@/components/project-dialogs/edit-project-dialog").then((mod) => ({
@@ -76,22 +81,34 @@ type SidebarProject = FunctionReturnType<typeof api.projects.names>[number]
 
 type DialogKind = "add" | "edit" | "archive"
 
-export function Protected({
-  children,
-  redirectUrl = "/",
-}: {
-  children: ReactNode
-  redirectUrl?: string
-}) {
+function LoadingScreen() {
+  return (
+    <main className="grid min-h-svh place-items-center p-6">
+      <Spinner className="size-6 text-muted-foreground" />
+    </main>
+  )
+}
+
+/** Send signed-out visitors to /sign-in, then back here. */
+function RedirectToSignIn() {
+  const navigate = useNavigate()
+  // The URL to come back to, read once: the location changes as this
+  // navigation starts, and following it would redirect again.
+  const [redirect] = useState(() => location.pathname + location.search)
+  useEffect(() => {
+    void navigate({ to: "/sign-in", search: { redirect }, replace: true })
+  }, [navigate, redirect])
+  return <LoadingScreen />
+}
+
+export function Protected({ children }: { children: ReactNode }) {
   return (
     <>
       <AuthLoading>
-        <main className="grid min-h-svh place-items-center p-6">
-          <Spinner className="size-6 text-muted-foreground" />
-        </main>
+        <LoadingScreen />
       </AuthLoading>
       <Unauthenticated>
-        <RedirectToSignIn signInForceRedirectUrl={redirectUrl} />
+        <RedirectToSignIn />
       </Unauthenticated>
       <Authenticated>{children}</Authenticated>
     </>
@@ -219,29 +236,8 @@ function AppSidebar() {
         <SidebarMenu>
           <SidebarMenuItem>
             <div className="flex w-full items-center gap-2 group-data-[collapsible=icon]:flex-col group-data-[collapsible=icon]:gap-1">
-              <OrganizationSwitcher
-                afterCreateOrganizationUrl="/w/:slug/dashboard"
-                afterSelectOrganizationUrl="/w/:slug/dashboard"
-                hidePersonal
-                appearance={{
-                  elements: {
-                    // Collapsed to icons, the switcher is just the org avatar:
-                    // the name and chevron would overflow the narrow rail.
-                    rootBox:
-                      "min-w-0 flex-1 group-data-[collapsible=icon]:flex-none",
-                    organizationSwitcherTrigger:
-                      "w-full max-w-full !justify-start overflow-hidden group-data-[collapsible=icon]:size-8! group-data-[collapsible=icon]:justify-center! group-data-[collapsible=icon]:p-0!",
-                    organizationPreview:
-                      "min-w-0 group-data-[collapsible=icon]:gap-0!",
-                    organizationPreviewTextContainer:
-                      "min-w-0 group-data-[collapsible=icon]:hidden!",
-                    organizationPreviewMainIdentifier: "truncate",
-                    organizationSwitcherTriggerIcon:
-                      "group-data-[collapsible=icon]:hidden!",
-                  },
-                }}
-              />
-              <AppUserButton />
+              <WorkspaceSwitcher />
+              <UserMenu />
             </div>
           </SidebarMenuItem>
         </SidebarMenu>

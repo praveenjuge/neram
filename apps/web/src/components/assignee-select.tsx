@@ -1,5 +1,6 @@
-import { useUser } from "@clerk/tanstack-react-start"
+import { useQuery } from "convex-helpers/react/cache"
 
+import { api } from "@neram/convex/api"
 import { Label } from "@/components/ui/label"
 import {
   Select,
@@ -35,7 +36,7 @@ export function AssigneeSelect({
   // Only subscribe while the form is open so closed dialogs don't hold a
   // members subscription open.
   const { members } = useOrganizationMembers(enabled)
-  const { user } = useUser()
+  const me = useQuery(api.users.me, enabled ? {} : "skip")
 
   return (
     <div className="grid gap-2">
@@ -73,7 +74,7 @@ export function AssigneeSelect({
             >
               <UserAvatar className="size-5" name={member.displayName} />
               {member.displayName}
-              {member.userId === user?.id ? " (you)" : ""}
+              {member.userId === me?.userKey ? " (you)" : ""}
             </SelectItem>
           ))}
         </SelectContent>

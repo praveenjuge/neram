@@ -16,7 +16,7 @@ import { CurrentSprint } from "@/components/sprints/current-sprint"
 import { DurationDialog } from "@/components/sprints/duration-dialog"
 import { HistorySheet } from "@/components/sprints/history-sheet"
 
-export const Route = createFileRoute("/w/$organizationSlug/sprints")({
+export const Route = createFileRoute("/_app/w/$organizationSlug/sprints")({
   head: () => ({ meta: [{ title: "Focus — Neram" }] }),
   component: SprintsPage,
 })
