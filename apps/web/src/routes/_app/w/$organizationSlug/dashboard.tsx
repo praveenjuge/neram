@@ -30,7 +30,7 @@ function DashboardPage() {
   const isAdmin = organization?.membership.role === "org:admin"
 
   return (
-    <section className="mx-auto grid w-full max-w-7xl gap-5 p-5">
+    <section className="mx-auto grid w-full max-w-7xl grid-cols-1 gap-5 p-5">
       <div className="flex flex-wrap items-center justify-between gap-3">
         <h1 className="font-heading text-lg font-medium">Projects</h1>
         {projects?.length ? (

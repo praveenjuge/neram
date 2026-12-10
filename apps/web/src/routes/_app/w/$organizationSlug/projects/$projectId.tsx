@@ -136,7 +136,7 @@ function ProjectPage() {
 
   if (project === undefined || tasks === undefined) {
     return (
-      <section className="mx-auto grid w-full max-w-7xl gap-5 p-5">
+      <section className="mx-auto grid w-full max-w-7xl grid-cols-1 gap-5 p-5">
         <div
           className="h-7 w-40 animate-pulse rounded bg-muted"
           aria-hidden="true"
@@ -148,7 +148,7 @@ function ProjectPage() {
 
   if (project === null) {
     return (
-      <section className="mx-auto grid w-full max-w-7xl gap-4 p-5">
+      <section className="mx-auto grid w-full max-w-7xl grid-cols-1 gap-4 p-5">
         <Button asChild className="w-fit" size="sm" variant="ghost">
           <Link
             to="/w/$organizationSlug/dashboard"
@@ -170,7 +170,7 @@ function ProjectPage() {
   }
 
   return (
-    <section className="mx-auto grid w-full max-w-7xl gap-5 p-5">
+    <section className="mx-auto grid w-full max-w-7xl grid-cols-1 gap-5 p-5">
       <div className="flex items-center justify-between gap-3">
         <div className="flex min-w-0 items-center gap-2">
           <ProjectIcon

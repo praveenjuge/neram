@@ -276,7 +276,7 @@ function TasksPage() {
 
   if (filteredTasks === undefined) {
     return (
-      <section className="mx-auto grid w-full max-w-7xl gap-5 p-5">
+      <section className="mx-auto grid w-full max-w-7xl grid-cols-1 gap-5 p-5">
         <div className="flex items-center justify-between gap-3">
           <h1 className="font-heading text-lg font-medium">Tasks</h1>
         </div>
@@ -286,7 +286,7 @@ function TasksPage() {
   }
 
   return (
-    <section className="mx-auto grid w-full max-w-7xl gap-5 p-5">
+    <section className="mx-auto grid w-full max-w-7xl grid-cols-1 gap-5 p-5">
       <div className="grid gap-3">
         <div className="flex items-center justify-between gap-3">
           <h1 className="font-heading text-lg font-medium">
