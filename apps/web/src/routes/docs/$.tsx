@@ -25,7 +25,6 @@ export const Route = createFileRoute("/docs/$")({
     if (!loaderData) return {}
     const { slugs, title, description = "" } = loaderData
     const url = `${SITE_URL}/docs${slugs.length ? `/${slugs.join("/")}` : ""}`
-    const image = `${SITE_URL}/og/docs/${slugs.join("/") || "index"}.png`
     return {
       meta: [
         { title: `${title} — Neram` },
@@ -33,7 +32,7 @@ export const Route = createFileRoute("/docs/$")({
         { property: "og:title", content: title },
         { property: "og:description", content: description },
         { property: "og:url", content: url },
-        { property: "og:image", content: image },
+        { property: "og:image", content: `${SITE_URL}/og.png` },
       ],
       links: [{ rel: "canonical", href: url }],
     }

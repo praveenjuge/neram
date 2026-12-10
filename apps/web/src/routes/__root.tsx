@@ -28,7 +28,7 @@ export const Route = createRootRoute({
       { name: "theme-color", content: "#8ff044" },
       { property: "og:site_name", content: "Neram" },
       { property: "og:type", content: "website" },
-      { property: "og:image", content: `${SITE_URL}/og/home.png` },
+      { property: "og:image", content: `${SITE_URL}/og.png` },
       { property: "og:image:width", content: "1200" },
       { property: "og:image:height", content: "630" },
       { name: "twitter:card", content: "summary_large_image" },
