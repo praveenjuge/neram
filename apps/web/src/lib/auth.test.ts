@@ -25,10 +25,7 @@ describe("safeRedirect", () => {
 })
 
 describe("authErrorMessage", () => {
-  it("explains limits with their numbers", () => {
-    expect(
-      authErrorMessage({ error: "PASSWORD_TOO_SHORT", minimumLength: 10 })
-    ).toBe("Use at least 10 characters.")
+  it("explains rate limits with their wait", () => {
     expect(
       authErrorMessage({ error: "RATE_LIMITED", retryAfterMs: 1500 })
     ).toBe("Too many attempts. Try again in 2 seconds.")

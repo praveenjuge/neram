@@ -49,8 +49,6 @@ export function forgetAfterAuth() {
 type AuthUserError = {
   error: string
   retryAfterMs?: number
-  minimumLength?: number
-  maximumLength?: number
 }
 
 /** A sentence for a Convex Auth `userError`. */
@@ -58,23 +56,8 @@ export function authErrorMessage(userError: AuthUserError): string {
   switch (userError.error) {
     case "INVALID_EMAIL":
       return "Enter a valid email address."
-    case "INVALID_CREDENTIALS":
-      return "That email and password don’t match. Try again, or email yourself a sign-in link."
-    case "EMAIL_NOT_FOUND":
-    case "USER_NOT_FOUND":
-      return "No account uses this email yet. Email yourself a sign-in link, or create an account."
     case "WRONG_USER":
       return "This link is for another account. Sign out and try again."
-    case "EMAIL_TAKEN":
-      return "An account already uses this email. Sign in instead."
-    case "PASSWORD_TOO_SHORT":
-      return `Use at least ${userError.minimumLength ?? 10} characters.`
-    case "PASSWORD_TOO_LONG":
-      return `Use at most ${userError.maximumLength ?? 128} characters.`
-    case "PASSWORD_HAS_SURROUNDING_WHITESPACE":
-      return "Remove the spaces at the start or end of the password."
-    case "PASSWORD_TOO_COMMON":
-      return "This password is too common. Choose another."
     case "RATE_LIMITED": {
       const seconds = Math.ceil((userError.retryAfterMs ?? 60_000) / 1000)
       return `Too many attempts. Try again in ${seconds} seconds.`

@@ -23,15 +23,7 @@ const staticPages = [
   ...docsSlugs.map((slug) => `/docs/${slug}.md`),
 ]
 
-const appPaths = [
-  "/w",
-  "/sign-in",
-  "/sign-up",
-  "/forgot-password",
-  "/invite",
-  "/device",
-  "/auth",
-]
+const appPaths = ["/w", "/sign-in", "/sign-up", "/invite", "/device", "/auth"]
 
 function isAppPath(path: string) {
   const pathname = path.split(/[?#]/)[0]
