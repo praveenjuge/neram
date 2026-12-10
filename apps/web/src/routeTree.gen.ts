@@ -11,9 +11,7 @@
 import { Route as rootRouteImport } from './routes/__root'
 import { Route as IndexRouteImport } from './routes/index'
 import { Route as DocsDotmdRouteImport } from './routes/docs[.]md'
-import { Route as DocsDotmdxRouteImport } from './routes/docs[.]mdx'
 import { Route as IndexDotmdRouteImport } from './routes/[index][.]md'
-import { Route as IndexDotmdxRouteImport } from './routes/[index][.]mdx'
 import { Route as LlmsFullDottxtRouteImport } from './routes/llms-full[.]txt'
 import { Route as LlmsDottxtRouteImport } from './routes/llms[.]txt'
 import { Route as McpRouteImport } from './routes/mcp'
@@ -23,10 +21,8 @@ import { Route as DotwellKnownAppleAppSiteAssociationRouteImport } from './route
 import { Route as DotwellKnownNeramAgentDotjsonRouteImport } from './routes/[.]well-known/neram-agent[.]json'
 import { Route as DotwellKnownOauthProtectedResourceRouteImport } from './routes/[.]well-known/oauth-protected-resource'
 import { Route as ApiAgentConfigRouteImport } from './routes/api/agent-config'
-import { Route as ApiSearchRouteImport } from './routes/api/search'
 import { Route as DocsSplatRouteImport } from './routes/docs/$'
 import { Route as DocsChar123Char125DotmdRouteImport } from './routes/docs/{$}[.]md'
-import { Route as DocsChar123Char125DotmdxRouteImport } from './routes/docs/{$}[.]mdx'
 import { Route as WIndexRouteImport } from './routes/w/index'
 import { Route as WOrganizationSlugRouteRouteImport } from './routes/w/$organizationSlug/route'
 import { Route as WOrganizationSlugActivityRouteImport } from './routes/w/$organizationSlug/activity'
@@ -46,19 +42,9 @@ const DocsDotmdRoute = DocsDotmdRouteImport.update({
   path: '/docs.md',
   getParentRoute: () => rootRouteImport,
 } as any)
-const DocsDotmdxRoute = DocsDotmdxRouteImport.update({
-  id: '/docs.mdx',
-  path: '/docs.mdx',
-  getParentRoute: () => rootRouteImport,
-} as any)
 const IndexDotmdRoute = IndexDotmdRouteImport.update({
   id: '/index.md',
   path: '/index.md',
-  getParentRoute: () => rootRouteImport,
-} as any)
-const IndexDotmdxRoute = IndexDotmdxRouteImport.update({
-  id: '/index.mdx',
-  path: '/index.mdx',
   getParentRoute: () => rootRouteImport,
 } as any)
 const LlmsFullDottxtRoute = LlmsFullDottxtRouteImport.update({
@@ -109,11 +95,6 @@ const ApiAgentConfigRoute = ApiAgentConfigRouteImport.update({
   path: '/api/agent-config',
   getParentRoute: () => rootRouteImport,
 } as any)
-const ApiSearchRoute = ApiSearchRouteImport.update({
-  id: '/api/search',
-  path: '/api/search',
-  getParentRoute: () => rootRouteImport,
-} as any)
 const DocsSplatRoute = DocsSplatRouteImport.update({
   id: '/docs/$',
   path: '/docs/$',
@@ -124,12 +105,6 @@ const DocsChar123Char125DotmdRoute = DocsChar123Char125DotmdRouteImport.update({
   path: '/docs/{$}.md',
   getParentRoute: () => rootRouteImport,
 } as any)
-const DocsChar123Char125DotmdxRoute =
-  DocsChar123Char125DotmdxRouteImport.update({
-    id: '/docs/{$}.mdx',
-    path: '/docs/{$}.mdx',
-    getParentRoute: () => rootRouteImport,
-  } as any)
 const WIndexRoute = WIndexRouteImport.update({
   id: '/w/',
   path: '/w/',
@@ -179,9 +154,7 @@ const WOrganizationSlugProjectsProjectIdRoute =
 export interface FileRoutesByFullPath {
   '/': typeof IndexRoute
   '/docs.md': typeof DocsDotmdRoute
-  '/docs.mdx': typeof DocsDotmdxRoute
   '/index.md': typeof IndexDotmdRoute
-  '/index.mdx': typeof IndexDotmdxRoute
   '/llms-full.txt': typeof LlmsFullDottxtRoute
   '/llms.txt': typeof LlmsDottxtRoute
   '/mcp': typeof McpRoute
@@ -192,10 +165,8 @@ export interface FileRoutesByFullPath {
   '/.well-known/neram-agent.json': typeof DotwellKnownNeramAgentDotjsonRoute
   '/.well-known/oauth-protected-resource': typeof DotwellKnownOauthProtectedResourceRoute
   '/api/agent-config': typeof ApiAgentConfigRoute
-  '/api/search': typeof ApiSearchRoute
   '/docs/$': typeof DocsSplatRoute
   '/docs/{$}.md': typeof DocsChar123Char125DotmdRoute
-  '/docs/{$}.mdx': typeof DocsChar123Char125DotmdxRoute
   '/w/': typeof WIndexRoute
   '/w/$organizationSlug/activity': typeof WOrganizationSlugActivityRoute
   '/w/$organizationSlug/archived': typeof WOrganizationSlugArchivedRoute
@@ -207,9 +178,7 @@ export interface FileRoutesByFullPath {
 export interface FileRoutesByTo {
   '/': typeof IndexRoute
   '/docs.md': typeof DocsDotmdRoute
-  '/docs.mdx': typeof DocsDotmdxRoute
   '/index.md': typeof IndexDotmdRoute
-  '/index.mdx': typeof IndexDotmdxRoute
   '/llms-full.txt': typeof LlmsFullDottxtRoute
   '/llms.txt': typeof LlmsDottxtRoute
   '/mcp': typeof McpRoute
@@ -220,10 +189,8 @@ export interface FileRoutesByTo {
   '/.well-known/neram-agent.json': typeof DotwellKnownNeramAgentDotjsonRoute
   '/.well-known/oauth-protected-resource': typeof DotwellKnownOauthProtectedResourceRoute
   '/api/agent-config': typeof ApiAgentConfigRoute
-  '/api/search': typeof ApiSearchRoute
   '/docs/$': typeof DocsSplatRoute
   '/docs/{$}.md': typeof DocsChar123Char125DotmdRoute
-  '/docs/{$}.mdx': typeof DocsChar123Char125DotmdxRoute
   '/w': typeof WIndexRoute
   '/w/$organizationSlug/activity': typeof WOrganizationSlugActivityRoute
   '/w/$organizationSlug/archived': typeof WOrganizationSlugArchivedRoute
@@ -236,9 +203,7 @@ export interface FileRoutesById {
   __root__: typeof rootRouteImport
   '/': typeof IndexRoute
   '/docs.md': typeof DocsDotmdRoute
-  '/docs.mdx': typeof DocsDotmdxRoute
   '/index.md': typeof IndexDotmdRoute
-  '/index.mdx': typeof IndexDotmdxRoute
   '/llms-full.txt': typeof LlmsFullDottxtRoute
   '/llms.txt': typeof LlmsDottxtRoute
   '/mcp': typeof McpRoute
@@ -249,10 +214,8 @@ export interface FileRoutesById {
   '/.well-known/neram-agent.json': typeof DotwellKnownNeramAgentDotjsonRoute
   '/.well-known/oauth-protected-resource': typeof DotwellKnownOauthProtectedResourceRoute
   '/api/agent-config': typeof ApiAgentConfigRoute
-  '/api/search': typeof ApiSearchRoute
   '/docs/$': typeof DocsSplatRoute
   '/docs/{$}.md': typeof DocsChar123Char125DotmdRoute
-  '/docs/{$}.mdx': typeof DocsChar123Char125DotmdxRoute
   '/w/': typeof WIndexRoute
   '/w/$organizationSlug/activity': typeof WOrganizationSlugActivityRoute
   '/w/$organizationSlug/archived': typeof WOrganizationSlugArchivedRoute
@@ -266,9 +229,7 @@ export interface FileRouteTypes {
   fullPaths:
     | '/'
     | '/docs.md'
-    | '/docs.mdx'
     | '/index.md'
-    | '/index.mdx'
     | '/llms-full.txt'
     | '/llms.txt'
     | '/mcp'
@@ -279,10 +240,8 @@ export interface FileRouteTypes {
     | '/.well-known/neram-agent.json'
     | '/.well-known/oauth-protected-resource'
     | '/api/agent-config'
-    | '/api/search'
     | '/docs/$'
     | '/docs/{$}.md'
-    | '/docs/{$}.mdx'
     | '/w/'
     | '/w/$organizationSlug/activity'
     | '/w/$organizationSlug/archived'
@@ -294,9 +253,7 @@ export interface FileRouteTypes {
   to:
     | '/'
     | '/docs.md'
-    | '/docs.mdx'
     | '/index.md'
-    | '/index.mdx'
     | '/llms-full.txt'
     | '/llms.txt'
     | '/mcp'
@@ -307,10 +264,8 @@ export interface FileRouteTypes {
     | '/.well-known/neram-agent.json'
     | '/.well-known/oauth-protected-resource'
     | '/api/agent-config'
-    | '/api/search'
     | '/docs/$'
     | '/docs/{$}.md'
-    | '/docs/{$}.mdx'
     | '/w'
     | '/w/$organizationSlug/activity'
     | '/w/$organizationSlug/archived'
@@ -322,9 +277,7 @@ export interface FileRouteTypes {
     | '__root__'
     | '/'
     | '/docs.md'
-    | '/docs.mdx'
     | '/index.md'
-    | '/index.mdx'
     | '/llms-full.txt'
     | '/llms.txt'
     | '/mcp'
@@ -335,10 +288,8 @@ export interface FileRouteTypes {
     | '/.well-known/neram-agent.json'
     | '/.well-known/oauth-protected-resource'
     | '/api/agent-config'
-    | '/api/search'
     | '/docs/$'
     | '/docs/{$}.md'
-    | '/docs/{$}.mdx'
     | '/w/'
     | '/w/$organizationSlug/activity'
     | '/w/$organizationSlug/archived'
@@ -351,9 +302,7 @@ export interface FileRouteTypes {
 export interface RootRouteChildren {
   IndexRoute: typeof IndexRoute
   DocsDotmdRoute: typeof DocsDotmdRoute
-  DocsDotmdxRoute: typeof DocsDotmdxRoute
   IndexDotmdRoute: typeof IndexDotmdRoute
-  IndexDotmdxRoute: typeof IndexDotmdxRoute
   LlmsFullDottxtRoute: typeof LlmsFullDottxtRoute
   LlmsDottxtRoute: typeof LlmsDottxtRoute
   McpRoute: typeof McpRoute
@@ -364,10 +313,8 @@ export interface RootRouteChildren {
   DotwellKnownNeramAgentDotjsonRoute: typeof DotwellKnownNeramAgentDotjsonRoute
   DotwellKnownOauthProtectedResourceRoute: typeof DotwellKnownOauthProtectedResourceRoute
   ApiAgentConfigRoute: typeof ApiAgentConfigRoute
-  ApiSearchRoute: typeof ApiSearchRoute
   DocsSplatRoute: typeof DocsSplatRoute
   DocsChar123Char125DotmdRoute: typeof DocsChar123Char125DotmdRoute
-  DocsChar123Char125DotmdxRoute: typeof DocsChar123Char125DotmdxRoute
   WIndexRoute: typeof WIndexRoute
 }
 
@@ -387,25 +334,11 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof DocsDotmdRouteImport
       parentRoute: typeof rootRouteImport
     }
-    '/docs.mdx': {
-      id: '/docs.mdx'
-      path: '/docs.mdx'
-      fullPath: '/docs.mdx'
-      preLoaderRoute: typeof DocsDotmdxRouteImport
-      parentRoute: typeof rootRouteImport
-    }
     '/index.md': {
       id: '/index.md'
       path: '/index.md'
       fullPath: '/index.md'
       preLoaderRoute: typeof IndexDotmdRouteImport
-      parentRoute: typeof rootRouteImport
-    }
-    '/index.mdx': {
-      id: '/index.mdx'
-      path: '/index.mdx'
-      fullPath: '/index.mdx'
-      preLoaderRoute: typeof IndexDotmdxRouteImport
       parentRoute: typeof rootRouteImport
     }
     '/llms-full.txt': {
@@ -471,13 +404,6 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof ApiAgentConfigRouteImport
       parentRoute: typeof rootRouteImport
     }
-    '/api/search': {
-      id: '/api/search'
-      path: '/api/search'
-      fullPath: '/api/search'
-      preLoaderRoute: typeof ApiSearchRouteImport
-      parentRoute: typeof rootRouteImport
-    }
     '/docs/$': {
       id: '/docs/$'
       path: '/docs/$'
@@ -490,13 +416,6 @@ declare module '@tanstack/react-router' {
       path: '/docs/{$}.md'
       fullPath: '/docs/{$}.md'
       preLoaderRoute: typeof DocsChar123Char125DotmdRouteImport
-      parentRoute: typeof rootRouteImport
-    }
-    '/docs/{$}.mdx': {
-      id: '/docs/{$}.mdx'
-      path: '/docs/{$}.mdx'
-      fullPath: '/docs/{$}.mdx'
-      preLoaderRoute: typeof DocsChar123Char125DotmdxRouteImport
       parentRoute: typeof rootRouteImport
     }
     '/w/': {
@@ -586,9 +505,7 @@ const WOrganizationSlugRouteRouteWithChildren =
 const rootRouteChildren: RootRouteChildren = {
   IndexRoute: IndexRoute,
   DocsDotmdRoute: DocsDotmdRoute,
-  DocsDotmdxRoute: DocsDotmdxRoute,
   IndexDotmdRoute: IndexDotmdRoute,
-  IndexDotmdxRoute: IndexDotmdxRoute,
   LlmsFullDottxtRoute: LlmsFullDottxtRoute,
   LlmsDottxtRoute: LlmsDottxtRoute,
   McpRoute: McpRoute,
@@ -601,10 +518,8 @@ const rootRouteChildren: RootRouteChildren = {
   DotwellKnownOauthProtectedResourceRoute:
     DotwellKnownOauthProtectedResourceRoute,
   ApiAgentConfigRoute: ApiAgentConfigRoute,
-  ApiSearchRoute: ApiSearchRoute,
   DocsSplatRoute: DocsSplatRoute,
   DocsChar123Char125DotmdRoute: DocsChar123Char125DotmdRoute,
-  DocsChar123Char125DotmdxRoute: DocsChar123Char125DotmdxRoute,
   WIndexRoute: WIndexRoute,
 }
 export const routeTree = rootRouteImport

@@ -4,7 +4,6 @@ import {
   Outlet,
   Scripts,
 } from "@tanstack/react-router"
-import { RootProvider } from "fumadocs-ui/provider/tanstack"
 import type { ReactNode } from "react"
 
 import { LazyToaster } from "@/components/lazy-toaster"
@@ -56,7 +55,7 @@ function RootDocument({ children }: { children: ReactNode }) {
         <OfflineBanner />
         <ThemeProvider>
           <TooltipProvider>
-            <RootProvider theme={{ enabled: false }}>{children}</RootProvider>
+            {children}
             <LazyToaster />
           </TooltipProvider>
         </ThemeProvider>

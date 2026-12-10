@@ -51,7 +51,7 @@ Workers Builds deploys every push to `main`:
   against it so backend and site ship together.
 - Deploy command: `bun run --cwd apps/web deploy`
 
-The landing page, docs, and the `llms.txt` / `.md` / `.mdx` dumps are
+The landing page, docs, and the `llms.txt` / `.md` dumps are
 prerendered into static assets at build time. The Worker handles `/w`, `/mcp`,
 `/api/*`, and `/.well-known/*`.
 

@@ -1,55 +1,8 @@
+import { docsPages, getDocsPage, type DocsPage } from "@/lib/docs"
 import { SITE_URL } from "@/lib/layout.shared"
-import { source } from "@/lib/source"
-
-type DocsPage = ReturnType<typeof source.getPages>[number]
-
-// Raw MDX bundled at build time: Workers have no filesystem to read from.
-const rawFiles = import.meta.glob<string>("/content/docs/**/*.mdx", {
-  query: "?raw",
-  import: "default",
-  eager: true,
-})
-
-/** Sidebar order (meta.json) hides legal pages from navigation, but they must
- * still appear in agent-facing text outputs. Keep the canonical order here. */
-const PAGE_ORDER = [
-  "index",
-  "cli",
-  "mcp",
-  "concepts",
-  "reference",
-  "privacy",
-  "terms",
-]
-
-function slugOf(page: DocsPage) {
-  return page.slugs.length ? page.slugs.join("/") : "index"
-}
-
-function orderedPages() {
-  const pages = [...source.getPages()]
-  pages.sort((a, b) => {
-    const ai = PAGE_ORDER.indexOf(slugOf(a))
-    const bi = PAGE_ORDER.indexOf(slugOf(b))
-    return (ai === -1 ? 99 : ai) - (bi === -1 ? 99 : bi)
-  })
-  return pages
-}
-
-function rawSource(page: DocsPage) {
-  const raw = rawFiles[`/content/docs/${page.path}`]
-  if (raw === undefined) throw new Error(`Missing docs source: ${page.path}`)
-  return raw
-}
-
-function stripFrontmatter(raw: string) {
-  if (!raw.startsWith("---")) return raw
-  const end = raw.indexOf("\n---", 3)
-  return end === -1 ? raw : raw.slice(end + 4).replace(/^\n+/, "")
-}
 
 function pageMarkdown(page: DocsPage) {
-  return `# ${page.data.title}\nSource: ${SITE_URL}${page.url}\n\n${stripFrontmatter(rawSource(page))}`
+  return `# ${page.title}\nSource: ${SITE_URL}${page.path}\n\n${page.body}`
 }
 
 /** `llms.txt`-style index of the whole site. */
@@ -60,9 +13,8 @@ export function getSiteIndex(): string {
     "> Projects hold all work. One optional Sprint keeps humans and agents focused on what matters now.",
     "",
   ]
-  const items = orderedPages().map(
-    (p) =>
-      `- [${p.data.title}](${SITE_URL}${p.url}): ${p.data.description ?? ""}`
+  const items = docsPages.map(
+    (p) => `- [${p.title}](${SITE_URL}${p.path}): ${p.description}`
   )
   return [...header, ...items].join("\n") + "\n"
 }
@@ -70,30 +22,20 @@ export function getSiteIndex(): string {
 /** Full site content for LLM consumption. */
 export function getFullSiteText(): string {
   const parts = [getSiteIndex()]
-  for (const page of orderedPages()) {
+  for (const page of docsPages) {
     parts.push("\n" + pageMarkdown(page))
   }
   return parts.join("\n")
 }
 
-/** Raw `.md`/`.mdx` source of a single docs page. */
-export function getDocsPageSource(
-  slugKey: string,
-  format: "md" | "mdx"
-): string | null {
-  const slug = slugKey === "" || slugKey === "index" ? [] : slugKey.split("/")
-  const page = source.getPage(slug)
-  if (!page) return null
-
-  // The MDX dump keeps the original file bytes; the markdown dump drops the
-  // frontmatter so the body reads standalone.
-  const raw = rawSource(page)
-  return format === "mdx" ? raw : stripFrontmatter(raw)
+/** Markdown body of a single docs page, without its frontmatter. */
+export function getDocsPageSource(splat: string): string | null {
+  return getDocsPage(splat)?.body ?? null
 }
 
 /** Every docs page URL, for the sitemap. */
 export function getDocsUrls(): string[] {
-  return orderedPages().map((page) => `${SITE_URL}${page.url}`)
+  return docsPages.map((page) => `${SITE_URL}${page.path}`)
 }
 
 export function textResponse(body: string | null, contentType: string) {

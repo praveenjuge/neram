@@ -19,7 +19,7 @@ function extractMcpTools() {
 function check() {
   const mcpTools = extractMcpTools();
   const mcpDoc = readFileSync(
-    resolve(root, "content/docs/mcp.mdx"),
+    resolve(root, "content/docs/mcp.md"),
     "utf8"
   );
   const missingMcp = mcpTools.filter((t) => !mcpDoc.includes(t));
@@ -33,7 +33,7 @@ function check() {
     console.log(`[drift] MCP tools ok: ${mcpTools.length} tools present`);
   }
 
-  const cliDoc = readFileSync(resolve(root, "content/docs/cli.mdx"), "utf8");
+  const cliDoc = readFileSync(resolve(root, "content/docs/cli.md"), "utf8");
   const required = ["login", "doctor", "whoami", "daily", "task", "project", "workspace", "sprint"];
   const missingCli = required.filter((c) => !cliDoc.includes(c));
   if (missingCli.length) {

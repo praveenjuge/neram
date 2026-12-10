@@ -2,7 +2,6 @@ import { cloudflare } from "@cloudflare/vite-plugin"
 import tailwindcss from "@tailwindcss/vite"
 import { tanstackStart } from "@tanstack/react-start/plugin/vite"
 import react from "@vitejs/plugin-react"
-import { fumadocsMdx } from "fumadocs-mdx/vite"
 import { readdirSync } from "node:fs"
 import { defineConfig } from "vite"
 
@@ -11,19 +10,17 @@ import { defineConfig } from "vite"
 // without running the Worker.
 // Package scripts and Turbo run Vite from apps/web.
 const docsSlugs = readdirSync("content/docs")
-  .filter((file) => file.endsWith(".mdx"))
-  .map((file) => file.slice(0, -".mdx".length))
+  .filter((file) => file.endsWith(".md"))
+  .map((file) => file.slice(0, -".md".length))
 const staticPages = [
   "/",
   ...docsSlugs.map((slug) => (slug === "index" ? "/docs" : `/docs/${slug}`)),
   "/llms.txt",
   "/llms-full.txt",
   "/index.md",
-  "/index.mdx",
   "/docs.md",
-  "/docs.mdx",
   "/sitemap.xml",
-  ...docsSlugs.flatMap((slug) => [`/docs/${slug}.md`, `/docs/${slug}.mdx`]),
+  ...docsSlugs.map((slug) => `/docs/${slug}.md`),
 ]
 
 export default defineConfig({
@@ -31,7 +28,6 @@ export default defineConfig({
   resolve: { tsconfigPaths: true },
   plugins: [
     cloudflare({ viteEnvironment: { name: "ssr" } }),
-    fumadocsMdx(),
     tailwindcss(),
     tanstackStart({
       pages: staticPages.map((path) => ({ path })),

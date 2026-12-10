@@ -6,7 +6,7 @@ export const Route = createFileRoute("/docs/{$}.md")({
   server: {
     handlers: {
       GET: ({ params }) =>
-        textResponse(getDocsPageSource(params._splat ?? "", "md"), "text/markdown"),
+        textResponse(getDocsPageSource(params._splat ?? ""), "text/markdown"),
     },
   },
 })

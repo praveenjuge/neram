@@ -1,7 +1,5 @@
 @import "tailwindcss";
 @import "@fontsource/sora/700.css";
-@import "fumadocs-ui/css/neutral.css";
-@import "fumadocs-ui/css/preset.css";
 @import "@clerk/ui/themes/shadcn.css";
 @import "tw-animate-css";
 @import "shadcn/tailwind.css";
@@ -140,14 +138,57 @@
   }
 }
 
-/* Shiki code blocks. Light theme colors are written inline by Shiki; the
-   surrounding container owns the background, so drop Shiki's. Under .dark, swap
-   each token to its `--shiki-dark` variable (needs !important to beat Shiki's
-   inline light color). */
-.shiki {
-  background-color: transparent !important;
-}
-.dark .shiki,
-.dark .shiki span {
-  color: var(--shiki-dark) !important;
+/* Rendered Markdown on the docs pages. */
+.docs-prose {
+  @apply text-[15px] leading-7 text-foreground/90;
+
+  & > * + * {
+    @apply mt-4;
+  }
+  & h2 {
+    @apply mt-10 scroll-mt-20 text-xl font-semibold tracking-tight text-foreground;
+  }
+  & h3 {
+    @apply mt-8 scroll-mt-20 text-base font-semibold text-foreground;
+  }
+  & h4 {
+    @apply mt-6 scroll-mt-20 font-semibold text-foreground;
+  }
+  & a {
+    @apply font-medium text-foreground underline decoration-border underline-offset-4 transition hover:decoration-foreground;
+  }
+  & strong {
+    @apply font-semibold text-foreground;
+  }
+  & ul {
+    @apply list-disc space-y-1.5 pl-5;
+  }
+  & ol {
+    @apply list-decimal space-y-1.5 pl-5;
+  }
+  & li > ul,
+  & li > ol {
+    @apply mt-1.5;
+  }
+  & blockquote {
+    @apply border-l-2 pl-4 text-muted-foreground;
+  }
+  & hr {
+    @apply my-8;
+  }
+  & :not(pre) > code {
+    @apply rounded-md border bg-muted/60 px-1.5 py-0.5 font-mono text-[0.85em];
+  }
+  & pre {
+    @apply overflow-x-auto rounded-xl border bg-muted/40 p-4 font-mono text-[13px] leading-6;
+  }
+  & table {
+    @apply block w-full overflow-x-auto text-sm;
+  }
+  & th {
+    @apply border-b px-3 py-2 text-left font-medium text-foreground;
+  }
+  & td {
+    @apply border-b px-3 py-2 align-top;
+  }
 }

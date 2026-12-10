@@ -11,8 +11,8 @@ import { createFileRoute, Link } from "@tanstack/react-router"
 import { CodeBlock } from "@/components/code-block"
 import { CopyCommand } from "@/components/copy-command"
 import { SiteFooter } from "@/components/site-footer"
-import { HOSTED_SIGN_IN_URL, SITE_URL, homeOptions } from "@/lib/layout.shared"
-import { HomeLayout } from "fumadocs-ui/layouts/home"
+import { SiteHeader } from "@/components/site-header"
+import { HOSTED_SIGN_IN_URL, SITE_URL } from "@/lib/layout.shared"
 
 const title = "Neram — A quieter way to focus"
 const description =
@@ -109,7 +109,8 @@ const structuredData = {
 
 function HomePage() {
   return (
-    <HomeLayout {...homeOptions()}>
+    <>
+      <SiteHeader />
       <main className="relative overflow-hidden">
         <div
           aria-hidden="true"
@@ -230,6 +231,6 @@ function HomePage() {
         dangerouslySetInnerHTML={{ __html: JSON.stringify(structuredData) }}
         type="application/ld+json"
       />
-    </HomeLayout>
+    </>
   )
 }

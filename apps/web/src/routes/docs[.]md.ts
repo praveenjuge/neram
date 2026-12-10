@@ -5,8 +5,7 @@ import { getDocsPageSource, textResponse } from "@/lib/docs-text"
 export const Route = createFileRoute("/docs.md")({
   server: {
     handlers: {
-      GET: () =>
-        textResponse(getDocsPageSource("", "md"), "text/markdown"),
+      GET: () => textResponse(getDocsPageSource(""), "text/markdown"),
     },
   },
 })

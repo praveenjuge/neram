@@ -2,5 +2,5 @@
 /assets/*
   Cache-Control: public, max-age=31536000, immutable
 
-/*.mdx
+/*.md
   Content-Type: text/markdown; charset=utf-8

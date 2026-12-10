@@ -5,14 +5,8 @@ description: Neram in 5 minutes — projects with an optional shared focus Sprin
 
 Neram is a project and task workspace where Clerk Organizations are the canonical tenant. Projects hold the work; one optional Sprint shows what the team is focusing on now. Browser, CLI, and MCP share the same model.
 
-<CardGroup cols={2}>
-  <Card title="CLI reference" href="/docs/cli" icon="terminal">
-    Every command, every `--json` payload.
-  </Card>
-  <Card title="MCP reference" href="/docs/mcp" icon="plug">
-    Local stdio and hosted Streamable HTTP.
-  </Card>
-</CardGroup>
+- [CLI reference](/docs/cli): every command, every `--json` payload.
+- [MCP reference](/docs/mcp): local stdio and hosted Streamable HTTP.
 
 ## Quickstart
 
@@ -31,23 +25,9 @@ A Sprint is an optional organization-wide focus window, not another home for tas
 
 ## Three surfaces, one model
 
-<Columns cols={3}>
-  <Column>
-    <Card title="Web" icon="layout-dashboard">
-      Kanban board, Focus view, task detail.
-    </Card>
-  </Column>
-  <Column>
-    <Card title="CLI" icon="terminal">
-      `neram` on npm. Human text by default, `--json` for agents.
-    </Card>
-  </Column>
-  <Column>
-    <Card title="MCP" icon="plug">
-      Local stdio or hosted HTTP. Same tools, same auth.
-    </Card>
-  </Column>
-</Columns>
+- **Web**: Kanban board, Focus view, task detail.
+- **CLI**: `neram` on npm. Human text by default, `--json` for agents.
+- **MCP**: local stdio or hosted HTTP. Same tools, same auth.
 
 ## Next
 
