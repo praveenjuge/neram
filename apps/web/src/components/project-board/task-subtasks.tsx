@@ -1,6 +1,6 @@
 import { useQuery } from "@/lib/query"
 import { useMutation } from "convex/react"
-import { Trash2 } from "lucide-react"
+import { Plus, Trash2 } from "lucide-react"
 import { useState } from "react"
 import { toast } from "sonner"
 
@@ -39,21 +39,7 @@ export function TaskSubtasks({ taskId }: { taskId: Id<"tasks"> }) {
   }
 
   return (
-    <section className="grid gap-2" data-testid="task-subtasks">
-      <Input
-        aria-label="New subtask title"
-        maxLength={200}
-        onChange={(event) => setTitle(event.target.value)}
-        onKeyDown={(event) => {
-          if (event.key === "Enter") {
-            event.preventDefault()
-            void add()
-          }
-        }}
-        enterKeyHint="done"
-        placeholder="Add a subtask"
-        value={title}
-      />
+    <section className="grid" data-testid="task-subtasks">
       {rows?.length ? (
         <ul className="grid">
           {rows.map((row) => (
@@ -61,6 +47,24 @@ export function TaskSubtasks({ taskId }: { taskId: Id<"tasks"> }) {
           ))}
         </ul>
       ) : null}
+      <label className="flex items-center gap-2 rounded-lg px-1 text-muted-foreground transition-colors focus-within:text-foreground hover:bg-muted/50">
+        <Plus aria-hidden className="size-4 shrink-0" />
+        <input
+          aria-label="New subtask title"
+          className="h-8 w-full min-w-0 bg-transparent px-1.5 text-sm text-foreground outline-none placeholder:text-muted-foreground"
+          enterKeyHint="done"
+          maxLength={200}
+          onChange={(event) => setTitle(event.target.value)}
+          onKeyDown={(event) => {
+            if (event.key === "Enter" && !event.nativeEvent.isComposing) {
+              event.preventDefault()
+              void add()
+            }
+          }}
+          placeholder="Add a subtask"
+          value={title}
+        />
+      </label>
     </section>
   )
 }
@@ -115,7 +119,7 @@ function SubtaskRow({
       <Input
         aria-label="Subtask title"
         className={cn(
-          "h-7 border-0 bg-transparent px-1.5 shadow-none focus-visible:bg-input/50 focus-visible:ring-0",
+          "h-8 border-0 bg-transparent px-1.5 shadow-none focus-visible:bg-transparent focus-visible:ring-0 dark:bg-transparent",
           row.completed && "text-muted-foreground line-through"
         )}
         maxLength={200}

@@ -513,7 +513,10 @@ function CommentComposer({
         <div className="relative">
           <Textarea
             autoFocus={autoFocus}
-            className="min-h-20 pb-10"
+            className={cn(
+              "min-h-10 rounded-xl border-border/70 bg-transparent py-2 shadow-none focus-visible:border-ring/60 focus-visible:ring-0 dark:bg-transparent",
+              (body.trim() || onCancel) && "min-h-20 pb-10"
+            )}
             maxLength={5000}
             onChange={(event) => {
               setBody(event.target.value)
