@@ -8,11 +8,12 @@ Package `neram` on npm. Commands print human text by default; add `--json` for t
 ## Sign in and check readiness
 
 ```bash
-npx neram login          # Clerk OAuth (PKCE); choose an Organization
+npx neram login          # approve a one-time code in the browser; pick a workspace
 # fallback: ~/.config/neram/credentials.json (chmod 600)
 npx neram doctor --json  # config, auth, and MCP readiness
-npx neram whoami --json  # identity + active Organization + workspace totals
-npx neram logout         # clear creds; best-effort revoke refresh token
+npx neram whoami --json  # identity + active workspace + workspace totals
+npx neram token          # print a fresh access token for hosted MCP
+npx neram logout         # sign out on the server, then clear creds
 ```
 
 ```json
@@ -68,14 +69,15 @@ npx neram project summary --project "Project name" --json
 npx neram project rm --project-id PROJECT_ID   # id required; purges tasks
 ```
 
-## Workspaces (Clerk Organizations)
+## Workspaces
 
-Clerk Organizations are the workspace boundary. Switching replaces the stored token; reconnect MCP afterward.
+Workspaces are the boundary for projects, tasks, and Sprints. Switching changes the active workspace for this sign-in; a running MCP server picks it up on its next call.
 
 ```bash
 npx neram workspace current --json
-npx neram workspace create --name "Acme" --slug acme
-npx neram workspace switch              # rerun OAuth, then reconnect MCP
+npx neram workspace list --json
+npx neram workspace create --name "Acme"   # creates it and switches to it
+npx neram workspace switch acme
 npx neram workspace members --json
 npx neram workspace invite --email member@example.com --role org:member
 npx neram workspace role --user-id USER_ID --role org:admin
@@ -98,6 +100,6 @@ npx neram sprint end --confirm
 
 ### Notes
 
-`neram task move` accepts an optional `--position` for kanban order. Sprints are organization-wide and optional; a workspace can have only one active Sprint.
+`neram task move` accepts an optional `--position` for kanban order. Sprints are workspace-wide and optional; a workspace can have only one active Sprint.
 
 Completing a task with unfinished subtasks returns `INCOMPLETE_SUBTASKS` unless you pass `--confirm-incomplete-subtasks` (also accepted by `task move --status done`). Deleting a task that still has subtasks or comments returns `CASCADE_CONFIRMATION_REQUIRED` unless you pass `--confirm-cascade`.

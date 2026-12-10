@@ -9,7 +9,7 @@ export const MCP_INFO = {
 /** Result of the best-effort refresh-token revocation performed on logout. */
 export type RevocationResult = "succeeded" | "skipped" | "failed"
 
-/** Minimal claims shape read from the id_token for display purposes. */
+/** Minimal user shape (name, email) used for display. */
 type Claims = Record<string, unknown>
 
 // Small, dependency-free TTY styling. When stdout is not a terminal (pipes,
@@ -41,12 +41,20 @@ function claimsLabel(user: Claims) {
   return identityLabel(asString(user.name), asString(user.email))
 }
 
-/** Quiet, friendly confirmation after a successful login. No workspace calls. */
-export function formatLogin(input: { user: Claims; convexUrl: string }) {
+/** Signed-in workspace shown after `login`. */
+export type LoginWorkspace = { name: string; slug: string; role: string }
+
+/** Quiet, friendly confirmation after a successful login. */
+export function formatLogin(input: {
+  user: Claims
+  organization: LoginWorkspace
+  convexUrl: string
+}) {
   return [
     `You are now logged in as ${bold(claimsLabel(input.user))}.`,
     "",
-    dim(`Workspace: ${input.convexUrl}`),
+    `Workspace: ${input.organization.name} (${input.organization.slug}) · ${input.organization.role}`,
+    dim(`Server:    ${input.convexUrl}`),
     "",
     "Next:",
     `  ${bold("neram whoami")}  Check your workspace status`,
@@ -427,22 +435,14 @@ export function formatProjectDeleted(result: { projectId: string }) {
 export type DoctorReport =
   | {
       ok: true
-      config: {
-        convexUrl: string
-        clerkFrontendApiUrl: string
-        oauthClientId: string
-      }
+      config: { convexUrl: string }
       token: { issuer: unknown; audience: unknown; expiresAt: string }
       convex: { authenticated: boolean; visibleProjects: number }
       mcp: { stdio: string; hosted: string }
     }
   | {
       ok: false
-      config: {
-        convexUrl: string
-        clerkFrontendApiUrl: string
-        oauthClientId: string
-      }
+      config: { convexUrl: string }
       auth: {
         authenticated: false
         error: {
@@ -461,7 +461,6 @@ export function formatDoctor(report: DoctorReport) {
     "",
     bold("Config"),
     `  Convex:  ${report.config.convexUrl}`,
-    `  Clerk:   ${report.config.clerkFrontendApiUrl}`,
     "",
   ]
   if (report.ok) {
@@ -559,8 +558,12 @@ export function formatMcpInstall(client?: string) {
 }
 
 /** Additive, backward-compatible JSON payload for `login`. */
-export function loginPayload(user: Claims, convexUrl: string) {
-  return { ok: true as const, user, convexUrl, mcp: MCP_INFO }
+export function loginPayload(
+  user: Claims,
+  convexUrl: string,
+  organization?: LoginWorkspace
+) {
+  return { ok: true as const, user, organization, convexUrl, mcp: MCP_INFO }
 }
 
 /** Additive, backward-compatible JSON payload for `whoami`. */

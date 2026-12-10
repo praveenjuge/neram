@@ -44,7 +44,23 @@ function fakeApi(overrides: Partial<NeramApi> = {}): NeramApi {
     displayName: "Ada",
   }
   return {
-    syncCurrentWorkspace: vi.fn(async () => undefined),
+    listWorkspaces: vi.fn(async () => [
+      {
+        organizationId: "org_1",
+        slug: "acme",
+        name: "Acme",
+        role: "org:admin" as const,
+        active: true,
+      },
+      {
+        organizationId: "org_2",
+        slug: "beta",
+        name: "Beta",
+        role: "org:member" as const,
+        active: false,
+      },
+    ]),
+    switchWorkspace: vi.fn(async () => undefined),
     currentWorkspace: vi.fn(async () => ({
       organization,
       membership,
@@ -430,7 +446,7 @@ describe("subtask and comment tools", () => {
 })
 
 describe("Organization and Sprint tools", () => {
-  test("creates a workspace and requires OAuth reconnection", async () => {
+  test("creates a workspace and switches to it", async () => {
     const api = fakeApi()
     await expect(
       createTools(api).create_workspace({ name: "Acme" })
@@ -439,12 +455,31 @@ describe("Organization and Sprint tools", () => {
       slug: "acme",
       name: "Acme",
       state: "active",
-      requiresReauthorization: true,
+      switched: true,
     })
-    expect(api.createWorkspace).toHaveBeenCalledWith({
-      name: "Acme",
-      slug: undefined,
+    expect(api.createWorkspace).toHaveBeenCalledWith({ name: "Acme" })
+  })
+
+  test("lists workspaces and switches by slug", async () => {
+    const api = fakeApi()
+    const tools = createTools(api)
+    const listed = await tools.list_workspaces({})
+    expect(listed.workspaces.map((w) => w.slug)).toEqual(["acme", "beta"])
+    await expect(tools.switch_workspace({ slug: "BETA" })).resolves.toEqual({
+      switched: true,
+      organization: {
+        organizationId: "org_2",
+        slug: "beta",
+        name: "Beta",
+        role: "org:member",
+      },
     })
+    expect(api.switchWorkspace).toHaveBeenCalledWith("org_2")
+    await tools.switch_workspace({ slug: "acme" })
+    expect(api.switchWorkspace).toHaveBeenCalledTimes(1)
+    await expect(
+      tools.switch_workspace({ slug: "missing" })
+    ).rejects.toMatchObject({ code: "NOT_FOUND" })
   })
 
   test("requires exact destructive Organization confirmation", async () => {

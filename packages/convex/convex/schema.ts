@@ -330,6 +330,27 @@ export default defineSchema({
     .index("by_session", ["sessionId"])
     .index("by_user", ["userId"]),
 
+  // Sign-ins started by the CLI with a device code. The CLI holds the device
+  // code (stored only as a hash); a signed-in person approves the short user
+  // code in the browser and picks the workspace the new session opens in.
+  deviceAuthorizations: defineTable({
+    deviceCodeHash: v.string(),
+    userCode: v.string(),
+    clientName: v.string(),
+    status: v.union(
+      v.literal("pending"),
+      v.literal("approved"),
+      v.literal("denied")
+    ),
+    userId: v.optional(v.id("users")),
+    organizationId: v.optional(v.string()),
+    expiresAt: v.number(),
+    lastPolledAt: v.optional(v.number()),
+    createdAt: v.number(),
+  })
+    .index("by_device_code_hash", ["deviceCodeHash"])
+    .index("by_user_code", ["userCode"]),
+
   // Email invitations to a workspace. Only a hash of the emailed token is
   // stored, and accepting needs a verified address equal to `email`.
   workspaceInvitations: defineTable({

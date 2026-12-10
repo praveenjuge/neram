@@ -54,12 +54,12 @@ describe("createConvexApi token provider", () => {
     expect(mock.mutation).toHaveBeenCalledOnce()
   })
 
-  test("authenticates Organization synchronization actions", async () => {
-    const provider = vi.fn(async () => "organization-token")
+  test("authenticates workspace switches", async () => {
+    const provider = vi.fn(async () => "workspace-token")
     const api = createConvexApi("https://example.convex.cloud", provider)
-    await api.syncCurrentWorkspace()
+    await api.switchWorkspace("org_2")
     expect(provider).toHaveBeenCalledOnce()
-    expect(mock.setAuth).toHaveBeenCalledWith("organization-token")
-    expect(mock.action).toHaveBeenCalledOnce()
+    expect(mock.setAuth).toHaveBeenCalledWith("workspace-token")
+    expect(mock.mutation).toHaveBeenCalledOnce()
   })
 })

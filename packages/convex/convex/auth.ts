@@ -8,7 +8,15 @@ import {
 import { components, internal } from "./_generated/api"
 import { emailFrom, siteUrl } from "./email"
 
-const core = setupConvexAuth({ component: components.auth })
+// Session lifetimes, given here so the CLI's device sign-in mints sessions
+// that refresh under the same rules.
+export const SESSION_TTL = {
+  accessTokenTtlSeconds: 60,
+  refreshInactivityTimeoutSeconds: 30 * 24 * 60 * 60,
+  sessionMaxLifetimeSeconds: 30 * 24 * 60 * 60,
+}
+
+const core = setupConvexAuth({ component: components.auth, ...SESSION_TTL })
 
 export const { signOut, refreshSession, isAuthenticated } = core
 

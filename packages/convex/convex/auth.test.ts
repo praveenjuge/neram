@@ -327,3 +327,146 @@ test("Cloudflare throttling is retried with backoff", async () => {
   await t.finishAllScheduledFunctions(vi.runAllTimers)
   expect(fetchMock).toHaveBeenCalledTimes(3)
 })
+
+/** Start a CLI sign-in and approve it in `as`'s browser for `organizationId`. */
+async function deviceSignIn(
+  t: T,
+  as: ReturnType<typeof signedIn>,
+  organizationId: string
+) {
+  const started = await t.mutation(api.deviceAuth.start, {
+    clientName: "neram CLI on laptop",
+  })
+  await as.mutation(api.deviceAuth.approve, {
+    userCode: started.userCode,
+    organizationId,
+  })
+  const result = await t.mutation(api.deviceAuth.poll, {
+    deviceCode: started.deviceCode,
+  })
+  if (result.status !== "approved") throw new Error(JSON.stringify(result))
+  return result
+}
+
+test("the CLI signs in with a device code into the chosen workspace", async () => {
+  const t = setup()
+  const alice = await signUp(t, "alice@example.com", "a long enough passphrase")
+  const acme = await alice.as.mutation(api.workspaces.create, { name: "Acme" })
+  const side = await alice.as.mutation(api.workspaces.create, { name: "Side" })
+  await alice.as.mutation(api.workspaces.setActive, {
+    organizationId: acme.organizationId,
+  })
+
+  const started = await t.mutation(api.deviceAuth.start, {
+    clientName: "neram CLI on laptop",
+  })
+  expect(started.userCode).toMatch(
+    /^[B-DF-HJ-NP-TV-XZ]{4}-[B-DF-HJ-NP-TV-XZ]{4}$/
+  )
+  expect(started.verificationUriComplete).toBe(
+    `https://neram.praveenjuge.com/device?code=${started.userCode}`
+  )
+
+  // The page finds the code however it was typed, but only for signed-in people.
+  const typed = started.userCode.replace("-", " ").toLowerCase()
+  expect(await t.query(api.deviceAuth.lookup, { userCode: typed })).toBeNull()
+  expect(
+    await alice.as.query(api.deviceAuth.lookup, { userCode: typed })
+  ).toMatchObject({ clientName: "neram CLI on laptop", status: "pending" })
+
+  // Waiting, then polling too fast.
+  const poll = () =>
+    t.mutation(api.deviceAuth.poll, { deviceCode: started.deviceCode })
+  expect(await poll()).toEqual({ status: "pending" })
+  expect(await poll()).toEqual({ status: "slow_down" })
+
+  // Only a member can send the session to a workspace.
+  const bob = await signUp(t, "bob@example.com", "another long passphrase")
+  await expect(
+    bob.as.mutation(api.deviceAuth.approve, {
+      userCode: typed,
+      organizationId: side.organizationId,
+    })
+  ).rejects.toThrow(/Workspace not found/)
+
+  await alice.as.mutation(api.deviceAuth.approve, {
+    userCode: typed,
+    organizationId: side.organizationId,
+  })
+  const approved = await poll()
+  if (approved.status !== "approved") throw new Error(JSON.stringify(approved))
+  // The code works once.
+  expect(await poll()).toEqual({ status: "expired" })
+
+  const cli = signedIn(t, approved)
+  const cliWorkspace = await cli.query(api.organizations.current, {})
+  expect(cliWorkspace.organization.organizationId).toBe(side.organizationId)
+  const status = await cli.query(api.agent.status, {})
+  expect(status.identity).toMatchObject({ email: "alice@example.com" })
+  // The browser session keeps its own workspace.
+  const browserWorkspace = await alice.as.query(api.organizations.current, {})
+  expect(browserWorkspace.organization.organizationId).toBe(acme.organizationId)
+
+  // The CLI refreshes like any session and keeps its workspace.
+  const refreshed = await t.mutation(api.auth.refreshSession, {
+    refreshToken: approved.refreshToken,
+  })
+  if (refreshed.kind !== "rotated") throw new Error(JSON.stringify(refreshed))
+  const again = signedIn(t, refreshed.tokens)
+  const after = await again.query(api.organizations.current, {})
+  expect(after.organization.organizationId).toBe(side.organizationId)
+
+  // Switching from the CLI moves only its session.
+  await again.mutation(api.workspaces.setActive, {
+    organizationId: acme.organizationId,
+  })
+  const switched = await again.query(api.organizations.current, {})
+  expect(switched.organization.organizationId).toBe(acme.organizationId)
+
+  // Signing out ends the session.
+  await t.mutation(api.auth.signOut, {
+    refreshToken: refreshed.tokens.refreshToken,
+  })
+  expect(await again.query(api.auth.isAuthenticated, {})).toBe(false)
+})
+
+test("a device code can be denied, and expires", async () => {
+  vi.useFakeTimers()
+  const t = setup()
+  const alice = await signUp(t, "alice@example.com", "a long enough passphrase")
+  const acme = await alice.as.mutation(api.workspaces.create, { name: "Acme" })
+
+  const denied = await t.mutation(api.deviceAuth.start, {})
+  await alice.as.mutation(api.deviceAuth.deny, { userCode: denied.userCode })
+  expect(
+    await t.mutation(api.deviceAuth.poll, { deviceCode: denied.deviceCode })
+  ).toEqual({ status: "denied" })
+  await expect(
+    alice.as.mutation(api.deviceAuth.approve, {
+      userCode: denied.userCode,
+      organizationId: acme.organizationId,
+    })
+  ).rejects.toThrow(/expired or was already used/)
+
+  const late = await t.mutation(api.deviceAuth.start, {})
+  vi.setSystemTime(Date.now() + 11 * 60 * 1000)
+  expect(
+    await alice.as.query(api.deviceAuth.lookup, { userCode: late.userCode })
+  ).toMatchObject({ status: "expired" })
+  await expect(
+    alice.as.mutation(api.deviceAuth.approve, {
+      userCode: late.userCode,
+      organizationId: acme.organizationId,
+    })
+  ).rejects.toThrow(/expired or was already used/)
+  expect(
+    await t.mutation(api.deviceAuth.poll, { deviceCode: late.deviceCode })
+  ).toEqual({ status: "expired" })
+  expect(
+    await t.mutation(api.deviceAuth.poll, { deviceCode: "not-a-code" })
+  ).toEqual({ status: "expired" })
+
+  // Approved sign-ins still work after the clock moved.
+  const tokens = await deviceSignIn(t, alice.as, acme.organizationId)
+  expect(tokens.refreshToken).toBeTruthy()
+})

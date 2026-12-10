@@ -33,8 +33,8 @@ const INSTRUCTIONS = [
   "Read-only context is also available as resources (neram://workspace/status, neram://sprint/current, neram://projects, neram://brief/daily) and templates (neram://project/{id}, neram://task/{id}); reusable workflows are exposed as prompts (plan-sprint, daily-standup, project-retro, triage-capture).",
   "Tool failures come back as isError results carrying { error: { code, message, details } } rather than protocol exceptions.",
   "delete_project purges every task in the project and requires an explicit projectId.",
-  "Workspace member removal and workspace deletion require the exact Organization id and slug plus confirm=true. Destructive calls (delete_project, delete_workspace, end_sprint, delete_task with children) require their explicit confirm flags; pass them, do not ask the server to confirm mid-call.",
-  "OAuth tokens are bound to one Clerk Organization; reconnect after switching workspaces.",
+  "Workspace member removal and workspace deletion require the exact workspace id (organizationId) and slug plus confirm=true. Destructive calls (delete_project, delete_workspace, end_sprint, delete_task with children) require their explicit confirm flags; pass them, do not ask the server to confirm mid-call.",
+  "Each sign-in works in one workspace at a time; `neram workspace switch` changes it for the CLI and local MCP.",
 ].join(" ")
 
 // MCP tool annotations. readOnly tools never mutate; the write tools flag
@@ -122,7 +122,7 @@ export function createNeramMcpServer(client: NeramApi) {
   register(
     "workspace_status",
     "Workspace Status",
-    "Return the caller's Neram identity, active Organization, project count, and open task count.",
+    "Return the caller's Neram identity, active workspace, project count, and open task count.",
     schemas.workspace_status,
     readOnly,
     (input) => tools.workspace_status(schemas.workspace_status.parse(input)),
@@ -194,16 +194,34 @@ export function createNeramMcpServer(client: NeramApi) {
   register(
     "get_workspace",
     "Get Workspace",
-    "Return the Clerk Organization bound to the current OAuth token, projected membership, and Sprint settings.",
+    "Return the active workspace, the caller's membership, and Sprint settings.",
     schemas.get_workspace,
     readOnly,
     (input) => tools.get_workspace(schemas.get_workspace.parse(input)),
     outputSchemas.get_workspace
   )
   register(
+    "list_workspaces",
+    "List Workspaces",
+    "List every workspace the caller belongs to, with roles, and mark the active one.",
+    schemas.list_workspaces,
+    readOnly,
+    (input) => tools.list_workspaces(schemas.list_workspaces.parse(input)),
+    outputSchemas.list_workspaces
+  )
+  register(
+    "switch_workspace",
+    "Switch Workspace",
+    "Make another workspace the caller belongs to active for this sign-in. Later tool calls act in it.",
+    schemas.switch_workspace,
+    idempotent,
+    (input) => tools.switch_workspace(schemas.switch_workspace.parse(input)),
+    outputSchemas.switch_workspace
+  )
+  register(
     "list_workspace_members",
     "List Workspace Members",
-    "List the active Organization's projected members and roles.",
+    "List the active workspace's members and roles.",
     schemas.list_workspace_members,
     readOnly,
     (input) =>
@@ -378,7 +396,7 @@ export function createNeramMcpServer(client: NeramApi) {
   register(
     "create_project",
     "Create Project",
-    "Create a new project in the active Organization.",
+    "Create a new project in the active workspace.",
     schemas.create_project,
     creates,
     (input) => tools.create_project(schemas.create_project.parse(input)),
@@ -405,7 +423,7 @@ export function createNeramMcpServer(client: NeramApi) {
   register(
     "create_workspace",
     "Create Workspace",
-    "Create a Clerk Organization. Reauthorization is required before using the new workspace.",
+    "Create a workspace and make it the active one for this sign-in.",
     schemas.create_workspace,
     creates,
     (input) => tools.create_workspace(schemas.create_workspace.parse(input)),
@@ -414,7 +432,7 @@ export function createNeramMcpServer(client: NeramApi) {
   register(
     "invite_workspace_member",
     "Invite Workspace Member",
-    "Invite an email address to the active Organization with an explicit role.",
+    "Email an invitation to join the active workspace, with an explicit role.",
     schemas.invite_workspace_member,
     creates,
     (input) =>
@@ -426,7 +444,7 @@ export function createNeramMcpServer(client: NeramApi) {
   register(
     "update_workspace_member_role",
     "Update Workspace Member Role",
-    "Set an Organization member's role.",
+    "Set a workspace member's role.",
     schemas.update_workspace_member_role,
     idempotent,
     (input) =>
@@ -438,7 +456,7 @@ export function createNeramMcpServer(client: NeramApi) {
   register(
     "remove_workspace_member",
     "Remove Workspace Member",
-    "Remove a member and asynchronously unassign their open tasks. Requires exact Organization confirmation.",
+    "Remove a member and asynchronously unassign their open tasks. Requires the exact workspace id and slug.",
     schemas.remove_workspace_member,
     destructive,
     (input) =>
@@ -450,7 +468,7 @@ export function createNeramMcpServer(client: NeramApi) {
   register(
     "delete_workspace",
     "Delete Workspace",
-    "Purge Organization-scoped Neram data in resumable batches, then delete Clerk last. Requires exact Organization confirmation.",
+    "Purge the workspace's Neram data in resumable batches, then delete the workspace. Requires the exact workspace id and slug.",
     schemas.delete_workspace,
     destructive,
     (input) => tools.delete_workspace(schemas.delete_workspace.parse(input)),
@@ -532,7 +550,7 @@ export function createNeramMcpServer(client: NeramApi) {
     {
       title: "Workspace Status",
       description:
-        "Caller identity, active Organization, project count, and open task count.",
+        "Caller identity, active workspace, project count, and open task count.",
       mimeType: "application/json",
     },
     async (uri) => resourceText(await tools.workspace_status({}), uri.href)

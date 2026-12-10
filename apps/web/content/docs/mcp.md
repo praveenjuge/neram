@@ -3,7 +3,7 @@ title: MCP
 description: Neram MCP — local stdio and hosted Streamable HTTP, same tools.
 ---
 
-Local stdio and hosted Streamable HTTP run the same Organization-scoped tools. Transport is stateless Streamable HTTP (no session); the server validates `Mcp-Method`/`Mcp-Name` routing headers against the request body. The SDK negotiates protocol versions through `2025-11-25`; full `2026-07-28` (`server/discover`, MRTR, Tasks) is a planned SDK v2 migration. Tool failures come back as `isError` results (not protocol exceptions) with stable error codes.
+Local stdio and hosted Streamable HTTP run the same workspace-scoped tools. Transport is stateless Streamable HTTP (no session); the server validates `Mcp-Method`/`Mcp-Name` routing headers against the request body. The SDK negotiates protocol versions through `2025-11-25`; full `2026-07-28` (`server/discover`, MRTR, Tasks) is a planned SDK v2 migration. Tool failures come back as `isError` results (not protocol exceptions) with stable error codes.
 
 ## Local stdio
 
@@ -41,12 +41,12 @@ claude mcp add neram -- npx neram mcp
 ## Hosted Streamable HTTP
 
 ```bash
-# hosted Streamable HTTP; send a Clerk id_token
+# hosted Streamable HTTP; send a fresh access token
 curl -s https://neram.praveenjuge.com/mcp \
-  -H "Authorization: Bearer $NERAM_ID_TOKEN"
+  -H "Authorization: Bearer $(npx neram token)"
 ```
 
-Send a Clerk OAuth `id_token` in `Authorization: Bearer <id_token>`. The endpoint returns `401` without a bearer token (with `WWW-Authenticate: Bearer resource_metadata=".../.well-known/oauth-protected-resource", scope="..."` per RFC 9728); that is the expected unauthenticated smoke-test result. `GET /mcp` is an unauthenticated discovery probe. Public client config is at `/.well-known/neram-agent.json`; protected-resource metadata at `/.well-known/oauth-protected-resource`.
+Send an access token from `neram token` in `Authorization: Bearer <token>`. Tokens last about a minute, so fetch one per request or batch. The endpoint returns `401` without a bearer token (with `WWW-Authenticate: Bearer resource_metadata=".../.well-known/oauth-protected-resource", scope="..."` per RFC 9728); that is the expected unauthenticated smoke-test result. `GET /mcp` is an unauthenticated discovery probe. Public client config is at `/.well-known/neram-agent.json`; protected-resource metadata at `/.well-known/oauth-protected-resource`.
 
 ## Resources
 
@@ -82,6 +82,7 @@ triage-capture   # capture into the right project
 daily_brief
 workspace_status
 get_workspace
+list_workspaces
 list_workspace_members
 get_sprint
 list_sprint_tasks
@@ -113,11 +114,12 @@ delete_comment
 create_project
 update_project
 delete_project          # destructive — purges every task
+switch_workspace        # changes the active workspace for this sign-in
 create_workspace
 invite_workspace_member
 update_workspace_member_role
-remove_workspace_member # destructive — exact Organization confirmation
-delete_workspace        # destructive — exact Organization confirmation
+remove_workspace_member # destructive — exact workspace confirmation
+delete_workspace        # destructive — exact workspace confirmation
 plan_sprint_tasks
 remove_sprint_tasks
 update_sprint_goal

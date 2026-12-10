@@ -1,7 +1,7 @@
 import { createFileRoute } from "@tanstack/react-router"
 import { createConvexApi } from "neram"
 import { handleFetchMcp } from "neram/mcp"
-import { requireOrganizationClaims } from "neram/session"
+import { requireWorkspaceToken } from "neram/session"
 
 const corsHeaders = {
   "access-control-allow-headers":
@@ -58,7 +58,8 @@ function GET() {
       },
       authorization: {
         type: "bearer",
-        token: "Clerk OAuth id_token",
+        token:
+          "Neram access token (Convex Auth), or a Clerk OAuth id_token from CLIs before 0.5",
         resourceMetadata: RESOURCE_METADATA_URL,
       },
       tools: "POST tools/list after discovery",
@@ -84,13 +85,17 @@ async function POST({ request }: { request: Request }) {
     })
   }
   try {
-    requireOrganizationClaims(token)
-  } catch {
-    const { challenge, payload } = unauthorized(
-      "ORGANIZATION_REQUIRED",
-      "Choose a Neram workspace and authorize MCP again.",
-      "workspace:read"
-    )
+    requireWorkspaceToken(token)
+  } catch (error) {
+    const invalid =
+      error instanceof Error && "code" in error && error.code === "AUTH_FAILED"
+    const { challenge, payload } = invalid
+      ? unauthorized("AUTH_FAILED", "The bearer token is not a valid JWT.")
+      : unauthorized(
+          "ORGANIZATION_REQUIRED",
+          "Choose a Neram workspace and authorize MCP again.",
+          "workspace:read"
+        )
     return Response.json(payload, {
       headers: {
         ...corsHeaders,

@@ -14,7 +14,7 @@ AMBIGUOUS                       # name matched multiple records; retry with an i
 NOT_FOUND                       # project or task does not exist
 FORBIDDEN                       # caller lacks access
 ORGANIZATION_REQUIRED           # choose a workspace and sign in again
-CONFIRMATION_REQUIRED           # exact Organization id/slug or confirmation is missing
+CONFIRMATION_REQUIRED           # exact workspace id/slug or confirmation is missing
 INCOMPLETE_SUBTASKS             # completing a task with unfinished subtasks; pass confirmIncompleteSubtasks
 CASCADE_CONFIRMATION_REQUIRED   # deleting a task with children; pass confirmCascade
 VALIDATION                      # bad input shape or value
@@ -41,7 +41,7 @@ MCP tool failures return `isError: true` with `content: [{ type: "text", text: J
 
 ## Config
 
-Public CLI config is at `/.well-known/neram-agent.json`. It exposes `convexUrl`, `clerkFrontendApiUrl`, and `oauthClientId`. Override only for local dev with `NERAM_CONVEX_URL`, `NERAM_CLERK_FRONTEND_API_URL`, `NERAM_CLERK_OAUTH_CLIENT_ID`.
+Public CLI config is at `/.well-known/neram-agent.json`. It exposes `convexUrl`. Override only for local dev with `NERAM_CONVEX_URL`.
 
 ## Local MCP inspection
 

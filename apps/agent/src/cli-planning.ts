@@ -1,7 +1,6 @@
 import type { Command } from "commander"
 
 import { AgentError, createTools } from "./agent.js"
-import { login } from "./auth.js"
 
 type OutputOptions = { json?: boolean }
 type Tools = ReturnType<typeof createTools>
@@ -53,11 +52,11 @@ export function registerPlanningCommands(program: Command, runtime: Runtime) {
   const { emit, tools, wrap } = runtime
   const workspace = program
     .command("workspace")
-    .description("Manage the active Clerk Organization workspace")
+    .description("Manage your workspaces")
 
   workspace
     .command("current")
-    .description("Show the Organization bound to the current OAuth token")
+    .description("Show the active workspace")
     .option("--json")
     .action((opts) =>
       wrap(opts, async () => {
@@ -67,46 +66,65 @@ export function registerPlanningCommands(program: Command, runtime: Runtime) {
     )
 
   workspace
-    .command("create")
-    .description("Create a Clerk Organization workspace")
-    .requiredOption("--name <name>")
-    .option("--slug <slug>")
+    .command("list")
+    .description("List the workspaces you belong to")
     .option("--json")
     .action((opts) =>
       wrap(opts, async () => {
-        const result = await (await tools()).create_workspace(opts)
+        const result = await (await tools()).list_workspaces({})
         emit(
           opts,
-          `Created ${result.name} (${result.slug}). Run \`neram workspace switch\` to authorize it.`,
+          result.workspaces.length
+            ? result.workspaces
+                .map(
+                  (w) =>
+                    `${w.active ? "*" : " "} ${w.name} (${w.slug}) · ${w.role}`
+                )
+                .join("\n")
+            : "No workspaces. Create one with `neram workspace create --name <name>`.",
           result
         )
       })
     )
 
   workspace
-    .command("switch")
-    .description("Rerun Clerk OAuth and choose a different Organization")
+    .command("create")
+    .description("Create a workspace and switch to it")
+    .requiredOption("--name <name>")
     .option("--json")
     .action((opts) =>
       wrap(opts, async () => {
-        await login({}, { forceOrganizationSelection: true })
-        const context = await (await tools()).get_workspace({})
-        const organization = {
-          organizationId: context.organization.organizationId,
-          slug: context.organization.slug,
-          role: context.membership.role,
-        }
+        const result = await (
+          await tools()
+        ).create_workspace({
+          name: opts.name,
+        })
         emit(
           opts,
-          `Switched to ${organization.slug} (${organization.role}). Reconnect running MCP clients.`,
-          { switched: true, organization, reconnectMcp: true }
+          `Created ${result.name} (${result.slug}) and switched to it.`,
+          result
+        )
+      })
+    )
+
+  workspace
+    .command("switch <slug>")
+    .description("Switch the active workspace for this CLI and its MCP server")
+    .option("--json")
+    .action((slug: string, opts: OutputOptions) =>
+      wrap(opts, async () => {
+        const result = await (await tools()).switch_workspace({ slug })
+        emit(
+          opts,
+          `Switched to ${result.organization.name} (${result.organization.slug}) · ${result.organization.role}.`,
+          result
         )
       })
     )
 
   workspace
     .command("members")
-    .description("List members of the active Organization")
+    .description("List members of the active workspace")
     .option("--json")
     .action((opts) =>
       wrap(opts, async () => {
@@ -119,7 +137,7 @@ export function registerPlanningCommands(program: Command, runtime: Runtime) {
     .command("invite")
     .description("Invite a member by email")
     .requiredOption("--email <email>")
-    .option("--role <org:admin|org:member>", "Organization role", "org:member")
+    .option("--role <org:admin|org:member>", "Member role", "org:member")
     .option("--json")
     .action((opts) =>
       wrap(opts, async () => {
@@ -134,7 +152,7 @@ export function registerPlanningCommands(program: Command, runtime: Runtime) {
 
   workspace
     .command("role")
-    .description("Update an Organization member role")
+    .description("Update a member's role")
     .requiredOption("--user-id <id>")
     .requiredOption("--role <org:admin|org:member>")
     .option("--json")
@@ -162,7 +180,7 @@ export function registerPlanningCommands(program: Command, runtime: Runtime) {
 
   workspace
     .command("delete")
-    .description("Purge the workspace, then delete its Clerk Organization")
+    .description("Delete the workspace and all of its data")
     .requiredOption("--organization-id <id>")
     .requiredOption("--organization-slug <slug>")
     .option("--confirm", "Confirm the destructive operation")

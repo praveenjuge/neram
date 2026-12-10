@@ -52,7 +52,7 @@ const features = [
   {
     icon: Plug,
     title: "Same tools, two transports",
-    desc: "Local stdio for dev, hosted HTTP with Clerk id_token for CI. Stable error codes either way.",
+    desc: "Local stdio for dev, hosted HTTP with a bearer token for CI. Stable error codes either way.",
   },
   {
     icon: Terminal,
@@ -80,7 +80,7 @@ const steps = [
   {
     n: "01",
     title: "Connect your workspace",
-    body: "neram login opens Clerk OAuth (PKCE). Pick an Organization — that’s your tenant. Tokens go to OS keychain, fallback to 0600 file.",
+    body: "neram login shows a one-time code you approve in the browser, then pick a workspace. Tokens go to the OS keychain, or a 0600 file on Linux.",
   },
   {
     n: "02",

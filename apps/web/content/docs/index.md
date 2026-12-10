@@ -3,7 +3,7 @@ title: Docs
 description: Neram in 5 minutes — projects with an optional shared focus Sprint.
 ---
 
-Neram is a project and task workspace where Clerk Organizations are the canonical tenant. Projects hold the work; one optional Sprint shows what the team is focusing on now. Browser, CLI, and MCP share the same model.
+Neram is a project and task workspace where workspaces are the tenant. Projects hold the work; one optional Sprint shows what the team is focusing on now. Browser, CLI, and MCP share the same model.
 
 - [CLI reference](/docs/cli): every command, every `--json` payload.
 - [MCP reference](/docs/mcp): local stdio and hosted Streamable HTTP.
@@ -11,17 +11,17 @@ Neram is a project and task workspace where Clerk Organizations are the canonica
 ## Quickstart
 
 ```bash
-npx neram login          # Clerk OAuth (PKCE); choose an Organization
+npx neram login          # approve a one-time code in the browser; pick a workspace
 npx neram doctor --json  # config, auth, and MCP readiness
-npx neram whoami --json  # identity + active Organization + workspace totals
+npx neram whoami --json  # identity + active workspace + workspace totals
 npx neram daily --json   # compact execution digest
 ```
 
-`neram login` opens the browser, returns to a loopback `127.0.0.1` callback, and stores the Organization-bound token in the OS keychain with a `chmod 600` fallback at `~/.config/neram/credentials.json`. Switching workspaces reruns OAuth and requires MCP reconnection.
+`neram login` shows a one-time code and opens `/device` in the browser, where you approve it and pick a workspace. The session is stored in the OS keychain on macOS and Windows, and in `~/.config/neram/credentials.json` (`chmod 600`) on Linux or when no keychain is available. `neram workspace switch <slug>` changes the active workspace without signing in again.
 
 ## What is a Sprint?
 
-A Sprint is an optional organization-wide focus window, not another home for tasks. Choose 1, 2, or 4 weeks—or no fixed end—then add a few Backlog tasks. Ending saves committed/completed history and returns unfinished work to Backlog.
+A Sprint is an optional workspace-wide focus window, not another home for tasks. Choose 1, 2, or 4 weeks—or no fixed end—then add a few Backlog tasks. Ending saves committed/completed history and returns unfinished work to Backlog.
 
 ## Three surfaces, one model
 
@@ -37,4 +37,4 @@ A Sprint is an optional organization-wide focus window, not another home for tas
 
 ## Config
 
-CLI loads public config from `/.well-known/neram-agent.json`. Override only for local dev with `NERAM_CONVEX_URL`, `NERAM_CLERK_FRONTEND_API_URL`, `NERAM_CLERK_OAUTH_CLIENT_ID`.
+CLI loads public config from `/.well-known/neram-agent.json`. Override only for local dev with `NERAM_CONVEX_URL`.

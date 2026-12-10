@@ -1,52 +1,68 @@
 import { Command } from "commander"
 import { expect, test, vi } from "vitest"
 
-const login = vi.hoisted(() => vi.fn())
-
-vi.mock("../src/auth.js", () => ({ login }))
-
 import { registerPlanningCommands } from "../src/cli-planning.js"
 
-test("workspace switch forces Organization selection and reports reconnection", async () => {
-  login.mockResolvedValue({
-    user: {
-      org_id: "org_2",
-    },
-  })
+function setup(tools: Record<string, unknown>) {
   const program = new Command()
   program.exitOverride()
   const emit = vi.fn()
-  const getWorkspace = vi.fn().mockResolvedValue({
+  registerPlanningCommands(program, {
+    tools: vi.fn().mockResolvedValue(tools),
+    emit,
+    wrap: (_opts, fn) => void fn(),
+  })
+  return { program, emit }
+}
+
+test("workspace switch activates the workspace by slug", async () => {
+  const switchWorkspace = vi.fn().mockResolvedValue({
+    switched: true,
     organization: {
       organizationId: "org_2",
       slug: "beta",
       name: "Beta",
-      state: "active",
-    },
-    membership: {
       role: "org:admin",
     },
-    settings: null,
   })
-  registerPlanningCommands(program, {
-    tools: vi.fn().mockResolvedValue({ get_workspace: getWorkspace }),
-    emit,
-    wrap: (_opts, fn) => void fn(),
-  })
-
-  await program.parseAsync(["node", "neram", "workspace", "switch", "--json"], {
+  const { program, emit } = setup({ switch_workspace: switchWorkspace })
+  await program.parseAsync(["node", "neram", "workspace", "switch", "beta"], {
     from: "node",
   })
-  await vi.waitFor(() => expect(login).toHaveBeenCalledOnce())
-  await vi.waitFor(() => expect(getWorkspace).toHaveBeenCalledOnce())
-  expect(login).toHaveBeenCalledWith({}, { forceOrganizationSelection: true })
+  await vi.waitFor(() => expect(emit).toHaveBeenCalledOnce())
+  expect(switchWorkspace).toHaveBeenCalledWith({ slug: "beta" })
   expect(emit).toHaveBeenCalledWith(
-    expect.objectContaining({ json: true }),
-    expect.stringContaining("Reconnect running MCP clients"),
-    expect.objectContaining({
-      switched: true,
-      reconnectMcp: true,
-      organization: expect.objectContaining({ organizationId: "org_2" }),
-    })
+    expect.anything(),
+    "Switched to Beta (beta) · org:admin.",
+    expect.objectContaining({ switched: true })
+  )
+})
+
+test("workspace list marks the active workspace", async () => {
+  const listWorkspaces = vi.fn().mockResolvedValue({
+    workspaces: [
+      {
+        organizationId: "o1",
+        slug: "acme",
+        name: "Acme",
+        role: "org:admin",
+        active: true,
+      },
+      {
+        organizationId: "o2",
+        slug: "beta",
+        name: "Beta",
+        role: "org:member",
+        active: false,
+      },
+    ],
+  })
+  const { program, emit } = setup({ list_workspaces: listWorkspaces })
+  await program.parseAsync(["node", "neram", "workspace", "list"], {
+    from: "node",
+  })
+  await vi.waitFor(() => expect(emit).toHaveBeenCalledOnce())
+  expect(emit.mock.calls[0][1]).toBe(
+    "* Acme (acme) · org:admin\n  Beta (beta) · org:member"
   )
 })

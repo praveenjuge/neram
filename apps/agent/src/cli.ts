@@ -105,24 +105,22 @@ program
 
 program
   .command("login")
-  .description("Sign in with Clerk OAuth and store credentials locally")
+  .description(
+    "Sign in from your browser with a one-time code and store credentials locally"
+  )
   .option("--convex-url <url>")
-  .option("--clerk-frontend-api-url <url>")
-  .option("--oauth-client-id <id>")
+  .option("--no-browser", "Print the sign-in link instead of opening it")
   .option("--json")
   .action((opts) =>
     wrap(opts, async () => {
-      // Login never makes live workspace calls; it only completes OAuth and
-      // reports the local identity + config target.
-      const { user, config } = await login({
-        convexUrl: opts.convexUrl,
-        clerkFrontendApiUrl: opts.clerkFrontendApiUrl,
-        oauthClientId: opts.oauthClientId,
-      })
+      const { user, organization, config } = await login(
+        { convexUrl: opts.convexUrl },
+        { browser: opts.browser !== false }
+      )
       emit(
         opts,
-        formatLogin({ user, convexUrl: config.convexUrl }),
-        loginPayload(user, config.convexUrl)
+        formatLogin({ user, organization, convexUrl: config.convexUrl }),
+        loginPayload(user, config.convexUrl, organization)
       )
     })
   )
@@ -146,7 +144,7 @@ program
     wrap(opts, async () => {
       const { session, client } = await authClient()
       const status = await client.status()
-      const user = claims(session.idToken)
+      const user = { name: status.identity.name, email: status.identity.email }
       emit(
         opts,
         formatWhoami({
@@ -168,6 +166,28 @@ program
   )
 
 program
+  .command("token")
+  .description(
+    "Print a fresh access token for the hosted MCP endpoint (valid about a minute)"
+  )
+  .option("--json")
+  .action((opts) =>
+    wrap(opts, async () => {
+      const session = await authClientSession()
+      if (!session.getToken)
+        throw new AgentError("UNAUTHENTICATED", "Run `neram login` first.")
+      const accessToken = await session.getToken()
+      const exp = claims(accessToken).exp
+      emit(opts, accessToken, {
+        ok: true,
+        accessToken,
+        expiresAt:
+          typeof exp === "number" ? new Date(exp * 1000).toISOString() : null,
+      })
+    })
+  )
+
+program
   .command("doctor")
   .description("Diagnose config, auth, and MCP readiness")
   .option("--json")
@@ -178,12 +198,13 @@ program
       try {
         const { session, client } = await authClient()
         const projects = await client.projects()
+        const token = claims(session.accessToken)
         const report: DoctorReport = {
           ok: true,
           config,
           token: {
-            issuer: claims(session.idToken).iss,
-            audience: claims(session.idToken).aud,
+            issuer: token.iss,
+            audience: token.aud,
             expiresAt: new Date(session.expiresAt).toISOString(),
           },
           convex: { authenticated: true, visibleProjects: projects.length },

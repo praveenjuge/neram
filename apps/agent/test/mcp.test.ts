@@ -21,7 +21,11 @@ function fakeApi(overrides: Partial<NeramApi> = {}): NeramApi {
     displayName: "Ada",
   }
   return {
-    syncCurrentWorkspace: vi.fn(async () => undefined),
+    listWorkspaces: vi.fn(async () => [
+      { organizationId: "org_1", slug: "acme", name: "Acme", role: "org:admin" as const, active: true },
+      { organizationId: "org_2", slug: "beta", name: "Beta", role: "org:member" as const, active: false },
+    ]),
+    switchWorkspace: vi.fn(async () => undefined),
     currentWorkspace: vi.fn(async () => ({
       organization,
       membership,
@@ -162,6 +166,8 @@ describe("neram mcp server", () => {
           "edit_comment",
           "delete_comment",
           "get_workspace",
+          "list_workspaces",
+          "switch_workspace",
           "create_workspace",
           "list_workspace_members",
           "invite_workspace_member",

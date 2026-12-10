@@ -24,3 +24,22 @@ export function requireOrganizationClaims(idToken: string) {
     org_id: string
   }
 }
+
+/** Convex Auth access tokens are issued by `<deployment>/components/auth`. */
+export function isConvexAuthToken(token: string) {
+  const issuer = claims(token).iss
+  return (
+    typeof issuer === "string" &&
+    issuer.replace(/\/+$/, "").endsWith("/components/auth")
+  )
+}
+
+/**
+ * Check a bearer token before sending it to Convex. A Neram access token
+ * carries its workspace in the session, which Convex checks; a Clerk
+ * id_token (from CLIs before 0.5) must name its Organization.
+ */
+export function requireWorkspaceToken(token: string) {
+  if (isConvexAuthToken(token)) return claims(token)
+  return requireOrganizationClaims(token)
+}

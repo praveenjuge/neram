@@ -10,6 +10,7 @@ import { caller, requireOrganization, requireOrganizationAdmin } from "./model"
 import type { Caller } from "./model"
 import { removeMember as removeMembership } from "./organizations"
 import { organizationRole } from "./schema"
+import { randomToken, sha256 } from "./tokens"
 import { displayName, syncEmail, userKey } from "./users"
 
 // Workspaces for Convex Auth users. Clerk sessions keep managing their
@@ -53,23 +54,6 @@ function slugify(name: string) {
   return slug || "workspace"
 }
 
-function randomToken(bytes: number) {
-  const data = crypto.getRandomValues(new Uint8Array(bytes))
-  let binary = ""
-  for (const byte of data) binary += String.fromCharCode(byte)
-  return btoa(binary).replace(/\+/g, "-").replace(/\//g, "_").replace(/=+$/, "")
-}
-
-async function sha256(value: string) {
-  const digest = await crypto.subtle.digest(
-    "SHA-256",
-    new TextEncoder().encode(value)
-  )
-  return Array.from(new Uint8Array(digest), (byte) =>
-    byte.toString(16).padStart(2, "0")
-  ).join("")
-}
-
 async function uniqueSlug(ctx: MutationCtx, name: string) {
   const base = slugify(name)
   for (let attempt = 0; attempt < 6; attempt += 1) {
@@ -87,7 +71,7 @@ async function uniqueSlug(ctx: MutationCtx, name: string) {
   fail("SLUG_UNAVAILABLE", "Try another workspace name.")
 }
 
-async function membershipOf(
+export async function membershipOf(
   ctx: QueryCtx,
   organizationId: string,
   userId: string

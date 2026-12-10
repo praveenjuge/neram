@@ -9,9 +9,9 @@ Last updated: Aug 19, 2026. This is a minimal, developer-oriented notice for the
 
 We store your account (email, name, and a password hash if you set a password), workspace memberships, projects, tasks, and Sprint history in Convex. Sign-in and invitation emails are sent with Cloudflare Email Service. Neram does not sell your data.
 
-## OAuth and tokens
+## Sign-in and tokens
 
-`neram login` uses Clerk OAuth Authorization Code with PKCE and loopback callback. Tokens live in OS keychain when available, fallback to `~/.config/neram/credentials.json` (0600). Hosted MCP requires a Clerk `id_token` per request — we do not persist it server-side.
+`neram login` uses a one-time device code that you approve in the browser. Tokens live in the OS keychain on macOS and Windows, and in `~/.config/neram/credentials.json` (0600) on Linux or when no keychain is available. Hosted MCP requires a bearer access token per request — we do not persist it server-side.
 
 ## Analytics
 

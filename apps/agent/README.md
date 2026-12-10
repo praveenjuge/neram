@@ -16,13 +16,17 @@ any command for stable, machine-readable output; the JSON shape is additive and
 backward compatible, so the `--json` payload is exactly the underlying tool
 result.
 
-- `neram login` completes Clerk OAuth (PKCE) with `user:org:read`, lets the user
-  select a Clerk Organization, and stores that Organization-bound session in
-  the OS keychain, with a chmod-600 file fallback.
-- `neram whoami` shows your identity, active Organization and role, workspace
+- `neram login` shows a one-time code and opens the browser (`--no-browser`
+  prints the link instead). You approve the code on the web and pick a
+  workspace; the CLI stores the session in the OS keychain on macOS and
+  Windows, and in a chmod-600 file (`~/.config/neram/credentials.json`) on
+  Linux or when no keychain is available.
+- `neram whoami` shows your identity, active workspace and role, workspace
   totals, and MCP readiness hints.
-- `neram logout` clears local credentials, best-effort revokes the refresh
-  token, and keeps the cached public config for your next login.
+- `neram token` prints a fresh access token (valid about a minute) for the
+  hosted MCP endpoint.
+- `neram logout` signs the session out on the server (best effort), clears
+  local credentials, and keeps the cached public config for your next login.
 - `neram mcp` starts the local stdio MCP server (stateless) even when you aren't logged in.
   Handshake and tool listing succeed; the first tool call returns
   `UNAUTHENTICATED` as an `isError` result. It refreshes the auth token per
@@ -37,8 +41,9 @@ result.
 
 ```bash
 neram workspace current
-neram workspace create --name "Acme" [--slug acme]
-neram workspace switch
+neram workspace list
+neram workspace create --name "Acme"     # creates it and switches to it
+neram workspace switch <slug>
 neram workspace members
 neram workspace invite --email member@example.com [--role org:member]
 neram workspace role --user-id USER_ID --role org:admin
@@ -93,7 +98,7 @@ unambiguous name (`--project` / `--title`). An ambiguous name returns an
 ## MCP tools
 
 Read-only: `daily_brief`, `workspace_status`, `get_workspace`,
-`list_workspace_members`, `get_sprint`, `list_sprint_tasks`, `sprint_history`,
+`list_workspaces`, `list_workspace_members`, `get_sprint`, `list_sprint_tasks`, `sprint_history`,
 `list_projects`, `list_tasks`, `get_task`, `list_subtasks`,
 `list_task_comments`, `summarize_project`, `recent_activity`.
 
@@ -108,18 +113,19 @@ Resources: `neram://workspace/status`, `neram://sprint/current`,
 `neram://task/{id}`. Prompts: `plan-sprint`, `daily-standup`,
 `project-retro`, `triage-capture`.
 
-Organization and Sprint mutations: `create_workspace`,
+Workspace and Sprint mutations: `switch_workspace`, `create_workspace`,
 `invite_workspace_member`, `update_workspace_member_role`,
 `remove_workspace_member`, `delete_workspace`, `plan_sprint_tasks`,
 `remove_sprint_tasks`, `update_sprint_goal`, `update_sprint_duration`,
 `start_sprint`, and `end_sprint`.
 
 Tools carry annotations (read-only / idempotent / destructive) and stable output
-schemas for mutation shapes. Organization removal/deletion requires the exact
-Organization ID and slug; ending a Sprint requires confirmation. Tool failures come back as `isError`
+schemas for mutation shapes. Member removal and workspace deletion require the
+exact workspace ID and slug; ending a Sprint requires confirmation. Tool failures come back as `isError`
 results carrying `{ error: { code, message, details } }` rather than
 protocol-level exceptions, so agents can read `AMBIGUOUS` candidate lists and act
-on stable codes. Local and hosted MCP are scoped to the Organization selected
-during OAuth; switch with `neram workspace switch`, then reconnect the client.
+on stable codes. Local and hosted MCP act in the sign-in's active workspace;
+switch it with `neram workspace switch <slug>` or the `switch_workspace` tool.
+Running MCP servers pick up the switch on their next call.
 
 Docs: https://neram.praveenjuge.com/docs

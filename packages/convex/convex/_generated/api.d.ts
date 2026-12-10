@@ -14,6 +14,7 @@ import type * as auth from "../auth.js";
 import type * as clerkImport from "../clerkImport.js";
 import type * as clerkWebhook from "../clerkWebhook.js";
 import type * as crons from "../crons.js";
+import type * as deviceAuth from "../deviceAuth.js";
 import type * as email from "../email.js";
 import type * as emailAddress from "../emailAddress.js";
 import type * as http from "../http.js";
@@ -31,6 +32,7 @@ import type * as subtasks from "../subtasks.js";
 import type * as taskComments from "../taskComments.js";
 import type * as taskModel from "../taskModel.js";
 import type * as tasks from "../tasks.js";
+import type * as tokens from "../tokens.js";
 import type * as users from "../users.js";
 import type * as workspaces from "../workspaces.js";
 
@@ -47,6 +49,7 @@ declare const fullApi: ApiFromModules<{
   clerkImport: typeof clerkImport;
   clerkWebhook: typeof clerkWebhook;
   crons: typeof crons;
+  deviceAuth: typeof deviceAuth;
   email: typeof email;
   emailAddress: typeof emailAddress;
   http: typeof http;
@@ -64,6 +67,7 @@ declare const fullApi: ApiFromModules<{
   taskComments: typeof taskComments;
   taskModel: typeof taskModel;
   tasks: typeof tasks;
+  tokens: typeof tokens;
   users: typeof users;
   workspaces: typeof workspaces;
 }>;

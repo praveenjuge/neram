@@ -131,9 +131,12 @@ export const schemas = {
   delete_comment: z.object({ commentId: z.string().min(1) }),
 
   get_workspace: z.object({}),
+  list_workspaces: z.object({}),
+  switch_workspace: z.object({
+    slug: z.string().trim().min(1).max(80),
+  }),
   create_workspace: z.object({
     name: z.string().trim().min(1).max(80),
-    slug: z.string().trim().min(1).max(64).optional(),
   }),
   list_workspace_members: z.object({}),
   invite_workspace_member: z.object({
@@ -220,6 +223,26 @@ export const outputSchemas = {
     activity: z.array(z.object({}).passthrough()),
   }),
   get_workspace: z.object({}).passthrough(),
+  list_workspaces: z.object({
+    workspaces: z.array(
+      z.object({
+        organizationId: z.string(),
+        slug: z.string(),
+        name: z.string(),
+        role: z.string(),
+        active: z.boolean(),
+      })
+    ),
+  }),
+  switch_workspace: z.object({
+    switched: z.boolean(),
+    organization: z.object({
+      organizationId: z.string(),
+      slug: z.string(),
+      name: z.string(),
+      role: z.string(),
+    }),
+  }),
   list_workspace_members: z.object({
     members: z.array(z.object({}).passthrough()),
   }),
@@ -278,7 +301,7 @@ export const outputSchemas = {
     organizationId: z.string(),
     slug: z.string(),
     name: z.string(),
-    requiresReauthorization: z.boolean(),
+    switched: z.boolean(),
   }),
   invite_workspace_member: z.object({
     invitationId: z.string(),

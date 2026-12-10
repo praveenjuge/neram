@@ -1,5 +1,6 @@
 import * as z from "zod"
 
+import { AgentError } from "./errors.js"
 import { schemas } from "./schemas.js"
 
 export type OrganizationRole = "org:admin" | "org:member"
@@ -24,6 +25,14 @@ export type OrganizationMember = {
 
 export type OrganizationSettings = {
   sprintDuration: SprintDuration
+}
+
+export type WorkspaceSummary = {
+  organizationId: string
+  slug: string
+  name: string
+  role: OrganizationRole
+  active: boolean
 }
 
 export type WorkspaceContext = {
@@ -65,10 +74,11 @@ type Page<T> = { page: T[]; isDone: boolean; continueCursor: string }
 type SprintView = { sprint: Sprint; tasks: SprintTask[] }
 
 export type PlanningApi = {
-  syncCurrentWorkspace(): Promise<void>
   currentWorkspace(): Promise<WorkspaceContext>
+  listWorkspaces(): Promise<WorkspaceSummary[]>
+  switchWorkspace(organizationId: string): Promise<void>
   workspaceMembers(): Promise<OrganizationMember[]>
-  createWorkspace(args: { name: string; slug?: string }): Promise<Organization>
+  createWorkspace(args: { name: string }): Promise<Organization>
   inviteWorkspaceMember(args: {
     email: string
     role: OrganizationRole
@@ -112,10 +122,11 @@ export function createPlanningApi(
   calls: { query: Call; mutation: Call; action: Call }
 ): PlanningApi {
   return {
-    syncCurrentWorkspace: async () => {
-      await calls.action(api.organizationActions.syncCurrent, {})
-    },
     currentWorkspace: () => calls.query(api.organizations.current, {}),
+    listWorkspaces: () => calls.query(api.workspaces.listMine, {}),
+    switchWorkspace: async (organizationId) => {
+      await calls.mutation(api.workspaces.setActive, { organizationId })
+    },
     workspaceMembers: async () => {
       const members: OrganizationMember[] = []
       let cursor: string | null = null
@@ -129,15 +140,50 @@ export function createPlanningApi(
         cursor = result.continueCursor
       }
     },
-    createWorkspace: (args) =>
-      calls.action(api.organizationActions.create, args),
-    inviteWorkspaceMember: (args) =>
-      calls.action(api.organizationActions.invite, args),
-    updateWorkspaceMemberRole: async (args) => {
-      await calls.action(api.organizationActions.updateRole, args)
+    // Creating a workspace also makes it this session's active workspace.
+    createWorkspace: async ({ name }) => {
+      const created: { organizationId: string; slug: string } =
+        await calls.mutation(api.workspaces.create, { name })
+      return { ...created, name: name.trim(), state: "active" as const }
     },
-    removeWorkspaceMember: async (args) => {
-      await calls.action(api.organizationActions.removeMember, args)
+    inviteWorkspaceMember: async (args) => {
+      const invitationId: string = await calls.mutation(
+        api.workspaces.invite,
+        args
+      )
+      return { invitationId, status: "pending" }
+    },
+    updateWorkspaceMemberRole: async (args) => {
+      await calls.mutation(api.workspaces.updateRole, args)
+    },
+    // The confirmation is checked against the active workspace before the
+    // call, so a stale id can't remove someone from the wrong workspace.
+    removeWorkspaceMember: async ({
+      organizationId,
+      organizationSlug,
+      userId,
+      confirm,
+    }) => {
+      if (!confirm) {
+        throw new AgentError(
+          "CONFIRMATION_REQUIRED",
+          "Confirm with the exact workspace ID and slug."
+        )
+      }
+      const current: WorkspaceContext = await calls.query(
+        api.organizations.current,
+        {}
+      )
+      if (
+        current.organization.organizationId !== organizationId ||
+        current.organization.slug !== organizationSlug
+      ) {
+        throw new AgentError(
+          "CONFIRMATION_REQUIRED",
+          "Confirm with the exact workspace ID and slug."
+        )
+      }
+      await calls.mutation(api.workspaces.removeMember, { userId })
     },
     deleteWorkspace: ({ organizationSlug, ...args }) =>
       calls.mutation(api.organizations.beginDeletion, {
@@ -209,13 +255,40 @@ export function createPlanningTools(neram: PlanningApi) {
   return {
     async get_workspace(raw?: z.input<typeof schemas.get_workspace>) {
       schemas.get_workspace.parse(raw ?? {})
-      await neram.syncCurrentWorkspace()
       return await neram.currentWorkspace()
+    },
+    async list_workspaces(raw?: z.input<typeof schemas.list_workspaces>) {
+      schemas.list_workspaces.parse(raw ?? {})
+      return { workspaces: await neram.listWorkspaces() }
+    },
+    async switch_workspace(raw: z.input<typeof schemas.switch_workspace>) {
+      const { slug } = schemas.switch_workspace.parse(raw)
+      const workspaces = await neram.listWorkspaces()
+      const target = workspaces.find(
+        (w) => w.slug.toLowerCase() === slug.toLowerCase()
+      )
+      if (!target) {
+        throw new AgentError(
+          "NOT_FOUND",
+          `You are not a member of a workspace with the slug "${slug}".`,
+          { available: workspaces.map((w) => w.slug) }
+        )
+      }
+      if (!target.active) await neram.switchWorkspace(target.organizationId)
+      return {
+        switched: true as const,
+        organization: {
+          organizationId: target.organizationId,
+          slug: target.slug,
+          name: target.name,
+          role: target.role,
+        },
+      }
     },
     async create_workspace(raw: z.input<typeof schemas.create_workspace>) {
       const input = schemas.create_workspace.parse(raw)
       const organization = await neram.createWorkspace(input)
-      return { ...organization, requiresReauthorization: true as const }
+      return { ...organization, switched: true as const }
     },
     async list_workspace_members(
       raw?: z.input<typeof schemas.list_workspace_members>

@@ -20,6 +20,7 @@ import { Route as SitemapDotxmlRouteImport } from './routes/sitemap[.]xml'
 import { Route as DotwellKnownAppleAppSiteAssociationRouteImport } from './routes/[.]well-known/apple-app-site-association'
 import { Route as DotwellKnownNeramAgentDotjsonRouteImport } from './routes/[.]well-known/neram-agent[.]json'
 import { Route as DotwellKnownOauthProtectedResourceRouteImport } from './routes/[.]well-known/oauth-protected-resource'
+import { Route as AppDeviceRouteImport } from './routes/_app/device'
 import { Route as AppForgotPasswordRouteImport } from './routes/_app/forgot-password'
 import { Route as AppInviteRouteImport } from './routes/_app/invite'
 import { Route as AppSignInRouteImport } from './routes/_app/sign-in'
@@ -97,6 +98,11 @@ const DotwellKnownOauthProtectedResourceRoute =
     path: '/.well-known/oauth-protected-resource',
     getParentRoute: () => rootRouteImport,
   } as any)
+const AppDeviceRoute = AppDeviceRouteImport.update({
+  id: '/device',
+  path: '/device',
+  getParentRoute: () => AppRoute,
+} as any)
 const AppForgotPasswordRoute = AppForgotPasswordRouteImport.update({
   id: '/forgot-password',
   path: '/forgot-password',
@@ -212,6 +218,7 @@ export interface FileRoutesByFullPath {
   '/.well-known/apple-app-site-association': typeof DotwellKnownAppleAppSiteAssociationRoute
   '/.well-known/neram-agent.json': typeof DotwellKnownNeramAgentDotjsonRoute
   '/.well-known/oauth-protected-resource': typeof DotwellKnownOauthProtectedResourceRoute
+  '/device': typeof AppDeviceRoute
   '/forgot-password': typeof AppForgotPasswordRoute
   '/invite': typeof AppInviteRoute
   '/sign-in': typeof AppSignInRoute
@@ -243,6 +250,7 @@ export interface FileRoutesByTo {
   '/.well-known/apple-app-site-association': typeof DotwellKnownAppleAppSiteAssociationRoute
   '/.well-known/neram-agent.json': typeof DotwellKnownNeramAgentDotjsonRoute
   '/.well-known/oauth-protected-resource': typeof DotwellKnownOauthProtectedResourceRoute
+  '/device': typeof AppDeviceRoute
   '/forgot-password': typeof AppForgotPasswordRoute
   '/invite': typeof AppInviteRoute
   '/sign-in': typeof AppSignInRoute
@@ -276,6 +284,7 @@ export interface FileRoutesById {
   '/.well-known/apple-app-site-association': typeof DotwellKnownAppleAppSiteAssociationRoute
   '/.well-known/neram-agent.json': typeof DotwellKnownNeramAgentDotjsonRoute
   '/.well-known/oauth-protected-resource': typeof DotwellKnownOauthProtectedResourceRoute
+  '/_app/device': typeof AppDeviceRoute
   '/_app/forgot-password': typeof AppForgotPasswordRoute
   '/_app/invite': typeof AppInviteRoute
   '/_app/sign-in': typeof AppSignInRoute
@@ -309,6 +318,7 @@ export interface FileRouteTypes {
     | '/.well-known/apple-app-site-association'
     | '/.well-known/neram-agent.json'
     | '/.well-known/oauth-protected-resource'
+    | '/device'
     | '/forgot-password'
     | '/invite'
     | '/sign-in'
@@ -340,6 +350,7 @@ export interface FileRouteTypes {
     | '/.well-known/apple-app-site-association'
     | '/.well-known/neram-agent.json'
     | '/.well-known/oauth-protected-resource'
+    | '/device'
     | '/forgot-password'
     | '/invite'
     | '/sign-in'
@@ -372,6 +383,7 @@ export interface FileRouteTypes {
     | '/.well-known/apple-app-site-association'
     | '/.well-known/neram-agent.json'
     | '/.well-known/oauth-protected-resource'
+    | '/_app/device'
     | '/_app/forgot-password'
     | '/_app/invite'
     | '/_app/sign-in'
@@ -488,6 +500,13 @@ declare module '@tanstack/react-router' {
       fullPath: '/.well-known/oauth-protected-resource'
       preLoaderRoute: typeof DotwellKnownOauthProtectedResourceRouteImport
       parentRoute: typeof rootRouteImport
+    }
+    '/_app/device': {
+      id: '/_app/device'
+      path: '/device'
+      fullPath: '/device'
+      preLoaderRoute: typeof AppDeviceRouteImport
+      parentRoute: typeof AppRoute
     }
     '/_app/forgot-password': {
       id: '/_app/forgot-password'
@@ -653,6 +672,7 @@ const AppWOrganizationSlugRouteRouteWithChildren =
   )
 
 interface AppRouteChildren {
+  AppDeviceRoute: typeof AppDeviceRoute
   AppForgotPasswordRoute: typeof AppForgotPasswordRoute
   AppInviteRoute: typeof AppInviteRoute
   AppSignInRoute: typeof AppSignInRoute
@@ -665,6 +685,7 @@ interface AppRouteChildren {
 }
 
 const AppRouteChildren: AppRouteChildren = {
+  AppDeviceRoute: AppDeviceRoute,
   AppForgotPasswordRoute: AppForgotPasswordRoute,
   AppInviteRoute: AppInviteRoute,
   AppSignInRoute: AppSignInRoute,

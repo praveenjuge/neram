@@ -3,19 +3,19 @@ title: Concepts
 description: Neram concepts — workspaces, Sprints, projects, tasks.
 ---
 
-How Neram models work: Organizations as tenants, projects as the home for work, and one optional Sprint as a temporary focus list.
+How Neram models work: workspaces as tenants, projects as the home for work, and one optional Sprint as a temporary focus list.
 
 ## Workspaces
 
-A workspace is a Clerk Organization. Every project, task, and Sprint belongs to one Organization. Members are Clerk users with roles `org:admin` or `org:member`. Switching workspaces reruns OAuth and replaces the stored token — reconnect local or hosted MCP afterward.
+Every project, task, and Sprint belongs to one workspace. Members have the role `org:admin` or `org:member`. Each sign-in (browser tab, CLI, MCP) has its own active workspace; switching one does not move the others.
 
 :::note
-Canon: organization id + slug must both match for destructive workspace operations (`remove-member`, `delete_workspace`). The confirmation prevents cross-org mistakes.
+Canon: workspace id + slug must both match for destructive workspace operations (`remove-member`, `delete_workspace`). The confirmation prevents cross-workspace mistakes.
 :::
 
 ## Sprints
 
-Sprints are organization-wide and optional. A workspace has either one active Sprint or none. Tasks outside it stay in Backlog, and projects remain their permanent home.
+Sprints are workspace-wide and optional. A workspace has either one active Sprint or none. Tasks outside it stay in Backlog, and projects remain their permanent home.
 
 ```bash
 npx neram sprint start --duration 2 --goal "Ship the cutover"

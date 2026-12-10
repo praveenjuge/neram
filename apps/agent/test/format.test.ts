@@ -37,9 +37,11 @@ describe("human formatting", () => {
   test("login greets the user and lists next commands", () => {
     const text = formatLogin({
       user: { name: "Ada", email: "ada@example.com" },
+      organization: { name: "Acme", slug: "acme", role: "org:admin" },
       convexUrl,
     })
     expect(text).toContain("You are now logged in as Ada <ada@example.com>.")
+    expect(text).toContain("Workspace: Acme (acme) · org:admin")
     expect(text).toContain(convexUrl)
     expect(text).toContain("neram whoami")
     expect(text).toContain("neram daily")
@@ -47,9 +49,13 @@ describe("human formatting", () => {
   })
 
   test("login falls back to a generic label without claims", () => {
-    expect(formatLogin({ user: {}, convexUrl })).toContain(
-      "logged in as your account."
-    )
+    expect(
+      formatLogin({
+        user: {},
+        organization: { name: "Acme", slug: "acme", role: "org:member" },
+        convexUrl,
+      })
+    ).toContain("logged in as your account.")
   })
 
   test("whoami shows identity, counts, and MCP hints", () => {
@@ -267,13 +273,9 @@ describe("workspace formatters (non-TTY plain output)", () => {
   test("doctor renders an authenticated report", () => {
     const text = formatDoctor({
       ok: true,
-      config: {
-        convexUrl: "https://x.convex.cloud",
-        clerkFrontendApiUrl: "https://clerk.example",
-        oauthClientId: "cid",
-      },
+      config: { convexUrl: "https://x.convex.cloud" },
       token: {
-        issuer: "https://clerk.example",
+        issuer: "https://x.convex.cloud/components/auth",
         audience: "convex",
         expiresAt: "2026-01-02T00:00:00.000Z",
       },
@@ -288,11 +290,7 @@ describe("workspace formatters (non-TTY plain output)", () => {
   test("doctor renders an auth failure with a hint", () => {
     const text = formatDoctor({
       ok: false,
-      config: {
-        convexUrl: "https://x.convex.cloud",
-        clerkFrontendApiUrl: "https://clerk.example",
-        oauthClientId: "cid",
-      },
+      config: { convexUrl: "https://x.convex.cloud" },
       auth: {
         authenticated: false,
         error: { code: "UNAUTHENTICATED", message: "Run `neram login` first." },
