@@ -25,7 +25,7 @@ A Sprint is an optional workspace-wide focus window, not another home for tasks.
 
 ## Three surfaces, one model
 
-- **Web**: Kanban board, Focus view, task detail.
+- **Web**: Kanban board, Sprint view, task detail.
 - **CLI**: `neram` on npm. Human text by default, `--json` for agents.
 - **MCP**: local stdio or hosted HTTP. Same tools, same auth.
 

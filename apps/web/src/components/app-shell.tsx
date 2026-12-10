@@ -9,12 +9,10 @@ import { Authenticated, AuthLoading, Unauthenticated } from "convex/react"
 import type { FunctionReturnType } from "convex/server"
 import {
   Activity,
-  Archive,
   LayoutDashboard,
   ListTodo,
   IterationCcw,
   MoreHorizontal,
-  Pencil,
   Plus,
 } from "lucide-react"
 import { lazy, type ReactNode, Suspense, useEffect, useState } from "react"
@@ -23,13 +21,6 @@ import { api } from "@neram/convex/api"
 import { Button } from "@/components/ui/button"
 import { NewProjectDialog } from "@/components/project-dialogs/new-project-dialog"
 import { DialogTrigger } from "@/components/ui/dialog"
-import {
-  DropdownMenu,
-  DropdownMenuContent,
-  DropdownMenuItem,
-  DropdownMenuSeparator,
-  DropdownMenuTrigger,
-} from "@/components/ui/dropdown-menu"
 import { Spinner } from "@/components/ui/spinner"
 import { UserMenu } from "@/components/user-menu"
 import { WorkspaceSwitcher } from "@/components/workspace-switcher"
@@ -53,33 +44,19 @@ import {
   SidebarTrigger,
 } from "@/components/ui/sidebar"
 import { Logo } from "@/components/logo"
+import { ProjectActions } from "@/components/project-actions"
 import { useProjectPrefetch } from "@/lib/prefetch"
 import { getProjectColorText } from "@/lib/project-colors"
 import { ProjectIcon } from "@/lib/project-icons"
 import { workspaceHref } from "@/lib/workspace"
 
-// Dialogs (forms, calendars, pickers) split from sidebar initial bundle.
-// Loaded on demand when user opens them. NewProjectDialog stays eager
-// because its trigger is visible affordance (avoids CLS).
 const NewTaskDialog = lazy(() =>
   import("@/components/project-board/new-task-dialog").then((mod) => ({
     default: mod.NewTaskDialog,
   }))
 )
-const ArchiveProjectDialog = lazy(() =>
-  import("@/components/project-dialogs/archive-project-dialog").then((mod) => ({
-    default: mod.ArchiveProjectDialog,
-  }))
-)
-const EditProjectDialog = lazy(() =>
-  import("@/components/project-dialogs/edit-project-dialog").then((mod) => ({
-    default: mod.EditProjectDialog,
-  }))
-)
 
 type SidebarProject = FunctionReturnType<typeof api.projects.names>[number]
-
-type DialogKind = "add" | "edit" | "archive"
 
 function LoadingScreen() {
   return (
@@ -111,75 +88,6 @@ export function Protected({ children }: { children: ReactNode }) {
         <RedirectToSignIn />
       </Unauthenticated>
       <Authenticated>{children}</Authenticated>
-    </>
-  )
-}
-
-/**
- * The "⋯" menu on each project row. The dropdown only chooses which dialog to
- * open; the dialogs are rendered as siblings (not nested in the menu) so they
- * survive the dropdown closing and don't inherit its pointer-events handling.
- */
-function ProjectActions({ project }: { project: SidebarProject }) {
-  const [dialog, setDialog] = useState<DialogKind | null>(null)
-  const onOpenChange = (next: boolean) => {
-    if (!next) setDialog(null)
-  }
-
-  return (
-    <>
-      <DropdownMenu>
-        <DropdownMenuTrigger asChild>
-          <SidebarMenuAction aria-label={`${project.name} actions`} showOnHover>
-            <MoreHorizontal />
-          </SidebarMenuAction>
-        </DropdownMenuTrigger>
-        <DropdownMenuContent align="start" side="right" sideOffset={8}>
-          <DropdownMenuItem onSelect={() => setDialog("add")}>
-            <Plus /> Add task
-          </DropdownMenuItem>
-          <DropdownMenuItem onSelect={() => setDialog("edit")}>
-            <Pencil /> Edit
-          </DropdownMenuItem>
-          {project.role === "org:admin" ? (
-            <>
-              <DropdownMenuSeparator />
-              <DropdownMenuItem onSelect={() => setDialog("archive")}>
-                <Archive /> Archive
-              </DropdownMenuItem>
-            </>
-          ) : null}
-        </DropdownMenuContent>
-      </DropdownMenu>
-
-      <Suspense fallback={null}>
-        {dialog === "add" ? (
-          <NewTaskDialog
-            onOpenChange={onOpenChange}
-            open
-            projectId={project._id}
-          />
-        ) : null}
-        {dialog === "edit" ? (
-          <EditProjectDialog
-            color={project.color}
-            icon={project.icon}
-            id={project._id}
-            name={project.name}
-            onOpenChange={onOpenChange}
-            open
-            role={project.role}
-          />
-        ) : null}
-        {dialog === "archive" && project.role === "org:admin" ? (
-          <ArchiveProjectDialog
-            id={project._id}
-            name={project.name}
-            onOpenChange={onOpenChange}
-            open
-          />
-        ) : null}
-      </Suspense>
     </>
   )
 }
@@ -217,7 +125,15 @@ function ProjectMenuItem({
           {project.openCount}
         </SidebarMenuBadge>
       ) : null}
-      <ProjectActions project={project} />
+      <ProjectActions
+        project={project}
+        side="right"
+        trigger={
+          <SidebarMenuAction aria-label={`${project.name} actions`} showOnHover>
+            <MoreHorizontal />
+          </SidebarMenuAction>
+        }
+      />
     </SidebarMenuItem>
   )
 }
@@ -249,15 +165,18 @@ function AppSidebar() {
               <SidebarMenuItem>
                 <SidebarMenuButton
                   asChild
-                  isActive={pathname === dashboardHref}
-                  tooltip="Dashboard"
+                  isActive={
+                    pathname === dashboardHref ||
+                    pathname === workspaceHref(organizationSlug, "/archived")
+                  }
+                  tooltip="Projects"
                 >
                   <Link
                     to="/w/$organizationSlug/dashboard"
                     params={{ organizationSlug }}
                   >
                     <LayoutDashboard />
-                    <span>Dashboard</span>
+                    <span>Projects</span>
                   </Link>
                 </SidebarMenuButton>
               </SidebarMenuItem>
@@ -267,14 +186,14 @@ function AppSidebar() {
                   isActive={
                     pathname === workspaceHref(organizationSlug, "/sprints")
                   }
-                  tooltip="Focus"
+                  tooltip="Sprint"
                 >
                   <Link
                     to="/w/$organizationSlug/sprints"
                     params={{ organizationSlug }}
                   >
                     <IterationCcw />
-                    <span>Focus</span>
+                    <span>Sprint</span>
                   </Link>
                 </SidebarMenuButton>
               </SidebarMenuItem>
@@ -312,23 +231,6 @@ function AppSidebar() {
                   </Link>
                 </SidebarMenuButton>
               </SidebarMenuItem>
-              <SidebarMenuItem>
-                <SidebarMenuButton
-                  asChild
-                  isActive={
-                    pathname === workspaceHref(organizationSlug, "/archived")
-                  }
-                  tooltip="Archived"
-                >
-                  <Link
-                    to="/w/$organizationSlug/archived"
-                    params={{ organizationSlug }}
-                  >
-                    <Archive />
-                    <span>Archived</span>
-                  </Link>
-                </SidebarMenuButton>
-              </SidebarMenuItem>
             </SidebarMenu>
           </SidebarGroupContent>
         </SidebarGroup>
@@ -358,10 +260,6 @@ function AppSidebar() {
                     <SidebarMenuSkeleton showIcon />
                   </SidebarMenuItem>
                 </>
-              ) : projects.length === 0 ? (
-                <li className="px-3 py-1.5 text-sm text-sidebar-foreground/60 group-data-[collapsible=icon]:hidden">
-                  No projects yet
-                </li>
               ) : (
                 projects.map((project) => (
                   <ProjectMenuItem

@@ -1,8 +1,8 @@
-import { useState } from "react"
+import { useEffect, useState } from "react"
 
 import { useQuery } from "convex-helpers/react/cache"
 import { useMutation } from "convex/react"
-import { ArrowLeft } from "lucide-react"
+import { ArrowLeft, MoreHorizontal } from "lucide-react"
 import { toast } from "sonner"
 
 import {
@@ -26,10 +26,15 @@ import {
 } from "@/components/project-board/board-shared"
 import { KanbanBoard } from "@/components/project-board/kanban-board"
 import { incompleteSubtasksToast } from "@/components/project-board/incomplete-subtasks-toast"
-import { NewTaskDialog } from "@/components/project-board/new-task-dialog"
+import { AddTaskButton } from "@/components/project-board/new-task-dialog"
+import { ProjectActions } from "@/components/project-actions"
+import { getProjectColorText } from "@/lib/project-colors"
+import { ProjectIcon } from "@/lib/project-icons"
 import { TaskDialog } from "@/components/project-board/task-dialog"
 
-export const Route = createFileRoute("/_app/w/$organizationSlug/projects/$projectId")({
+export const Route = createFileRoute(
+  "/_app/w/$organizationSlug/projects/$projectId"
+)({
   validateSearch: validateTaskSearch,
   head: () => ({ meta: [{ title: "Project — Neram" }] }),
   component: ProjectPage,
@@ -47,6 +52,11 @@ function ProjectPage() {
   const navigate = useNavigate({ from: Route.fullPath })
   const search = Route.useSearch()
   const urlTaskId = search.task ?? null
+  const projectName = project?.name
+
+  useEffect(() => {
+    if (projectName) document.title = `${projectName} — Neram`
+  }, [projectName])
 
   // Drive the dialog from local state so it opens instantly on click. We
   // still write the URL for deep links and the back button, then reconcile
@@ -162,10 +172,28 @@ function ProjectPage() {
   return (
     <section className="mx-auto grid w-full max-w-7xl gap-5 p-5">
       <div className="flex items-center justify-between gap-3">
-        <h1 className="truncate font-heading text-lg font-medium">
-          {project.name}
-        </h1>
-        <NewTaskDialog projectId={projectIdArg} />
+        <div className="flex min-w-0 items-center gap-2">
+          <ProjectIcon
+            className={`size-5 shrink-0 ${getProjectColorText(project.color)}`}
+            name={project.icon}
+          />
+          <h1 className="truncate font-heading text-lg font-medium">
+            {project.name}
+          </h1>
+          <ProjectActions
+            project={project}
+            trigger={
+              <Button
+                aria-label={`${project.name} actions`}
+                size="icon-sm"
+                variant="ghost"
+              >
+                <MoreHorizontal />
+              </Button>
+            }
+          />
+        </div>
+        <AddTaskButton projectId={projectIdArg} />
       </div>
       <KanbanBoard
         onDrop={handleDrop}

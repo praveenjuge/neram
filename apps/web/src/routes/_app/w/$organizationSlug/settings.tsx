@@ -64,14 +64,14 @@ function SettingsPage() {
   const current = useQuery(api.organizations.current)
   if (current === undefined) {
     return (
-      <section className="mx-auto grid w-full max-w-3xl gap-6 p-5">
+      <section className="mx-auto grid w-full max-w-7xl grid-cols-[minmax(0,48rem)] gap-5 p-5">
         <DashboardSkeleton />
       </section>
     )
   }
   const isAdmin = current.membership.role === "org:admin"
   return (
-    <section className="mx-auto grid w-full max-w-3xl gap-6 p-5">
+    <section className="mx-auto grid w-full max-w-7xl grid-cols-[minmax(0,48rem)] gap-5 p-5">
       <div className="grid gap-1">
         <h1 className="font-heading text-lg font-medium">
           Members and settings

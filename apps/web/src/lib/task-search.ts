@@ -12,11 +12,51 @@ function idParam<T extends TableNames>(value: unknown) {
     : (String(value) as Id<T>)
 }
 
-export function validateTaskSearch(search: Record<string, unknown>): TaskSearch {
+export function validateTaskSearch(
+  search: Record<string, unknown>
+): TaskSearch {
   return {
     task: idParam<"tasks">(search.task),
     comment: idParam<"taskComments">(search.comment),
   }
+}
+
+export type AssigneeView = "mine" | "unassigned" | "all"
+export type DueFilter = "overdue" | "dueSoon" | "noDueDate"
+
+export type TasksBoardSearch = TaskSearch & {
+  /** Omitted means "mine", the default view. */
+  view?: Exclude<AssigneeView, "mine">
+  /** Due filters, comma-separated, e.g. `overdue,dueSoon`. */
+  due?: string
+}
+
+const dueFilters: readonly DueFilter[] = ["overdue", "dueSoon", "noDueDate"]
+
+export function parseDueFilters(due: string | undefined): Set<DueFilter> {
+  const wanted = new Set((due ?? "").split(","))
+  return new Set(dueFilters.filter((filter) => wanted.has(filter)))
+}
+
+/** Writes due filters back in a stable order; undefined when there are none. */
+export function formatDueFilters(filters: Set<DueFilter>): string | undefined {
+  const value = dueFilters.filter((filter) => filters.has(filter)).join(",")
+  return value || undefined
+}
+
+/** The Tasks board keeps its filters in the URL so reloads and links keep them. */
+export function validateTasksBoardSearch(
+  search: Record<string, unknown>
+): TasksBoardSearch {
+  const view =
+    search.view === "unassigned" || search.view === "all"
+      ? search.view
+      : undefined
+  const due =
+    typeof search.due === "string"
+      ? formatDueFilters(parseDueFilters(search.due))
+      : undefined
+  return { ...validateTaskSearch(search), view, due }
 }
 
 declare module "@tanstack/react-router" {

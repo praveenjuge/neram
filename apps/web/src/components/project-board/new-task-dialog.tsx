@@ -26,13 +26,18 @@ import {
 import { Input } from "@/components/ui/input"
 import { Label } from "@/components/ui/label"
 import { Textarea } from "@/components/ui/textarea"
+import {
+  Tooltip,
+  TooltipContent,
+  TooltipTrigger,
+} from "@/components/ui/tooltip"
 
 /**
  * The one task-create dialog, shared by every surface:
  * - Pass `projectId` to default the picker to that project (project board,
  *   dashboard rows, sidebar menu) — the picker remains visible so the user
  *   can move the task to another project.
- * - Omit it for a fully global picker (Tasks board, Focus, Activity, FAB).
+ * - Omit it for a fully global picker (Tasks board, Sprint, FAB).
  * Opening works uncontrolled with a `trigger`, or controlled via `open` +
  * `onOpenChange` (the sidebar's dropdown menu).
  */
@@ -215,5 +220,39 @@ export function NewTaskDialog({
         </form>
       </DialogContent>
     </Dialog>
+  )
+}
+
+/**
+ * The page-header "Add task" button. Each page shows one; on phones the
+ * floating button takes its place. The tooltip teaches the `C` shortcut.
+ */
+export function AddTaskButton({ projectId }: { projectId?: Id<"projects"> }) {
+  const [open, setOpen] = useState(false)
+  return (
+    <>
+      <Tooltip>
+        <TooltipTrigger asChild>
+          <Button className="max-md:hidden" onClick={() => setOpen(true)}>
+            <Plus /> Add task
+          </Button>
+        </TooltipTrigger>
+        <TooltipContent>
+          Add task <Kbd>C</Kbd>
+        </TooltipContent>
+      </Tooltip>
+      <NewTaskDialog onOpenChange={setOpen} open={open} projectId={projectId} />
+    </>
+  )
+}
+
+function Kbd({ children }: { children: ReactNode }) {
+  return (
+    <kbd
+      className="rounded bg-background/20 px-1 font-mono text-[10px]"
+      data-slot="kbd"
+    >
+      {children}
+    </kbd>
   )
 }
