@@ -36,7 +36,6 @@ import { Spinner } from "@/components/ui/spinner"
 import { dataFromError, messageFromError } from "@/lib/errors"
 
 import { type Status } from "./board-shared"
-import { taskDialogClassName } from "./new-task-dialog"
 import {
   AssigneeField,
   DueDateField,
@@ -270,31 +269,33 @@ function LoadedTask({
     <TaskSheet
       actions={
         <>
-        {navigation}
-        <DropdownMenu>
-          <DropdownMenuTrigger asChild>
-            <Button
-              aria-label="Task actions"
-              className="text-muted-foreground"
-              size="icon-sm"
-              variant="ghost"
-            >
-              <MoreHorizontal />
-            </Button>
-          </DropdownMenuTrigger>
-          <DropdownMenuContent align="end">
-            <DropdownMenuItem
-              className="text-destructive focus:text-destructive"
-              onSelect={() => setConfirmDelete(true)}
-            >
-              <Trash2 /> Delete task…
-            </DropdownMenuItem>
-          </DropdownMenuContent>
-        </DropdownMenu>
+          {navigation}
+          <DropdownMenu>
+            <DropdownMenuTrigger asChild>
+              <Button
+                aria-label="Task actions"
+                className="text-muted-foreground"
+                size="icon-sm"
+                variant="ghost"
+              >
+                <MoreHorizontal />
+              </Button>
+            </DropdownMenuTrigger>
+            <DropdownMenuContent align="end">
+              <DropdownMenuItem
+                className="text-destructive focus:text-destructive"
+                onSelect={() => setConfirmDelete(true)}
+              >
+                <Trash2 /> Delete task…
+              </DropdownMenuItem>
+            </DropdownMenuContent>
+          </DropdownMenu>
         </>
       }
       className="h-full max-h-none"
-      description={<InlineText field="description" onSaved={showSaved} task={task} />}
+      description={
+        <InlineText field="description" onSaved={showSaved} task={task} />
+      }
       footer={
         confirmDelete ? (
           <>
