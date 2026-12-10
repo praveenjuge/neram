@@ -28,7 +28,6 @@ dist-ssr
 !.dev.vars.example
 apps/web/.source
 apps/web/.tanstack
-apps/web/public/og
 apps/web/worker-configuration.d.ts
 
 # Apple app (apps/apple)
