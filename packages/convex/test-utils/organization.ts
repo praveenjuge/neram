@@ -64,13 +64,12 @@ export async function addMember(
  */
 export async function signInAs(
   t: TestConvex,
-  user: { key: string; name: string; email?: string; organizationId?: string }
+  user: { key: string; email: string; organizationId?: string }
 ) {
   const tokens = await t.run(async (ctx) => {
     const now = Date.now()
     const userId = await ctx.db.insert("users", {
-      name: user.name,
-      ...(user.email ? { email: user.email } : {}),
+      email: user.email,
       legacyClerkUserId: user.key,
       createdAt: now,
       updatedAt: now,
@@ -108,21 +107,33 @@ export async function organizationFixture(modules: Modules) {
     name: "Acme",
   })
   for (const member of [
-    { userId: "user_alice", role: "org:admin" as const, displayName: "Alice" },
-    { userId: "user_bob", role: "org:member" as const, displayName: "Bob" },
+    {
+      userId: "user_alice",
+      role: "org:admin" as const,
+      email: "alice@example.com",
+    },
+    {
+      userId: "user_bob",
+      role: "org:member" as const,
+      email: "bob@example.com",
+    },
   ]) {
-    await addMember(t, { organizationId: "org_acme", ...member })
+    await addMember(t, {
+      organizationId: "org_acme",
+      displayName: member.email,
+      ...member,
+    })
   }
   return {
     t,
     alice: await signInAs(t, {
       key: "user_alice",
-      name: "Alice",
+      email: "alice@example.com",
       organizationId: "org_acme",
     }),
     bob: await signInAs(t, {
       key: "user_bob",
-      name: "Bob",
+      email: "bob@example.com",
       organizationId: "org_acme",
     }),
   }

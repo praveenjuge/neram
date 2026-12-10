@@ -80,15 +80,7 @@ function InvitePage() {
             search={{ redirect: here, email: invitation.email }}
             to="/sign-in"
           >
-            Sign in to accept
-          </Link>
-        </Button>
-        <Button asChild variant="outline">
-          <Link
-            search={{ redirect: here, email: invitation.email }}
-            to="/sign-up"
-          >
-            Create an account
+            Continue with email
           </Link>
         </Button>
       </AuthCard>

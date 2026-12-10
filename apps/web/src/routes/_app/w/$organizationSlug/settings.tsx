@@ -306,11 +306,6 @@ function Members({ current }: { current: Current }) {
                     </span>
                   ) : null}
                 </span>
-                {member.email ? (
-                  <span className="truncate text-xs text-muted-foreground">
-                    {member.email}
-                  </span>
-                ) : null}
               </div>
               {isAdmin ? (
                 <RoleSelect

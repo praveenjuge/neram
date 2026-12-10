@@ -309,6 +309,8 @@ export default defineSchema({
   // activity), so no stored data has to be rewritten. New users are keyed by
   // their document id.
   users: defineTable({
+    // No longer used: Neram shows people by email. Kept so older documents
+    // still validate; `migrations:namesToEmails` clears it.
     name: v.optional(v.string()),
     // A copy of the primary verified address of the email component.
     email: v.optional(v.string()),

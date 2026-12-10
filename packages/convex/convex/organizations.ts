@@ -67,12 +67,20 @@ export const members = query({
   returns: paginationResultValidator(member),
   handler: async (ctx, args) => {
     const access = await requireOrganization(ctx)
-    return await ctx.db
+    const result = await ctx.db
       .query("organizationMembers")
       .withIndex("by_organization", (q) =>
         q.eq("organizationId", access.organization.organizationId)
       )
       .paginate(args.paginationOpts)
+    // People are shown by email, also on rows written when accounts had names.
+    return {
+      ...result,
+      page: result.page.map((row) => ({
+        ...row,
+        displayName: row.email ?? row.displayName,
+      })),
+    }
   },
 })
 

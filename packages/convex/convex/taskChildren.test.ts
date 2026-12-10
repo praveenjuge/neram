@@ -375,7 +375,10 @@ test("comment pages honour endCursor so clients can pin page bounds", async () =
 
 test("outsiders cannot read or mutate task children", async () => {
   const { t, alice } = await organizationFixture(modules)
-  const charlie = await signInAs(t, { key: "charlie", name: "Charlie" })
+  const charlie = await signInAs(t, {
+    key: "charlie",
+    email: "charlie@example.com",
+  })
   const projectId = await alice.mutation(api.projects.create, {
     name: "Roadmap",
   })

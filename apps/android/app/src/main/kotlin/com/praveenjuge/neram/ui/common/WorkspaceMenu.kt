@@ -149,19 +149,12 @@ fun AccountButton(viewModel: WorkspaceMenuViewModel = hiltViewModel()) {
     val me by viewModel.me.state.collectAsStateWithLifecycle()
     var open by remember { mutableStateOf(false) }
     val user = (me as? Live.Loaded)?.value
-    val label = user?.name?.takeIf { it.isNotBlank() } ?: user?.email ?: "Account"
+    val label = user?.email ?: "Account"
     IconButton(onClick = { open = true }) { UserAvatar(label, size = 32.dp) }
     DropdownMenu(expanded = open, onDismissRequest = { open = false }) {
         if (user != null) {
             Column(Modifier.padding(horizontal = 16.dp, vertical = 8.dp)) {
                 Text(label, style = MaterialTheme.typography.titleSmall)
-                if (user.email != null && user.email != label) {
-                    Text(
-                        user.email,
-                        style = MaterialTheme.typography.bodySmall,
-                        color = MaterialTheme.colorScheme.onSurfaceVariant,
-                    )
-                }
             }
             HorizontalDivider()
         }

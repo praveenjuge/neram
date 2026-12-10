@@ -15,7 +15,6 @@ export const status = query({
   args: {},
   returns: v.object({
     identity: v.object({
-      name: v.optional(v.string()),
       email: v.optional(v.string()),
     }),
     organization: v.object({
@@ -39,7 +38,7 @@ export const status = query({
       openTasks += counts.todoCount + counts.inProgressCount
     }
     return {
-      identity: { name: who.user.name, email: who.user.email },
+      identity: { email: who.user.email },
       organization: {
         organizationId: access.organization.organizationId,
         slug: access.organization.slug,

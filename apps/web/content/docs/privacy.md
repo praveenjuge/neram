@@ -7,7 +7,7 @@ Last updated: Aug 19, 2026. This is a minimal, developer-oriented notice for the
 
 ## Data we store
 
-We store your account (email and name), workspace memberships, projects, tasks, and Sprint history in Convex. Sign-in and invitation emails are sent with Cloudflare Email Service. Neram does not sell your data.
+We store your account (your email address), workspace memberships, projects, tasks, and Sprint history in Convex. Sign-in and invitation emails are sent with Cloudflare Email Service. Neram does not sell your data.
 
 ## Sign-in and tokens
 

@@ -48,17 +48,17 @@ async function setup() {
     t,
     alice: await signInAs(t, {
       key: "user_alice",
-      name: "Alice",
+      email: "alice@example.com",
       organizationId: "org_alpha",
     }),
     bob: await signInAs(t, {
       key: "user_bob",
-      name: "Bob",
+      email: "bob@example.com",
       organizationId: "org_alpha",
     }),
     carol: await signInAs(t, {
       key: "user_carol",
-      name: "Carol",
+      email: "carol@example.com",
       organizationId: "org_beta",
     }),
   }

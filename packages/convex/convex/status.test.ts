@@ -31,13 +31,11 @@ async function setup() {
   }
   const alice = await signInAs(t, {
     key: "alice",
-    name: "Alice",
     email: "alice@example.com",
     organizationId: "org_acme",
   })
   const bob = await signInAs(t, {
     key: "bob",
-    name: "Bob",
     email: "bob@example.com",
     organizationId: "org_acme",
   })
@@ -52,7 +50,7 @@ test("status requires authentication", async () => {
 test("status returns the caller's identity from the auth token", async () => {
   const { alice } = await setup()
   const status = await alice.query(api.agent.status, {})
-  expect(status.identity).toEqual({ name: "Alice", email: "alice@example.com" })
+  expect(status.identity).toEqual({ email: "alice@example.com" })
 })
 
 test("status reports Organization-wide project counts", async () => {

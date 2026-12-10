@@ -16,6 +16,7 @@ import type * as deviceAuth from "../deviceAuth.js";
 import type * as email from "../email.js";
 import type * as emailAddress from "../emailAddress.js";
 import type * as importedUsers from "../importedUsers.js";
+import type * as migrations from "../migrations.js";
 import type * as model from "../model.js";
 import type * as organizationJobs from "../organizationJobs.js";
 import type * as organizations from "../organizations.js";
@@ -47,6 +48,7 @@ declare const fullApi: ApiFromModules<{
   email: typeof email;
   emailAddress: typeof emailAddress;
   importedUsers: typeof importedUsers;
+  migrations: typeof migrations;
   model: typeof model;
   organizationJobs: typeof organizationJobs;
   organizations: typeof organizations;

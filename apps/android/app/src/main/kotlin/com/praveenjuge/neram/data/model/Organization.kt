@@ -107,4 +107,4 @@ data class WorkspaceSummary(
 
 /** `users:me` */
 @Serializable
-data class Me(val userKey: String, val name: String? = null, val email: String? = null)
+data class Me(val userKey: String, val email: String? = null)

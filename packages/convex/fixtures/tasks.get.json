@@ -2,7 +2,7 @@
   "_creationTime": 1768478400001.0068,
   "_id": "000000000000000000000010009tasks",
   "activeCommentCount": 2,
-  "assigneeName": "Bob",
+  "assigneeName": "bob@example.com",
   "assigneeSubject": "user_bob",
   "completedSubtasks": 1,
   "createdAt": 1768478400001,

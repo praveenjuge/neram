@@ -189,7 +189,10 @@ test("a magic-link sign-in links the imported user and keeps their workspace", a
   const alice = signedIn(t, done.tokens)
 
   const me = await alice.query(api.users.me, {})
-  expect(me).toMatchObject({ userKey: "user_alice", name: "Alice Liddell" })
+  expect(me).toMatchObject({
+    userKey: "user_alice",
+    email: "alice@example.com",
+  })
   const current = await alice.query(api.organizations.current, {})
   expect(current.organization.organizationId).toBe("org_acme")
   expect(current.membership.role).toBe("org:admin")
@@ -424,4 +427,52 @@ test("the apps sign in with the same flow and return to neram://", async () => {
   const app = signedIn(t, result)
   const current = await app.query(api.organizations.current, {})
   expect(current.organization.organizationId).toBe(acme.organizationId)
+})
+
+test("people are shown by email, and old names are backfilled to emails", async () => {
+  vi.useFakeTimers()
+  const t = setup()
+  const alice = await signIn(t, "alice@example.com")
+  const { organizationId } = await alice.as.mutation(api.workspaces.create, {
+    name: "Acme",
+  })
+  const me = await alice.as.query(api.users.me, {})
+  if (!me) throw new Error("Not signed in")
+  expect(me).not.toHaveProperty("name")
+
+  // Rows written when accounts had names.
+  await t.run(async (ctx) => {
+    await ctx.db.patch(me.userId, { name: "Alice Liddell" })
+    const member = await ctx.db
+      .query("organizationMembers")
+      .withIndex("by_organization_and_user", (q) =>
+        q.eq("organizationId", organizationId).eq("userId", me.userKey)
+      )
+      .unique()
+    await ctx.db.patch(member!._id, { displayName: "Alice Liddell" })
+    await ctx.db.insert("organizationActivity", {
+      organizationId,
+      actorUserId: me.userKey,
+      actorName: "Alice Liddell",
+      type: "sprint.started",
+      createdAt: Date.now(),
+    })
+  })
+
+  // Member lists show the email even before the backfill.
+  const members = await alice.as.query(api.organizations.members, {
+    paginationOpts: { numItems: 10, cursor: null },
+  })
+  expect(members.page[0].displayName).toBe("alice@example.com")
+
+  await t.mutation(internal.migrations.namesToEmails, {})
+  await t.finishAllScheduledFunctions(vi.runAllTimers)
+  const rows = await t.run(async (ctx) => ({
+    user: await ctx.db.get(me.userId),
+    member: await ctx.db.query("organizationMembers").first(),
+    activity: await ctx.db.query("organizationActivity").first(),
+  }))
+  expect(rows.user?.name).toBeUndefined()
+  expect(rows.member?.displayName).toBe("alice@example.com")
+  expect(rows.activity?.actorName).toBe("alice@example.com")
 })

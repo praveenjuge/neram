@@ -309,7 +309,6 @@ async function whoAmI(
   const client = new ConvexHttpClient(convexUrl)
   client.setAuth(accessToken)
   const me = (await client.query(anyApi.users.me, {})) as {
-    name?: string
     email: string | null
   } | null
   const current = (await client.query(anyApi.organizations.current, {})) as {
@@ -317,7 +316,7 @@ async function whoAmI(
     membership: { role: string }
   }
   return {
-    user: { name: me?.name, email: me?.email ?? undefined },
+    user: { email: me?.email ?? undefined },
     organization: {
       name: current.organization.name,
       slug: current.organization.slug,

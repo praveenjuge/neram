@@ -49,7 +49,7 @@ class FixtureTest {
         assertTrue(current.isAdmin)
         assertEquals(SprintDuration.OneWeek, current.settings?.sprintDuration)
         val members = decode(Page.serializer(Member.serializer()), "organizations.members")
-        assertEquals(listOf("Alice", "Bob"), members.page.map { it.displayName })
+        assertEquals(listOf("alice@example.com", "bob@example.com"), members.page.map { it.displayName })
         assertTrue(members.isDone)
     }
 
@@ -73,7 +73,7 @@ class FixtureTest {
         val task = assertNotNullValue(decode(TaskItem.serializer().nullable, "tasks.get"))
         assertEquals(TaskStatus.Todo, task.status)
         assertEquals("2026-01-20", task.dueDate)
-        assertEquals("Bob", task.assigneeName)
+        assertEquals("bob@example.com", task.assigneeName)
         assertEquals(1.0, task.completedSubtasks, 0.0)
         assertEquals(3, decode(ListSerializer(TaskItem.serializer()), "tasks.list").size)
         val all = decode(ListSerializer(TaskItem.serializer()), "tasks.listAll")

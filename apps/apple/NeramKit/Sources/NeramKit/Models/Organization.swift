@@ -55,7 +55,6 @@ public struct CreatedWorkspace: Codable, Sendable, Hashable {
 /// `users:me`: the signed-in user. `userKey` is the ID members and assignees use.
 public struct Me: Codable, Sendable, Hashable {
   public var userKey: String
-  public var name: String?
   public var email: String?
 }
 

@@ -3,7 +3,7 @@
     {
       "_creationTime": 1768478400001.0186,
       "_id": "00000000000000010021taskComments",
-      "authorName": "Alice",
+      "authorName": "alice@example.com",
       "authorSubject": "user_alice",
       "body": "Thanks 👋 @Bob",
       "createdAt": 1768478400001,
@@ -21,7 +21,7 @@
     {
       "_creationTime": 1768478400001.0205,
       "_id": "00000000000000010023taskComments",
-      "authorName": "Bob",
+      "authorName": "bob@example.com",
       "authorSubject": "user_bob",
       "body": "On it.",
       "createdAt": 1768478400001,

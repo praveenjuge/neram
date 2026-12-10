@@ -32,7 +32,7 @@ struct FixtureTests {
     #expect(current.settings?.sprintDuration == .oneWeek)
 
     let members = try Self.decode(Page<Member>.self, "organizations.members")
-    #expect(members.page.map(\.displayName) == ["Alice", "Bob"])
+    #expect(members.page.map(\.displayName) == ["alice@example.com", "bob@example.com"])
     #expect(members.isDone)
   }
 
@@ -50,7 +50,7 @@ struct FixtureTests {
     let task = try #require(try Self.decode(TaskItem?.self, "tasks.get"))
     #expect(task.status == .todo)
     #expect(task.dueDate == "2026-01-20")
-    #expect(task.assigneeName == "Bob")
+    #expect(task.assigneeName == "bob@example.com")
     #expect(task.completedSubtasks == 1)
     #expect(try Self.decode([TaskItem].self, "tasks.list").count == 3)
     let all = try Self.decode([TaskItem].self, "tasks.listAll")

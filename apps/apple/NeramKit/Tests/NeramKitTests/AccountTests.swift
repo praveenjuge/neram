@@ -86,7 +86,7 @@ struct AccountTests {
     }
     server.on("users:me") { _, token in
       #expect(token == access)
-      return ["userId": "u1", "userKey": "user_legacy", "name": "Ada", "email": "ada@example.com"]
+      return ["userId": "u1", "userKey": "user_legacy", "email": "ada@example.com"]
     }
     server.on("organizations:current") { _, _ in
       ["organization": ["organizationId": "org_acme"]]

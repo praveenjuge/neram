@@ -45,12 +45,12 @@ async function setup() {
   }
   const admin = await signInAs(t, {
     key: "user_admin",
-    name: "Ada",
+    email: "ada@example.com",
     organizationId: "org_acme",
   })
   const member = await signInAs(t, {
     key: "user_member",
-    name: "Bob",
+    email: "bob@example.com",
     organizationId: "org_acme",
   })
   return { t, admin, member }

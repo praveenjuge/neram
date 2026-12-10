@@ -5,7 +5,7 @@
     {
       "_creationTime": 1768478400001.0342,
       "_id": "000000010037organizationActivity",
-      "actorName": "Alice",
+      "actorName": "alice@example.com",
       "actorUserId": "user_alice",
       "createdAt": 1768478400001,
       "organizationId": "org_acme",
@@ -16,7 +16,7 @@
     {
       "_creationTime": 1768478400001.0312,
       "_id": "000000010034organizationActivity",
-      "actorName": "Alice",
+      "actorName": "alice@example.com",
       "actorUserId": "user_alice",
       "createdAt": 1768478400001,
       "organizationId": "org_acme",
@@ -27,7 +27,7 @@
     {
       "_creationTime": 1768478400001.0273,
       "_id": "000000010030organizationActivity",
-      "actorName": "Alice",
+      "actorName": "alice@example.com",
       "actorUserId": "user_alice",
       "createdAt": 1768478400001,
       "organizationId": "org_acme",
@@ -40,7 +40,7 @@
     {
       "_creationTime": 1768478400001.0244,
       "_id": "000000010027organizationActivity",
-      "actorName": "Alice",
+      "actorName": "alice@example.com",
       "actorUserId": "user_alice",
       "createdAt": 1768478400001,
       "organizationId": "org_acme",
@@ -51,7 +51,7 @@
     {
       "_creationTime": 1768478400001.0195,
       "_id": "000000010022organizationActivity",
-      "actorName": "Alice",
+      "actorName": "alice@example.com",
       "actorUserId": "user_alice",
       "commentExcerpt": "Thanks 👋 @Bob",
       "commentId": "00000000000000010021taskComments",
@@ -67,7 +67,7 @@
     {
       "_creationTime": 1768478400001.0146,
       "_id": "000000010017organizationActivity",
-      "actorName": "Alice",
+      "actorName": "alice@example.com",
       "actorUserId": "user_alice",
       "createdAt": 1768478400001,
       "organizationId": "org_acme",
@@ -79,7 +79,7 @@
     {
       "_creationTime": 1768478400001.0127,
       "_id": "000000010015organizationActivity",
-      "actorName": "Alice",
+      "actorName": "alice@example.com",
       "actorUserId": "user_alice",
       "createdAt": 1768478400001,
       "organizationId": "org_acme",
@@ -92,7 +92,7 @@
     {
       "_creationTime": 1768478400001.0107,
       "_id": "000000010013organizationActivity",
-      "actorName": "Alice",
+      "actorName": "alice@example.com",
       "actorUserId": "user_alice",
       "createdAt": 1768478400001,
       "organizationId": "org_acme",
@@ -104,9 +104,9 @@
     {
       "_creationTime": 1768478400001.0088,
       "_id": "000000010011organizationActivity",
-      "actorName": "Alice",
+      "actorName": "alice@example.com",
       "actorUserId": "user_alice",
-      "assigneeName": "Bob",
+      "assigneeName": "bob@example.com",
       "assigneeUserId": "user_bob",
       "createdAt": 1768478400001,
       "organizationId": "org_acme",
@@ -118,7 +118,7 @@
     {
       "_creationTime": 1768478400001.0078,
       "_id": "000000010010organizationActivity",
-      "actorName": "Alice",
+      "actorName": "alice@example.com",
       "actorUserId": "user_alice",
       "createdAt": 1768478400001,
       "organizationId": "org_acme",

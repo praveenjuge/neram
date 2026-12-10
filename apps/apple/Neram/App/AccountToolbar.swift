@@ -100,10 +100,7 @@ private struct AccountMenu: View {
     Menu {
       if let me = me.value ?? nil {
         Section {
-          Text(me.name ?? me.email ?? "Signed in")
-          if me.name != nil, let email = me.email {
-            Text(email)
-          }
+          Text(me.email ?? "Signed in")
         }
       }
       Button("Sign Out", systemImage: "rectangle.portrait.and.arrow.right") {
@@ -111,7 +108,7 @@ private struct AccountMenu: View {
       }
     } label: {
       if let me = me.value ?? nil {
-        UserAvatar(name: me.name ?? me.email ?? "?", size: 28)
+        UserAvatar(name: me.email ?? "?", size: 28)
       } else {
         Image(systemName: "person.crop.circle")
       }

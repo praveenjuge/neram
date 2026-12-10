@@ -39,7 +39,6 @@ export async function claimImport(
       user.lastOrganizationId ?? membership?.organizationId
     const patch = {
       legacyClerkUserId: row.clerkUserId,
-      ...(user.name || !row.name ? {} : { name: row.name }),
       ...(lastOrganizationId ? { lastOrganizationId } : {}),
       ...(row.clerkCreatedAt ? { createdAt: row.clerkCreatedAt } : {}),
       updatedAt: Date.now(),

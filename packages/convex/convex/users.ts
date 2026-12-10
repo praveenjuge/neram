@@ -1,10 +1,10 @@
 import { getAuthUserId } from "@convex-dev/auth/server"
-import { ConvexError, v } from "convex/values"
+import { v } from "convex/values"
 
 import { components } from "./_generated/api"
 import { claimImport } from "./importedUsers"
 import type { Doc, Id } from "./_generated/dataModel"
-import { internalMutation, mutation, query } from "./_generated/server"
+import { internalMutation, query } from "./_generated/server"
 import type { MutationCtx, QueryCtx } from "./_generated/server"
 
 const method = v.object({
@@ -21,8 +21,9 @@ export function userKey(user: Doc<"users">) {
   return user.legacyClerkUserId ?? user._id
 }
 
+/** Neram shows people by their email; accounts have no name. */
 export function displayName(user: Doc<"users">) {
-  return user.name ?? user.email ?? "Someone"
+  return user.email ?? "Someone"
 }
 
 /** The primary verified address, read from the email component. */
@@ -88,7 +89,6 @@ export const me = query({
     v.object({
       userId: v.id("users"),
       userKey: v.string(),
-      name: v.optional(v.string()),
       email: v.union(v.null(), v.string()),
     })
   ),
@@ -99,40 +99,7 @@ export const me = query({
     return {
       userId: user._id,
       userKey: userKey(user),
-      name: user.name,
       email: await primaryEmail(ctx, user._id),
     }
-  },
-})
-
-export const updateName = mutation({
-  args: { name: v.string() },
-  returns: v.null(),
-  handler: async (ctx, args) => {
-    const current = await currentUser(ctx)
-    if (!current) {
-      throw new ConvexError({
-        code: "UNAUTHENTICATED",
-        message: "Sign in required.",
-      })
-    }
-    const name = args.name.trim()
-    if (name.length < 1 || name.length > 80) {
-      throw new ConvexError({
-        code: "INVALID_NAME",
-        message: "Use 1 to 80 characters.",
-      })
-    }
-    const now = Date.now()
-    await ctx.db.patch(current.user._id, { name, updatedAt: now })
-    // Members carry the name for lists and assignees.
-    const memberships = await ctx.db
-      .query("organizationMembers")
-      .withIndex("by_user", (q) => q.eq("userId", userKey(current.user)))
-      .take(100)
-    for (const membership of memberships) {
-      await ctx.db.patch(membership._id, { displayName: name, updatedAt: now })
-    }
-    return null
   },
 })

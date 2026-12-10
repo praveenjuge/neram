@@ -161,7 +161,10 @@ export async function resolveAssignee(
       message: "Choose someone in this workspace.",
     })
   }
-  return { subject: membership.userId, name: membership.displayName }
+  return {
+    subject: membership.userId,
+    name: membership.email ?? membership.displayName,
+  }
 }
 
 /**

@@ -5,7 +5,7 @@
     {
       "_creationTime": 1768478400001.0186,
       "_id": "00000000000000010021taskComments",
-      "authorName": "Alice",
+      "authorName": "alice@example.com",
       "authorSubject": "user_alice",
       "body": "Thanks 👋 @Bob",
       "createdAt": 1768478400001,
