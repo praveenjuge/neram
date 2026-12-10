@@ -12,8 +12,6 @@ import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.widthIn
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.rememberLazyListState
-import androidx.compose.foundation.text.KeyboardActions
-import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.outlined.Delete
 import androidx.compose.material.icons.outlined.MoreVert
@@ -26,7 +24,6 @@ import androidx.compose.material3.DropdownMenuItem
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
-import androidx.compose.material3.OutlinedTextField
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
@@ -40,7 +37,6 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.focus.onFocusChanged
 import androidx.compose.ui.platform.LocalFocusManager
-import androidx.compose.ui.text.input.ImeAction
 import androidx.compose.ui.unit.dp
 import androidx.hilt.lifecycle.viewmodel.compose.hiltViewModel
 import androidx.lifecycle.ViewModel
@@ -296,45 +292,41 @@ private fun TaskForm(
             modifier = Modifier.widthIn(max = 720.dp).fillMaxWidth(),
         ) {
             item(key = "fields") {
-                Column(
-                    Modifier.padding(16.dp),
-                    verticalArrangement = Arrangement.spacedBy(16.dp),
-                ) {
+                Column(Modifier.padding(16.dp), verticalArrangement = Arrangement.spacedBy(16.dp)) {
                     ConflictBanner("title", viewModel.title) { viewModel.keepMine(viewModel.title) }
                     ConflictBanner("description", viewModel.description) {
                         viewModel.keepMine(viewModel.description)
                     }
-                    OutlinedTextField(
+                    // The same layout as NewTaskSheet, plus Status and the task's history.
+                    TaskTitleField(
                         value = viewModel.title.text(task.title),
                         onValueChange = {
                             viewModel.title.change(it, task.title)
                             // The title wraps, so the keyboard shows Enter: treat it as done.
                             if ('\n' in it) focus.clearFocus()
                         },
-                        label = { Text("Title") },
+                        onDone = { focus.clearFocus() },
                         enabled = enabled,
-                        textStyle = MaterialTheme.typography.titleMedium,
-                        keyboardOptions = KeyboardOptions(imeAction = ImeAction.Done),
-                        keyboardActions = KeyboardActions(onDone = { focus.clearFocus() }),
-                        modifier =
-                            Modifier.fillMaxWidth().commitOnBlur {
-                                viewModel.commit(viewModel.title)
-                            },
+                        placeholder = "Title",
+                        modifier = Modifier.commitOnBlur { viewModel.commit(viewModel.title) },
                     )
-                    OutlinedTextField(
+                    TaskDescriptionField(
                         value = viewModel.description.text(task.description ?: ""),
                         onValueChange = {
                             viewModel.description.change(it, task.description ?: "")
                         },
-                        label = { Text("Description") },
-                        placeholder = { Text("Add a description") },
                         enabled = enabled,
-                        minLines = 2,
-                        maxLines = 12,
-                        modifier =
-                            Modifier.fillMaxWidth().commitOnBlur {
-                                viewModel.commit(viewModel.description)
-                            },
+                        modifier = Modifier.commitOnBlur { viewModel.commit(viewModel.description) },
+                    )
+                    ProjectPicker(
+                        selected = task.projectId,
+                        projects = (projects as? Live.Loaded)?.value ?: emptyList(),
+                        onSelect = {
+                            if (it != task.projectId) {
+                                viewModel.run(Calls.changeTaskProject(task.id, it))
+                            }
+                        },
+                        enabled = enabled,
                     )
                     StatusPicker(
                         selected = task.status,
@@ -346,12 +338,13 @@ private fun TaskForm(
                         enabled = enabled,
                         modifier = Modifier.fillMaxWidth(),
                     )
-                    ProjectPicker(
-                        selected = task.projectId,
-                        projects = (projects as? Live.Loaded)?.value ?: emptyList(),
+                    AssigneePicker(
+                        selected = task.assigneeSubject ?: "",
+                        members = members.items,
+                        currentUserId = LocalUserId.current,
                         onSelect = {
-                            if (it != task.projectId) {
-                                viewModel.run(Calls.changeTaskProject(task.id, it))
+                            if (it != (task.assigneeSubject ?: "")) {
+                                viewModel.run(Calls.updateTask(task.id, assigneeSubject = it))
                             }
                         },
                         enabled = enabled,
@@ -365,17 +358,6 @@ private fun TaskForm(
                                     dueDate = date?.let(DueDate::format) ?: "",
                                 )
                             )
-                        },
-                        enabled = enabled,
-                    )
-                    AssigneePicker(
-                        selected = task.assigneeSubject ?: "",
-                        members = members.items,
-                        currentUserId = LocalUserId.current,
-                        onSelect = {
-                            if (it != (task.assigneeSubject ?: "")) {
-                                viewModel.run(Calls.updateTask(task.id, assigneeSubject = it))
-                            }
                         },
                         enabled = enabled,
                     )
@@ -412,11 +394,7 @@ private fun Modifier.commitOnBlur(commit: () -> Unit): Modifier {
 }
 
 @Composable
-private fun ConflictBanner(
-    name: String,
-    field: EditableField,
-    onKeepMine: () -> Unit,
-) {
+private fun ConflictBanner(name: String, field: EditableField, onKeepMine: () -> Unit) {
     if (field.conflict == null) return
     Card(
         colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.errorContainer)

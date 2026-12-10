@@ -8,25 +8,24 @@ import androidx.compose.foundation.layout.navigationBarsPadding
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.verticalScroll
-import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.outlined.Add
 import androidx.compose.material3.Button
 import androidx.compose.material3.ExperimentalMaterial3Api
-import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.ModalBottomSheet
-import androidx.compose.material3.OutlinedTextField
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.focus.FocusRequester
+import androidx.compose.ui.focus.focusRequester
 import androidx.compose.ui.unit.dp
 import androidx.hilt.lifecycle.viewmodel.compose.hiltViewModel
 import androidx.lifecycle.ViewModel
@@ -72,17 +71,18 @@ class NewTaskViewModel @Inject constructor(private val client: NeramClient) : Vi
         onDone: () -> Unit,
     ) {
         viewModelScope.launch {
-            val created = action.run {
-                client.run(Calls.createTask(projectId, title, description, dueDate, assignee))
-            }
+            val created =
+                action.run {
+                    client.run(Calls.createTask(projectId, title, description, dueDate, assignee))
+                }
             if (created) onDone()
         }
     }
 }
 
 /**
- * New task: title and project, plus an optional description, due date, and assignee. New tasks
- * start in Todo, as on the web. [projectId] preselects a project.
+ * New task, in the same layout as an open task: a plain title and description, then Project,
+ * Assignee and Due date. New tasks start in Todo, as on the web. [projectId] preselects a project.
  */
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
@@ -100,14 +100,32 @@ fun NewTaskSheet(
     var description by rememberSaveable { mutableStateOf("") }
     var dueDate by rememberSaveable { mutableStateOf<String?>(null) }
     var assignee by rememberSaveable { mutableStateOf("") }
-    var showsDetails by rememberSaveable { mutableStateOf(false) }
     val scope = rememberCoroutineScope()
     val sheet = rememberHoldingSheetState { viewModel.action.running }
     val trimmed = title.trim()
 
+    val canCreate =
+        trimmed.isNotEmpty() && selected != null && !viewModel.action.running && isConnected
+    val titleFocus = remember { FocusRequester() }
+
     LaunchedEffect(names) { if (selected == null) selected = names.firstOrNull()?.id }
+    LaunchedEffect(Unit) { titleFocus.requestFocus() }
 
     fun close() = scope.launch { sheet.hide() }.invokeOnCompletion { onDismiss() }
+
+    fun create() {
+        val project = selected ?: return
+        val details = description.trim()
+        viewModel.create(
+            project,
+            trimmed,
+            details.ifEmpty { null },
+            dueDate,
+            assignee.ifEmpty { null },
+        ) {
+            close()
+        }
+    }
 
     ModalBottomSheet(onDismissRequest = onDismiss, sheetState = sheet) {
         Column(
@@ -126,35 +144,28 @@ fun NewTaskSheet(
                     style = MaterialTheme.typography.titleMedium,
                     modifier = Modifier.weight(1f).padding(horizontal = 8.dp),
                 )
-                Button(
-                    enabled =
-                        trimmed.isNotEmpty() &&
-                            selected != null &&
-                            !viewModel.action.running &&
-                            isConnected,
-                    onClick = {
-                        val project = selected ?: return@Button
-                        val details = description.trim()
-                        viewModel.create(
-                            project,
-                            trimmed,
-                            details.ifEmpty { null },
-                            dueDate,
-                            assignee.ifEmpty { null },
-                        ) {
-                            close()
-                        }
-                    },
-                ) {
-                    Text("Create")
-                }
+                Button(enabled = canCreate, onClick = ::create) { Text("Add") }
             }
-            OutlinedTextField(
+            // The same layout as an open task (TaskScreen), minus Status.
+            TaskTitleField(
                 value = title,
-                onValueChange = { title = it.replace('\n', ' ').prefixUtf16(TITLE_LIMIT) },
-                label = { Text("Task title") },
-                singleLine = true,
-                modifier = Modifier.fillMaxWidth(),
+                onValueChange = {
+                    // Enter adds the task; the title never holds a line break.
+                    if ('\n' in it) {
+                        title = it.replace("\n", "").prefixUtf16(TITLE_LIMIT)
+                        if (canCreate) create()
+                    } else {
+                        title = it.prefixUtf16(TITLE_LIMIT)
+                    }
+                },
+                onDone = { if (canCreate) create() },
+                enabled = true,
+                modifier = Modifier.focusRequester(titleFocus),
+            )
+            TaskDescriptionField(
+                value = description,
+                onValueChange = { description = it.prefixUtf16(DESCRIPTION_LIMIT) },
+                enabled = true,
             )
             ProjectPicker(
                 selected = selected,
@@ -162,39 +173,24 @@ fun NewTaskSheet(
                 onSelect = { selected = it },
                 enabled = true,
             )
+            AssigneePicker(
+                selected = assignee,
+                members = members.items,
+                currentUserId = LocalUserId.current,
+                onSelect = { assignee = it },
+                enabled = true,
+            )
+            DueDateField(
+                date = DueDate.parse(dueDate),
+                onChange = { dueDate = it?.let(DueDate::format) },
+                enabled = true,
+            )
             Text(
-                "New tasks start in the Todo column of the chosen project.",
+                "Starts in Todo.",
                 style = MaterialTheme.typography.bodySmall,
                 color = MaterialTheme.colorScheme.onSurfaceVariant,
+                modifier = Modifier.padding(bottom = 8.dp),
             )
-            if (showsDetails) {
-                OutlinedTextField(
-                    value = description,
-                    onValueChange = { description = it.prefixUtf16(DESCRIPTION_LIMIT) },
-                    label = { Text("Description") },
-                    placeholder = { Text("Add more detail") },
-                    minLines = 3,
-                    maxLines = 8,
-                    modifier = Modifier.fillMaxWidth(),
-                )
-                DueDateField(
-                    date = DueDate.parse(dueDate),
-                    onChange = { dueDate = it?.let(DueDate::format) },
-                    enabled = true,
-                )
-                AssigneePicker(
-                    selected = assignee,
-                    members = members.items,
-                    currentUserId = LocalUserId.current,
-                    onSelect = { assignee = it },
-                    enabled = true,
-                )
-            } else {
-                TextButton(onClick = { showsDetails = true }) {
-                    Icon(Icons.Outlined.Add, contentDescription = null)
-                    Text("Add Details", modifier = Modifier.padding(start = 8.dp))
-                }
-            }
         }
     }
     ActionErrorDialog(viewModel.action, "Couldn't create the task")

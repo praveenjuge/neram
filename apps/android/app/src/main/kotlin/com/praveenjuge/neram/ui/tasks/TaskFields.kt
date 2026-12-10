@@ -3,6 +3,8 @@ package com.praveenjuge.neram.ui.tasks
 import androidx.compose.foundation.interaction.MutableInteractionSource
 import androidx.compose.foundation.interaction.PressInteraction
 import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.text.KeyboardActions
+import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.outlined.CalendarToday
 import androidx.compose.material.icons.outlined.Close
@@ -16,9 +18,12 @@ import androidx.compose.material3.ExposedDropdownMenuBox
 import androidx.compose.material3.ExposedDropdownMenuDefaults
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
+import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.OutlinedTextField
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
+import androidx.compose.material3.TextField
+import androidx.compose.material3.TextFieldDefaults
 import androidx.compose.material3.rememberDatePickerState
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
@@ -27,8 +32,10 @@ import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.semantics.onClick
 import androidx.compose.ui.semantics.semantics
+import androidx.compose.ui.text.input.ImeAction
 import androidx.compose.ui.unit.dp
 import com.praveenjuge.neram.data.DueDate
 import com.praveenjuge.neram.data.model.DocumentId
@@ -38,6 +45,66 @@ import com.praveenjuge.neram.ui.common.ProjectBadge
 import java.time.Instant
 import java.time.LocalDate
 import java.time.ZoneOffset
+
+/*
+ * The fields of the one task layout. Creating a task (NewTaskSheet) and opening one (TaskScreen)
+ * show the same plain title and description, then Project, Status (open tasks only), Assignee and
+ * Due date in that order, like the web's shared task dialog.
+ */
+
+@Composable
+private fun plainFieldColors() =
+    TextFieldDefaults.colors(
+        focusedContainerColor = Color.Transparent,
+        unfocusedContainerColor = Color.Transparent,
+        disabledContainerColor = Color.Transparent,
+        focusedIndicatorColor = Color.Transparent,
+        unfocusedIndicatorColor = Color.Transparent,
+        disabledIndicatorColor = Color.Transparent,
+    )
+
+/** The task's title: large, borderless, wrapping. Enter means done. */
+@Composable
+fun TaskTitleField(
+    value: String,
+    onValueChange: (String) -> Unit,
+    onDone: () -> Unit,
+    enabled: Boolean,
+    modifier: Modifier = Modifier,
+    placeholder: String = "Task title",
+) {
+    TextField(
+        value = value,
+        onValueChange = onValueChange,
+        placeholder = { Text(placeholder) },
+        enabled = enabled,
+        textStyle = MaterialTheme.typography.titleLarge,
+        colors = plainFieldColors(),
+        keyboardOptions = KeyboardOptions(imeAction = ImeAction.Done),
+        keyboardActions = KeyboardActions(onDone = { onDone() }),
+        modifier = modifier.fillMaxWidth(),
+    )
+}
+
+/** The task's description: borderless, growing with its text. */
+@Composable
+fun TaskDescriptionField(
+    value: String,
+    onValueChange: (String) -> Unit,
+    enabled: Boolean,
+    modifier: Modifier = Modifier,
+) {
+    TextField(
+        value = value,
+        onValueChange = onValueChange,
+        placeholder = { Text("Add a description") },
+        enabled = enabled,
+        minLines = 2,
+        maxLines = 12,
+        colors = plainFieldColors(),
+        modifier = modifier.fillMaxWidth(),
+    )
+}
 
 /** A read-only field that opens a menu of [options] (key to label). */
 @OptIn(ExperimentalMaterial3Api::class)

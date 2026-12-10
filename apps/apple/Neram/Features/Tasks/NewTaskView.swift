@@ -1,8 +1,9 @@
 import NeramKit
 import SwiftUI
 
-/// New task: title plus optional description, due date, and assignee. New
-/// tasks start in Todo, as on the web.
+/// New task. Uses the same layout as an open task (`TaskView`): the title and
+/// description, then Project, Assignee and Due Date in the same order, like
+/// the web's shared task dialog. New tasks start in Todo.
 struct NewTaskView: View {
   var projectId: DocumentID?
 
@@ -16,8 +17,8 @@ struct NewTaskView: View {
   @State private var description = ""
   @State private var dueDate: Date?
   @State private var assignee = ""
-  @State private var showsDetails = false
   @State private var action = Action()
+  @FocusState private var titleFocused: Bool
 
   static let titleLimit = 120
   static let descriptionLimit = 2000
@@ -26,67 +27,62 @@ struct NewTaskView: View {
     NavigationStack {
       Form {
         Section {
-          TextField("Task title", text: $title)
+          TaskTitleField(text: $title, prompt: "Task title")
+            .focused($titleFocused)
             .onChange(of: title) { _, value in
-              if value.utf16.count > Self.titleLimit {
+              // Return adds the task; the title never holds a line break.
+              if value.contains("\n") {
+                title = value.replacingOccurrences(of: "\n", with: "")
+                if canCreate { Task { await create() } }
+              } else if value.utf16.count > Self.titleLimit {
                 title = value.prefix(utf16Limit: Self.titleLimit)
               }
             }
-          Picker("Project", selection: $selectedProject) {
-            ForEach(projects.value ?? []) { project in
-              Label {
-                Text(project.name)
-              } icon: {
-                Image(systemName: ProjectStyle.icon(project.icon).symbol)
+          TaskDescriptionField(text: $description)
+            .onChange(of: description) { _, value in
+              if value.utf16.count > Self.descriptionLimit {
+                description = value.prefix(utf16Limit: Self.descriptionLimit)
               }
-              .tag(Optional(project.id))
             }
-          }
-        } footer: {
-          Text("New tasks start in the Todo column of the chosen project.")
         }
-        if showsDetails {
-          Section("Description") {
-            TextField("Add more detail", text: $description, axis: .vertical)
-              .lineLimit(3...8)
-              .onChange(of: description) { _, value in
-                if value.utf16.count > Self.descriptionLimit {
-                  description = value.prefix(utf16Limit: Self.descriptionLimit)
-                }
-              }
-          }
-          Section {
-            DueDateField(date: $dueDate)
-            AssigneePicker(
-              selection: $assignee, members: members.all, currentUserId: account.userKey)
-          }
-        } else {
-          Button("Add Details", systemImage: "plus") { showsDetails = true }
+        Section {
+          ProjectPicker(selection: $selectedProject, projects: projects.value ?? [])
+          AssigneePicker(
+            selection: $assignee, members: members.all, currentUserId: account.userKey)
+          DueDateField(date: $dueDate)
+        } footer: {
+          Text("Starts in Todo.")
         }
       }
       .formStyle(.grouped)
       .navigationTitle("New Task")
+      #if os(iOS)
+        .navigationBarTitleDisplayMode(.inline)
+      #endif
       .toolbar {
         ToolbarItem(placement: .cancellationAction) {
           Button("Cancel") { dismiss() }
         }
         ToolbarItem(placement: .confirmationAction) {
-          Button("Create") { Task { await create() } }
-            .disabled(
-              trimmedTitle.isEmpty || selectedProject == nil || action.isRunning
-                || !session.isConnected)
+          Button("Add") { Task { await create() } }
+            .disabled(!canCreate)
         }
       }
       .actionAlert(action)
     }
     .task { await projects.run(on: session.client) }
     .task { await members.run(on: session.client) }
+    .onAppear { titleFocused = true }
     .onChange(of: projects.value) { _, value in
       if selectedProject == nil { selectedProject = projectId ?? value?.first?.id }
     }
   }
 
   private var trimmedTitle: String { title.trimmingCharacters(in: .whitespacesAndNewlines) }
+
+  private var canCreate: Bool {
+    !trimmedTitle.isEmpty && selectedProject != nil && !action.isRunning && session.isConnected
+  }
 
   private func create() async {
     guard let selectedProject else { return }
@@ -100,6 +96,47 @@ struct NewTaskView: View {
           assigneeSubject: assignee.isEmpty ? nil : assignee))
     }
     if finished { dismiss() }
+  }
+}
+
+/// The task's title, large and plain. Shared by creating and viewing a task.
+struct TaskTitleField: View {
+  @Binding var text: String
+  var prompt = "Title"
+
+  var body: some View {
+    TextField(prompt, text: $text, axis: .vertical)
+      .font(.title3.weight(.semibold))
+  }
+}
+
+/// The task's description, growing with its text. Shared by creating and
+/// viewing a task.
+struct TaskDescriptionField: View {
+  @Binding var text: String
+
+  var body: some View {
+    TextField("Add a description", text: $text, axis: .vertical)
+      .lineLimit(2...12)
+  }
+}
+
+/// Every project, each with its own icon and color.
+struct ProjectPicker: View {
+  @Binding var selection: DocumentID?
+  let projects: [ProjectName]
+
+  var body: some View {
+    Picker("Project", selection: $selection) {
+      ForEach(projects) { project in
+        Label {
+          Text(project.name)
+        } icon: {
+          Image(systemName: ProjectStyle.icon(project.icon).symbol)
+        }
+        .tag(Optional(project.id))
+      }
+    }
   }
 }
 

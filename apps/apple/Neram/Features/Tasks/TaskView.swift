@@ -114,28 +114,24 @@ struct TaskView: View {
           }
         }
       }
+      // The same layout as NewTaskView, plus Status and the task's history.
       Section {
-        TextField("Title", text: titleBinding(task), axis: .vertical)
-          .font(.title3.weight(.semibold))
+        TaskTitleField(text: titleBinding(task))
           .focused($focus, equals: .title)
           .onSubmit { focus = nil }
-        TextField("Add a description", text: descriptionBinding(task), axis: .vertical)
-          .lineLimit(2...12)
+        TaskDescriptionField(text: descriptionBinding(task))
           .focused($focus, equals: .description)
       }
       Section {
+        ProjectPicker(selection: projectBinding(task), projects: projects.value ?? [])
         Picker("Status", selection: statusBinding(task)) {
-          ForEach(TaskStatus.allCases) { Text($0.label).tag($0) }
-        }
-        .pickerStyle(.segmented)
-        Picker("Project", selection: projectBinding(task)) {
-          ForEach(projects.value ?? []) { project in
-            Text(project.name).tag(project.id)
+          ForEach(TaskStatus.allCases) { status in
+            Label(status.label, systemImage: status.symbol).tag(status)
           }
         }
-        DueDateField(date: dueDateBinding(task))
         AssigneePicker(
           selection: assigneeBinding(task), members: members.all, currentUserId: account.userKey)
+        DueDateField(date: dueDateBinding(task))
       } footer: {
         Text(
           "Created \(task.createdDate.formatted(date: .abbreviated, time: .omitted)) · Updated \(task.updatedDate.formatted(date: .abbreviated, time: .omitted))"
@@ -197,10 +193,11 @@ struct TaskView: View {
     }
   }
 
-  private func projectBinding(_ task: TaskItem) -> Binding<DocumentID> {
+  private func projectBinding(_ task: TaskItem) -> Binding<DocumentID?> {
     Binding {
       task.projectId
     } set: { projectId in
+      guard let projectId, projectId != task.projectId else { return }
       run(Calls.changeTaskProject(task.id, to: projectId))
     }
   }
