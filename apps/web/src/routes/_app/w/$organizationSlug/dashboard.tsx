@@ -1,31 +1,21 @@
 import { useQuery } from "convex-helpers/react/cache"
 import type { FunctionReturnType } from "convex/server"
-import { FolderPlus, ListChecks, Pencil, Plus, Share2 } from "lucide-react"
+import { Archive, FolderPlus, MoreHorizontal, UserPlus } from "lucide-react"
 
 import { createFileRoute, Link } from "@tanstack/react-router"
 import { api } from "@neram/convex/api"
-import { NewTaskDialog } from "@/components/project-board/new-task-dialog"
-import {
-  EditProjectDialog,
-  NewProjectDialog,
-  ShareProjectsDialog,
-} from "@/components/project-dialogs"
+import { ProjectActions } from "@/components/project-actions"
+import { NewProjectDialog } from "@/components/project-dialogs"
 import { useProjectPrefetch } from "@/lib/prefetch"
 import { getProjectColorText } from "@/lib/project-colors"
 import { ProjectIcon } from "@/lib/project-icons"
 import { cn } from "@/lib/utils"
 import { Button } from "@/components/ui/button"
-import { Card, CardContent } from "@/components/ui/card"
 import { DialogTrigger } from "@/components/ui/dialog"
 import { DashboardSkeleton } from "@/components/route-skeleton"
-import {
-  Tooltip,
-  TooltipContent,
-  TooltipTrigger,
-} from "@/components/ui/tooltip"
 
 export const Route = createFileRoute("/_app/w/$organizationSlug/dashboard")({
-  head: () => ({ meta: [{ title: "Dashboard — Neram" }] }),
+  head: () => ({ meta: [{ title: "Projects — Neram" }] }),
   component: DashboardPage,
 })
 
@@ -37,32 +27,13 @@ function DashboardPage() {
   const projects = useQuery(api.projects.list)
   const organization = useQuery(api.organizations.current)
   const { organizationSlug } = Route.useParams()
+  const isAdmin = organization?.membership.role === "org:admin"
 
   return (
-    <section className="mx-auto grid w-full max-w-6xl gap-6 p-5">
+    <section className="mx-auto grid w-full max-w-7xl gap-5 p-5">
       <div className="flex flex-wrap items-center justify-between gap-3">
         <h1 className="font-heading text-lg font-medium">Projects</h1>
-        <div className="flex items-center gap-2">
-          <NewTaskDialog
-            trigger={
-              <DialogTrigger asChild>
-                <Button variant="outline">
-                  <Plus /> Add task
-                </Button>
-              </DialogTrigger>
-            }
-          />
-          {organization?.membership.role === "org:admin" ? (
-            <ShareProjectsDialog
-              trigger={
-                <DialogTrigger asChild>
-                  <Button variant="outline">
-                    <Share2 /> Share projects
-                  </Button>
-                </DialogTrigger>
-              }
-            />
-          ) : null}
+        {projects?.length ? (
           <NewProjectDialog
             trigger={
               <DialogTrigger asChild>
@@ -72,12 +43,12 @@ function DashboardPage() {
               </DialogTrigger>
             }
           />
-        </div>
+        ) : null}
       </div>
       {projects === undefined ? (
         <DashboardSkeleton />
       ) : projects.length === 0 ? (
-        <EmptyState />
+        <GetStarted isAdmin={isAdmin} organizationSlug={organizationSlug} />
       ) : (
         <div
           className="grid gap-0 divide-y divide-border rounded-lg border"
@@ -92,6 +63,13 @@ function DashboardPage() {
           ))}
         </div>
       )}
+      <Link
+        className="flex w-fit items-center gap-1.5 text-sm text-muted-foreground transition hover:text-foreground"
+        params={{ organizationSlug }}
+        to="/w/$organizationSlug/archived"
+      >
+        <Archive className="size-4" /> Archived projects
+      </Link>
     </section>
   )
 }
@@ -135,73 +113,64 @@ function ProjectRow({
           ))}
         </div>
       </Link>
-      <div className="flex shrink-0 items-center gap-0.5">
-        <NewTaskDialog
-          projectId={project._id}
-          trigger={
-            <DialogTrigger asChild>
-              <Button
-                data-testid="add-task-trigger"
-                size="icon-sm"
-                variant="ghost"
-              >
-                <Plus />
-              </Button>
-            </DialogTrigger>
-          }
-        />
-        <EditProjectDialog
-          color={project.color}
-          icon={project.icon}
-          id={project._id}
-          name={project.name}
-          role={project.role}
-          trigger={
-            <Tooltip>
-              <TooltipTrigger asChild>
-                <DialogTrigger asChild>
-                  <Button
-                    aria-label="Edit project"
-                    data-testid="edit-project-trigger"
-                    size="icon-sm"
-                    variant="ghost"
-                  >
-                    <Pencil />
-                  </Button>
-                </DialogTrigger>
-              </TooltipTrigger>
-              <TooltipContent>Edit project</TooltipContent>
-            </Tooltip>
-          }
-        />
-      </div>
+      <ProjectActions
+        align="end"
+        project={project}
+        trigger={
+          <Button
+            aria-label={`${project.name} actions`}
+            data-testid="project-actions-trigger"
+            size="icon-sm"
+            variant="ghost"
+          >
+            <MoreHorizontal />
+          </Button>
+        }
+      />
     </div>
   )
 }
 
-function EmptyState() {
+/** A new workspace's first steps: a project, then the people. */
+function GetStarted({
+  isAdmin,
+  organizationSlug,
+}: {
+  isAdmin: boolean
+  organizationSlug: string
+}) {
   return (
-    <Card className="items-center justify-center gap-3 border border-dashed py-12 text-center shadow-none ring-0">
-      <CardContent className="flex flex-col items-center gap-3">
-        <div className="grid size-11 place-items-center rounded-full bg-muted text-muted-foreground">
-          <ListChecks className="size-5" />
-        </div>
-        <div className="space-y-1">
-          <p className="font-medium">No projects yet</p>
-          <p className="text-sm text-muted-foreground">
-            Create your first project to open a kanban board.
-          </p>
-        </div>
-        <NewProjectDialog
-          trigger={
-            <DialogTrigger asChild>
-              <Button>
-                <FolderPlus /> New project
-              </Button>
-            </DialogTrigger>
-          }
-        />
-      </CardContent>
-    </Card>
+    <div className="grid gap-3 sm:grid-cols-2">
+      <NewProjectDialog
+        trigger={
+          <DialogTrigger asChild>
+            <button
+              className="grid gap-1 rounded-lg border p-5 text-left transition hover:bg-muted/50"
+              data-testid="new-project-trigger"
+              type="button"
+            >
+              <FolderPlus className="mb-2 size-5 text-muted-foreground" />
+              <span className="font-medium">Create a project</span>
+              <span className="text-sm text-muted-foreground">
+                A project holds a board of tasks.
+              </span>
+            </button>
+          </DialogTrigger>
+        }
+      />
+      {isAdmin ? (
+        <Link
+          className="grid gap-1 rounded-lg border p-5 transition hover:bg-muted/50"
+          params={{ organizationSlug }}
+          to="/w/$organizationSlug/settings"
+        >
+          <UserPlus className="mb-2 size-5 text-muted-foreground" />
+          <span className="font-medium">Invite people</span>
+          <span className="text-sm text-muted-foreground">
+            Everyone in the workspace sees every project.
+          </span>
+        </Link>
+      ) : null}
+    </div>
   )
 }

@@ -21,10 +21,8 @@ import { createFileRoute, Link } from "@tanstack/react-router"
 
 import { api } from "@neram/convex/api"
 import { statusMeta } from "@/components/project-board/board-shared"
-import { NewTaskDialog } from "@/components/project-board/new-task-dialog"
 import { Button } from "@/components/ui/button"
 import { Card, CardContent } from "@/components/ui/card"
-import { DialogTrigger } from "@/components/ui/dialog"
 import { ActivitySkeleton } from "@/components/route-skeleton"
 import { cn } from "@/lib/utils"
 
@@ -138,19 +136,8 @@ function ActivityPage() {
   )
 
   return (
-    <section className="mx-auto grid w-full max-w-3xl gap-6 p-5">
-      <div className="flex items-center justify-between gap-3">
-        <h1 className="font-heading text-lg font-medium">Activity</h1>
-        <NewTaskDialog
-          trigger={
-            <DialogTrigger asChild>
-              <Button>
-                <Plus /> Add task
-              </Button>
-            </DialogTrigger>
-          }
-        />
-      </div>
+    <section className="mx-auto grid w-full max-w-7xl grid-cols-[minmax(0,48rem)] gap-5 p-5">
+      <h1 className="font-heading text-lg font-medium">Activity</h1>
       {status === "LoadingFirstPage" ? (
         <ActivitySkeleton />
       ) : results.length === 0 ? (
