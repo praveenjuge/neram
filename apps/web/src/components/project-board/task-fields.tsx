@@ -270,7 +270,11 @@ export function AssigneeField({
     >
       <SelectTrigger
         aria-label="Assignee"
-        className={cn(selectChip, "max-w-56")}
+        className={cn(
+          selectChip,
+          "max-w-56",
+          value === UNASSIGNED && "text-muted-foreground"
+        )}
         data-testid="task-assignee-select"
       >
         <SelectValue />
