@@ -65,6 +65,15 @@ function saveLater(key: string, value: unknown) {
   flushTimer ??= setTimeout(flushWrites, 300)
 }
 
+const marked = new Set<string>()
+
+/** Timing marks for the first data a page shows (see DevTools > Performance). */
+function markOnce(name: string) {
+  if (marked.has(name) || typeof performance === "undefined") return
+  marked.add(name)
+  performance.mark(name)
+}
+
 /** Forget every saved result, e.g. on sign-out. */
 export function clearSavedQueries() {
   pendingWrites.clear()
@@ -115,7 +124,11 @@ export function useQueryWithStatus<Query extends FunctionReference<"query">>(
   useEffect(() => {
     if (key && live !== undefined) saveLater(key, live)
   }, [key, live])
-  if (live !== undefined) return { data: live, fresh: true }
+  if (live !== undefined) {
+    markOnce("neram:first-live-data")
+    return { data: live, fresh: true }
+  }
+  if (saved !== undefined) markOnce("neram:first-saved-data")
   return {
     data: saved as FunctionReturnType<Query> | undefined,
     fresh: false,

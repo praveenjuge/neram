@@ -6,6 +6,7 @@ import { toast } from "sonner"
 import { createFileRoute, useNavigate, useRouter } from "@tanstack/react-router"
 
 import { api } from "@neram/convex/api"
+import { boardOrder } from "@/components/project-board/board-shared"
 import type { Id } from "@neram/convex/data-model"
 import {
   positionFor,
@@ -17,7 +18,8 @@ import { AddTaskButton } from "@/components/project-board/new-task-dialog"
 import { TaskDialog } from "@/components/project-board/task-dialog"
 import { Button } from "@/components/ui/button"
 import { BoardSkeleton } from "@/components/route-skeleton"
-import { parseDueDate } from "@/lib/dates"
+import { dueDateFromToday, parseDueDate, toDueDate } from "@/lib/dates"
+import { TaskItem } from "@/components/task-item"
 import { dataFromError, messageFromError } from "@/lib/errors"
 import { moveTaskOptimistic } from "@/lib/optimistic"
 import { cn } from "@/lib/utils"
@@ -115,6 +117,7 @@ function TasksPage() {
   const urlTaskId = search.task ?? null
   const assigneeView: AssigneeView = search.view ?? "mine"
   const dueFilters = useMemo(() => parseDueFilters(search.due), [search.due])
+  const groupByDue = search.group === "due"
 
   // Drive the dialog from local state so it opens instantly on click. The URL
   // mirrors it for deep links and the back button, and state reconciles from
@@ -352,20 +355,143 @@ function TasksPage() {
           >
             No due date
           </FilterChip>
+          <span aria-hidden="true" className="mx-1 h-4 w-px bg-border" />
+          <FilterChip
+            active={groupByDue}
+            onClick={() =>
+              void navigate({
+                search: (prev) => ({
+                  ...prev,
+                  group: groupByDue ? undefined : "due",
+                }),
+                replace: true,
+                resetScroll: false,
+              })
+            }
+          >
+            By due date
+          </FilterChip>
         </div>
       </div>
-      <KanbanBoard
-        onDrop={handleDrop}
-        onOpenTask={openTask}
-        showProject
-        tasks={filteredTasks}
-      />
+      {groupByDue ? (
+        <DueDateList onOpenTask={openTask} tasks={filteredTasks} />
+      ) : (
+        <KanbanBoard
+          onDrop={handleDrop}
+          onOpenTask={openTask}
+          showProject
+          tasks={filteredTasks}
+        />
+      )}
       <TaskDialog
         commentId={null}
         onClose={closeTask}
+        onNavigate={openTask}
         onProjectChange={() => undefined}
+        siblings={
+          groupByDue
+            ? dueGroups(filteredTasks).flatMap((group) =>
+                group.tasks.map((task) => task._id)
+              )
+            : boardOrder(filteredTasks)
+        }
         taskId={openTaskId}
       />
     </section>
+  )
+}
+
+type ListTask = NonNullable<
+  FunctionReturnType<typeof api.tasks.listAll>
+>[number]
+
+/** Overdue, Today, This week, Later and No date, earliest first. */
+function dueGroups(tasks: ListTask[]) {
+  const today = toDueDate(new Date())
+  const weekEnd = dueDateFromToday(7)
+  const groups = [
+    { label: "Overdue", tasks: [] as ListTask[] },
+    { label: "Today", tasks: [] as ListTask[] },
+    { label: "Next 7 days", tasks: [] as ListTask[] },
+    { label: "Later", tasks: [] as ListTask[] },
+    { label: "No due date", tasks: [] as ListTask[] },
+  ]
+  const open = tasks.filter((task) => task.status !== "done")
+  for (const task of open) {
+    const due = task.dueDate
+    const group = !due
+      ? groups[4]
+      : due < today
+        ? groups[0]
+        : due === today
+          ? groups[1]
+          : due <= weekEnd
+            ? groups[2]
+            : groups[3]
+    group.tasks.push(task)
+  }
+  for (const group of groups) {
+    group.tasks.sort((a, b) => (a.dueDate ?? "").localeCompare(b.dueDate ?? ""))
+  }
+  return groups.filter((group) => group.tasks.length > 0)
+}
+
+/** Open tasks as a list grouped by when they're due. */
+function DueDateList({
+  tasks,
+  onOpenTask,
+}: {
+  tasks: ListTask[]
+  onOpenTask: (taskId: Id<"tasks">) => void
+}) {
+  const groups = dueGroups(tasks)
+  if (groups.length === 0) {
+    return (
+      <p className="rounded-lg border border-dashed p-8 text-center text-sm text-muted-foreground">
+        Nothing open here.
+      </p>
+    )
+  }
+  return (
+    <div className="grid gap-5">
+      {groups.map((group) => (
+        <section className="grid gap-2" key={group.label}>
+          <h2
+            className={cn(
+              "flex items-center gap-2 text-sm font-medium",
+              group.label === "Overdue" && "text-destructive"
+            )}
+          >
+            {group.label}
+            <span className="text-xs font-normal text-muted-foreground tabular-nums">
+              {group.tasks.length}
+            </span>
+          </h2>
+          <ul className="divide-y rounded-lg border">
+            {group.tasks.map((task) => (
+              <li key={task._id}>
+                <button
+                  className="w-full px-3 py-2.5 text-left transition-colors hover:bg-muted/50 focus-visible:bg-muted/50 focus-visible:outline-none"
+                  onClick={() => onOpenTask(task._id)}
+                  type="button"
+                >
+                  <TaskItem
+                    assigneeName={task.assigneeName}
+                    dueDate={task.dueDate}
+                    project={{
+                      name: task.projectName,
+                      icon: task.projectIcon,
+                      color: task.projectColor,
+                    }}
+                    status={task.status}
+                    title={task.title}
+                  />
+                </button>
+              </li>
+            ))}
+          </ul>
+        </section>
+      ))}
+    </div>
   )
 }

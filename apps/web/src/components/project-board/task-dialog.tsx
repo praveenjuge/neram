@@ -1,7 +1,14 @@
 import { useQuery } from "@/lib/query"
 import { useMutation } from "convex/react"
 import type { FunctionReturnType } from "convex/server"
-import { MoreHorizontal, Trash2 } from "lucide-react"
+import {
+  Check,
+  ChevronDown,
+  ChevronUp,
+  MoreHorizontal,
+  Trash2,
+} from "lucide-react"
+import type { ReactNode } from "react"
 import { useRef, useState } from "react"
 import { toast } from "sonner"
 
@@ -17,7 +24,8 @@ import { incompleteSubtasksToast } from "@/components/project-board/incomplete-s
 import { TaskComments } from "@/components/project-board/task-comments"
 import { TaskSubtasks } from "@/components/project-board/task-subtasks"
 import { Button } from "@/components/ui/button"
-import { Dialog, DialogContent, DialogTitle } from "@/components/ui/dialog"
+import { Sheet, SheetContent, SheetTitle } from "@/components/ui/sheet"
+import { MiniMarkdown } from "@/lib/mini-markdown"
 import {
   DropdownMenu,
   DropdownMenuContent,
@@ -46,30 +54,93 @@ export function TaskDialog({
   commentId,
   onClose,
   onProjectChange,
+  siblings,
+  onNavigate,
 }: {
   taskId: Id<"tasks"> | null
   commentId: Id<"taskComments"> | null
   onClose: () => void
   onProjectChange: (projectId: Id<"projects">) => void
+  /** Tasks in the order the page shows them, for previous and next. */
+  siblings?: Id<"tasks">[]
+  onNavigate?: (taskId: Id<"tasks">) => void
 }) {
+  const index = taskId && siblings ? siblings.indexOf(taskId) : -1
+  const previous = index > 0 ? siblings?.[index - 1] : undefined
+  const next =
+    index >= 0 && siblings && index < siblings.length - 1
+      ? siblings[index + 1]
+      : undefined
+  const navigation =
+    onNavigate && siblings && index >= 0 ? (
+      <div className="mr-1 flex items-center gap-0.5 text-xs text-muted-foreground">
+        <span className="mr-1 tabular-nums max-sm:hidden">
+          {index + 1} / {siblings.length}
+        </span>
+        <Button
+          aria-label="Previous task"
+          className="text-muted-foreground"
+          disabled={!previous}
+          onClick={() => previous && onNavigate(previous)}
+          size="icon-sm"
+          title="Previous task (K)"
+          variant="ghost"
+        >
+          <ChevronUp />
+        </Button>
+        <Button
+          aria-label="Next task"
+          className="text-muted-foreground"
+          disabled={!next}
+          onClick={() => next && onNavigate(next)}
+          size="icon-sm"
+          title="Next task (J)"
+          variant="ghost"
+        >
+          <ChevronDown />
+        </Button>
+      </div>
+    ) : null
+
   return (
-    <Dialog onOpenChange={(open) => !open && onClose()} open={taskId !== null}>
-      <DialogContent
-        className={taskDialogClassName}
+    <Sheet onOpenChange={(open) => !open && onClose()} open={taskId !== null}>
+      <SheetContent
+        className="w-full gap-0 p-0 data-[side=right]:sm:max-w-2xl"
         data-testid="task-dialog"
+        onKeyDown={(event) => {
+          // J and K step through the page's tasks, like in a mail app.
+          if (!onNavigate || isTypingTarget(event.target)) return
+          if (event.metaKey || event.ctrlKey || event.altKey) return
+          if (event.key === "j" && next) onNavigate(next)
+          if (event.key === "k" && previous) onNavigate(previous)
+        }}
         showCloseButton={false}
       >
-        <DialogTitle className="sr-only">Task details</DialogTitle>
+        <SheetTitle className="sr-only">Task details</SheetTitle>
         {taskId ? (
           <TaskView
             commentId={commentId}
+            key={taskId}
+            navigation={navigation}
             onClose={onClose}
             onProjectChange={onProjectChange}
             taskId={taskId}
           />
         ) : null}
-      </DialogContent>
-    </Dialog>
+      </SheetContent>
+    </Sheet>
+  )
+}
+
+function isTypingTarget(target: EventTarget | null) {
+  const element = target as HTMLElement | null
+  const tag = element?.tagName
+  return (
+    tag === "INPUT" ||
+    tag === "TEXTAREA" ||
+    tag === "SELECT" ||
+    Boolean(element?.isContentEditable) ||
+    element?.getAttribute("role") === "combobox"
   )
 }
 
@@ -78,10 +149,12 @@ type TaskDetail = NonNullable<FunctionReturnType<typeof api.tasks.get>>
 function TaskView({
   taskId,
   commentId,
+  navigation,
   onClose,
   onProjectChange,
 }: {
   taskId: Id<"tasks">
+  navigation: ReactNode
   commentId: Id<"taskComments"> | null
   onClose: () => void
   onProjectChange: (projectId: Id<"projects">) => void
@@ -113,6 +186,7 @@ function TaskView({
   return (
     <LoadedTask
       commentId={commentId}
+      navigation={navigation}
       onClose={onClose}
       onProjectChange={onProjectChange}
       task={task}
@@ -123,10 +197,12 @@ function TaskView({
 function LoadedTask({
   task,
   commentId,
+  navigation,
   onClose,
   onProjectChange,
 }: {
   task: TaskDetail
+  navigation: ReactNode
   commentId: Id<"taskComments"> | null
   onClose: () => void
   onProjectChange: (projectId: Id<"projects">) => void
@@ -142,6 +218,15 @@ function LoadedTask({
     removeTaskOptimistic
   )
   const [confirmDelete, setConfirmDelete] = useState(false)
+  const [saved, setSaved] = useState(false)
+  const savedTimer = useRef<ReturnType<typeof setTimeout>>(undefined)
+
+  // A quiet "Saved" in the footer after each title or description edit lands.
+  function showSaved() {
+    setSaved(true)
+    clearTimeout(savedTimer.current)
+    savedTimer.current = setTimeout(() => setSaved(false), 2000)
+  }
 
   async function changeStatus(status: Status) {
     try {
@@ -184,6 +269,8 @@ function LoadedTask({
   return (
     <TaskSheet
       actions={
+        <>
+        {navigation}
         <DropdownMenu>
           <DropdownMenuTrigger asChild>
             <Button
@@ -204,8 +291,10 @@ function LoadedTask({
             </DropdownMenuItem>
           </DropdownMenuContent>
         </DropdownMenu>
+        </>
       }
-      description={<InlineText field="description" task={task} />}
+      className="h-full max-h-none"
+      description={<InlineText field="description" onSaved={showSaved} task={task} />}
       footer={
         confirmDelete ? (
           <>
@@ -233,6 +322,13 @@ function LoadedTask({
               Delete
             </Button>
           </>
+        ) : saved ? (
+          <p
+            aria-live="polite"
+            className="flex items-center gap-1 text-xs text-muted-foreground"
+          >
+            <Check className="size-3" /> Saved
+          </p>
         ) : (
           <p className="text-xs text-muted-foreground">
             Created {formatDate(task.createdAt)}
@@ -270,7 +366,7 @@ function LoadedTask({
           />
         </>
       }
-      title={<InlineText field="title" task={task} />}
+      title={<InlineText field="title" onSaved={showSaved} task={task} />}
     >
       <section className="grid gap-1.5">
         <SectionLabel>Subtasks</SectionLabel>
@@ -292,9 +388,11 @@ function LoadedTask({
 function InlineText({
   task,
   field,
+  onSaved,
 }: {
   task: TaskDetail
   field: "title" | "description"
+  onSaved: () => void
 }) {
   const update = useMutation(api.tasks.update).withOptimisticUpdate(
     updateTaskOptimistic
@@ -324,6 +422,7 @@ function InlineText({
             }
       )
       setConflict(null)
+      onSaved()
     } catch (error) {
       const data = dataFromError(error)
       if (data?.code === "EDIT_CONFLICT") {
@@ -367,9 +466,31 @@ function InlineText({
             if (event.key === "Escape") onEscape(event.currentTarget)
           }}
         />
+      ) : !editing && conflict === null && saved.trim() ? (
+        // Show the description as Markdown until it's clicked.
+        <div
+          aria-label="Edit description"
+          className="min-h-12 cursor-text py-0.5 text-sm leading-relaxed break-words text-foreground/90"
+          onClick={() => {
+            setDraft(saved)
+            setEditing(true)
+          }}
+          onKeyDown={(event) => {
+            if (event.key === "Enter") {
+              event.preventDefault()
+              setDraft(saved)
+              setEditing(true)
+            }
+          }}
+          role="button"
+          tabIndex={0}
+        >
+          <MiniMarkdown text={saved} />
+        </div>
       ) : (
         <TaskDescriptionInput
           {...shared}
+          autoFocus={editing}
           onChange={(event) => setDraft(event.target.value)}
           onKeyDown={(event) => {
             if ((event.metaKey || event.ctrlKey) && event.key === "Enter") {

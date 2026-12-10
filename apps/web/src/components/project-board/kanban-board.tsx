@@ -2,7 +2,14 @@ import { Fragment, useState } from "react"
 import type { ReactNode } from "react"
 import { Plus } from "lucide-react"
 
+import { useMutation } from "convex/react"
+import { toast } from "sonner"
+
+import { api } from "@neram/convex/api"
 import type { Id } from "@neram/convex/data-model"
+import { messageFromError } from "@/lib/errors"
+import { createTaskOptimistic } from "@/lib/optimistic"
+import { useTaskPrefetch } from "@/lib/prefetch"
 import { cn } from "@/lib/utils"
 import { Button } from "@/components/ui/button"
 import { DialogTrigger } from "@/components/ui/dialog"
@@ -47,6 +54,7 @@ export function KanbanBoard({
   const [overColumn, setOverColumn] = useState<Status | null>(null)
   const [overIndex, setOverIndex] = useState<number | null>(null)
   const [showAllDone, setShowAllDone] = useState(false)
+  const prefetchTask = useTaskPrefetch()
 
   const visibleColumns = visibleStatuses
     ? columns.filter((column) => visibleStatuses.includes(column.key))
@@ -140,7 +148,18 @@ export function KanbanBoard({
                       setOverColumn(column.key)
                       setOverIndex(index)
                     }}
+                    onMove={
+                      visibleColumns.some((c) => c.key === task.status)
+                        ? (status) =>
+                            void onDrop(
+                              task._id,
+                              status,
+                              tasks.filter((t) => t.status === status).length
+                            )
+                        : undefined
+                    }
                     onOpen={() => onOpenTask(task._id)}
+                    onPointerEnter={() => prefetchTask(task._id)}
                     action={renderTaskAction?.(task)}
                     showProject={showProject}
                     task={task}
@@ -160,6 +179,9 @@ export function KanbanBoard({
                   Show {hiddenCount} more
                 </Button>
               ) : null}
+              {projectId && column.key === "todo" ? (
+                <QuickAddTask projectId={projectId} />
+              ) : null}
               <NewTaskDialog
                 projectId={projectId}
                 trigger={
@@ -169,7 +191,10 @@ export function KanbanBoard({
                       size="sm"
                       variant="ghost"
                     >
-                      <Plus className="size-3.5" /> Add task
+                      <Plus className="size-3.5" />{" "}
+                      {projectId && column.key === "todo"
+                        ? "More options"
+                        : "Add task"}
                     </Button>
                   </DialogTrigger>
                 }
@@ -190,5 +215,46 @@ export function KanbanBoard({
         )
       })}
     </div>
+  )
+}
+
+/**
+ * Type a title and press Enter to add a task to this project's To do column;
+ * the field stays open for the next one.
+ */
+function QuickAddTask({ projectId }: { projectId: Id<"projects"> }) {
+  const [title, setTitle] = useState("")
+  const createTask = useMutation(api.tasks.create).withOptimisticUpdate(
+    createTaskOptimistic(projectId)
+  )
+
+  function add() {
+    const next = title.trim()
+    if (!next) return
+    setTitle("")
+    void createTask({ projectId, title: next.slice(0, 120) }).catch((error) => {
+      setTitle(next)
+      toast.error(messageFromError(error, "Could not add the task."))
+    })
+  }
+
+  return (
+    <input
+      aria-label="New task title"
+      className="h-9 rounded-lg border border-dashed bg-background/60 px-3 text-sm outline-none placeholder:text-muted-foreground focus-visible:border-solid focus-visible:ring-3 focus-visible:ring-ring/30"
+      maxLength={120}
+      onChange={(event) => setTitle(event.target.value)}
+      onKeyDown={(event) => {
+        if (event.key === "Enter") {
+          event.preventDefault()
+          add()
+        } else if (event.key === "Escape") {
+          setTitle("")
+          event.currentTarget.blur()
+        }
+      }}
+      placeholder="Add a task and press Enter"
+      value={title}
+    />
   )
 }

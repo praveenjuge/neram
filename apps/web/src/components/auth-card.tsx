@@ -1,8 +1,15 @@
 import { Link, useNavigate } from "@tanstack/react-router"
 import { useConvexAuth } from "convex/react"
-import { type ReactNode, useEffect, useEffectEvent, useRef } from "react"
+import {
+  type ReactNode,
+  useEffect,
+  useEffectEvent,
+  useRef,
+  useState,
+} from "react"
 
 import { Logo } from "@/components/logo"
+import { Button } from "@/components/ui/button"
 import { Spinner } from "@/components/ui/spinner"
 
 /** The centered card every sign-in page uses. */
@@ -59,16 +66,32 @@ export function AuthSpinner() {
   )
 }
 
+const MAIL_APPS = [
+  { label: "Open Gmail", href: "https://mail.google.com/mail/u/0/#inbox" },
+  { label: "Open Outlook", href: "https://outlook.live.com/mail/0/" },
+]
+
 /** Shown after an email with a link was sent. */
 export function CheckEmail({
   email,
   what,
   onBack,
+  onResend,
 }: {
   email: string
   what: string
   onBack: () => void
+  /** Sends the email again; offered after a short wait. */
+  onResend?: () => Promise<void>
 }) {
+  const [wait, setWait] = useState(30)
+  const [resending, setResending] = useState(false)
+  useEffect(() => {
+    if (wait <= 0) return
+    const id = setTimeout(() => setWait((value) => value - 1), 1000)
+    return () => clearTimeout(id)
+  }, [wait])
+
   return (
     <AuthCard
       description={
@@ -87,7 +110,38 @@ export function CheckEmail({
         </button>
       }
       title="Check your email"
-    />
+    >
+      <div className="grid gap-2">
+        <div className="grid grid-cols-2 gap-2">
+          {MAIL_APPS.map((app) => (
+            <Button asChild key={app.label} variant="outline">
+              <a href={app.href} rel="noreferrer" target="_blank">
+                {app.label}
+              </a>
+            </Button>
+          ))}
+        </div>
+        {onResend ? (
+          <Button
+            disabled={wait > 0 || resending}
+            onClick={() => {
+              setResending(true)
+              void onResend().finally(() => {
+                setResending(false)
+                setWait(30)
+              })
+            }}
+            variant="ghost"
+          >
+            {resending
+              ? "Sending…"
+              : wait > 0
+                ? `Resend in ${wait}s`
+                : "Resend the email"}
+          </Button>
+        ) : null}
+      </div>
+    </AuthCard>
   )
 }
 

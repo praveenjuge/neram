@@ -44,7 +44,7 @@ import {
 } from "@/components/ui/sidebar"
 import { Logo } from "@/components/logo"
 import { ProjectActions } from "@/components/project-actions"
-import { useProjectPrefetch } from "@/lib/prefetch"
+import { usePrefetch, useProjectPrefetch } from "@/lib/prefetch"
 import { getProjectColorText } from "@/lib/project-colors"
 import { ProjectIcon } from "@/lib/project-icons"
 import { workspaceHref } from "@/lib/workspace"
@@ -156,6 +156,7 @@ function ProjectMenuItem({
 }
 
 function AppSidebar() {
+  const prefetch = usePrefetch()
   const projects = useQuery(api.projects.names)
   const params = useParams({ strict: false })
   const activeProjectId = params.projectId
@@ -185,6 +186,12 @@ function AppSidebar() {
                   tooltip="Tasks"
                 >
                   <Link
+                    onFocus={() =>
+                      prefetch([[api.tasks.listAll, { assignedToMe: true }]])
+                    }
+                    onMouseEnter={() =>
+                      prefetch([[api.tasks.listAll, { assignedToMe: true }]])
+                    }
                     to="/w/$organizationSlug/tasks"
                     params={{ organizationSlug }}
                   >
@@ -202,6 +209,8 @@ function AppSidebar() {
                   tooltip="Sprint"
                 >
                   <Link
+                    onFocus={() => prefetch([[api.sprints.current, {}]])}
+                    onMouseEnter={() => prefetch([[api.sprints.current, {}]])}
                     to="/w/$organizationSlug/sprints"
                     params={{ organizationSlug }}
                   >
@@ -311,34 +320,79 @@ function AppSidebar() {
   )
 }
 
+const CommandPalette = lazy(() =>
+  import("@/components/command-palette").then((mod) => ({
+    default: mod.CommandPalette,
+  }))
+)
+const ShortcutsDialog = lazy(() =>
+  import("@/components/command-palette").then((mod) => ({
+    default: mod.ShortcutsDialog,
+  }))
+)
+
+function isTyping(target: EventTarget | null) {
+  const element = target as HTMLElement | null
+  const tag = element?.tagName
+  return (
+    tag === "INPUT" ||
+    tag === "TEXTAREA" ||
+    tag === "SELECT" ||
+    Boolean(element?.isContentEditable)
+  )
+}
+
+/**
+ * App-wide keys: C for a new task, ⌘K (or Ctrl+K) for the command menu and
+ * ? for the shortcuts sheet. The dialogs load the first time they open.
+ */
 function GlobalAddTask() {
   const [open, setOpen] = useState(false)
+  const [palette, setPalette] = useState(false)
+  const [shortcuts, setShortcuts] = useState(false)
 
   useEffect(() => {
     function onKeyDown(event: KeyboardEvent) {
       if (event.defaultPrevented) return
+      if (
+        (event.metaKey || event.ctrlKey) &&
+        !event.altKey &&
+        event.key.toLowerCase() === "k"
+      ) {
+        event.preventDefault()
+        setPalette((value) => !value)
+        return
+      }
       if (event.metaKey || event.ctrlKey || event.altKey) return
-      const target = event.target as HTMLElement | null
-      const tag = target?.tagName
-      const isTyping =
-        tag === "INPUT" ||
-        tag === "TEXTAREA" ||
-        tag === "SELECT" ||
-        target?.isContentEditable
-      if (isTyping) return
+      if (isTyping(event.target)) return
       if (event.key.toLowerCase() === "c" && !open) {
         event.preventDefault()
         setOpen(true)
+      } else if (event.key === "?") {
+        event.preventDefault()
+        setShortcuts(true)
       }
     }
+    const openNewTask = () => setOpen(true)
+    const openShortcuts = () => setShortcuts(true)
     window.addEventListener("keydown", onKeyDown)
-    return () => window.removeEventListener("keydown", onKeyDown)
+    window.addEventListener("neram:new-task", openNewTask)
+    window.addEventListener("neram:shortcuts", openShortcuts)
+    return () => {
+      window.removeEventListener("keydown", onKeyDown)
+      window.removeEventListener("neram:new-task", openNewTask)
+      window.removeEventListener("neram:shortcuts", openShortcuts)
+    }
   }, [open])
 
   return (
     <>
       <Suspense fallback={null}>
         {open ? <NewTaskDialog onOpenChange={setOpen} open /> : null}
+        {palette ? <CommandPalette onOpenChange={setPalette} open /> : null}
+        {shortcuts ? (
+          <ShortcutsDialog onOpenChange={setShortcuts} open />
+        ) : null}
       </Suspense>
       <div className="pointer-events-none fixed inset-x-0 bottom-0 z-40 flex justify-end p-4 md:p-6">
         <Button

@@ -62,6 +62,7 @@ const selectChip = cn(
  * and footer stay put.
  */
 export function TaskSheet({
+  className,
   project,
   actions,
   title,
@@ -70,6 +71,7 @@ export function TaskSheet({
   children,
   footer,
 }: {
+  className?: string
   project: ReactNode
   actions?: ReactNode
   title: ReactNode
@@ -79,7 +81,12 @@ export function TaskSheet({
   footer: ReactNode
 }) {
   return (
-    <div className="flex max-h-[calc(100dvh-2rem)] min-h-0 flex-col">
+    <div
+      className={cn(
+        "flex max-h-[calc(100dvh-2rem)] min-h-0 flex-col",
+        className
+      )}
+    >
       <header className="flex items-center gap-1 px-4 pt-3 sm:px-5">
         <div className="min-w-0 flex-1">{project}</div>
         {actions}
