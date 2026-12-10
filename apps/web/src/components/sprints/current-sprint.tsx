@@ -1,6 +1,6 @@
 import { useMutation, useQuery } from "convex/react"
 import { differenceInCalendarDays } from "date-fns"
-import { ListPlus, Play, Plus, Square } from "lucide-react"
+import { ListPlus, Play } from "lucide-react"
 import { useState } from "react"
 import { toast } from "sonner"
 
@@ -11,7 +11,6 @@ import {
   type Status,
 } from "@/components/project-board/board-shared"
 import { KanbanBoard } from "@/components/project-board/kanban-board"
-import { NewTaskDialog } from "@/components/project-board/new-task-dialog"
 import { TaskDialog } from "@/components/project-board/task-dialog"
 import { Button } from "@/components/ui/button"
 import {
@@ -22,7 +21,6 @@ import {
   DialogFooter,
   DialogHeader,
   DialogTitle,
-  DialogTrigger,
 } from "@/components/ui/dialog"
 import {
   Sheet,
@@ -45,7 +43,7 @@ export function CurrentSprint() {
   const [openTaskId, setOpenTaskId] = useState<Id<"tasks"> | null>(null)
 
   if (current === undefined) return <Loading />
-  if (current === null) return <EmptyFocus />
+  if (current === null) return <EmptySprint />
 
   const sprintView = current
   const openTasks = sprintView.tasks.filter((task) => task.status !== "done")
@@ -80,43 +78,26 @@ export function CurrentSprint() {
   return (
     <div className="grid gap-6">
       <header className="grid gap-4 border-b pb-5">
-        <div className="flex flex-wrap items-start justify-between gap-4">
-          <div className="grid gap-1">
-            <p className="text-sm font-medium">
+        <div className="flex flex-wrap items-center justify-between gap-4">
+          <p className="text-sm">
+            <span className="font-medium">
               {dateRange(current.sprint.startsAt, current.sprint.endsAt)}
-            </p>
-            <p className="text-xs text-muted-foreground">
+            </span>
+            <span className="text-muted-foreground">
+              {" · "}
               {timeRemaining(current.sprint.endsAt)}
-            </p>
-          </div>
-          <div className="flex flex-wrap gap-2">
-            <NewTaskDialog
-              trigger={
-                <DialogTrigger asChild>
-                  <Button size="sm" variant="outline">
-                    <Plus className="size-3.5" /> Add task
-                  </Button>
-                </DialogTrigger>
-              }
-            />
-            <BacklogSheet />
-            <EndSprintButton unfinished={openTasks.length} />
-          </div>
+            </span>
+          </p>
+          <BacklogSheet />
         </div>
         <GoalEditor initialGoal={current.sprint.goal} />
-        <div className="grid gap-2">
-          <div className="flex items-center justify-between text-xs">
-            <span className="text-muted-foreground">Sprint progress</span>
-            <span className="font-medium">
-              {completed} of {current.tasks.length} completed
-            </span>
-          </div>
+        <div className="flex items-center gap-3">
           <div
             aria-label={`${progress}% complete`}
             aria-valuemax={100}
             aria-valuemin={0}
             aria-valuenow={progress}
-            className="h-1.5 overflow-hidden rounded-full bg-muted"
+            className="h-1.5 flex-1 overflow-hidden rounded-full bg-muted"
             role="progressbar"
           >
             <div
@@ -124,6 +105,9 @@ export function CurrentSprint() {
               style={{ width: `${progress}%` }}
             />
           </div>
+          <span className="text-xs whitespace-nowrap text-muted-foreground">
+            {completed} of {current.tasks.length} done
+          </span>
         </div>
       </header>
       {openTasks.length === 0 ? (
@@ -133,18 +117,7 @@ export function CurrentSprint() {
               ? "Choose a few Backlog tasks to focus on."
               : "Everything in this Sprint is complete."}
           </p>
-          <div className="flex flex-wrap justify-center gap-2">
-            <NewTaskDialog
-              trigger={
-                <DialogTrigger asChild>
-                  <Button size="sm">
-                    <Plus className="size-3.5" /> Add task
-                  </Button>
-                </DialogTrigger>
-              }
-            />
-            <BacklogSheet />
-          </div>
+          <BacklogSheet />
         </div>
       ) : (
         <KanbanBoard
@@ -166,7 +139,7 @@ export function CurrentSprint() {
   )
 }
 
-function EmptyFocus() {
+function EmptySprint() {
   return (
     <div className="grid min-h-[55vh] place-items-center rounded-xl border border-dashed p-8 text-center">
       <div className="grid max-w-sm justify-items-center gap-3">
@@ -180,18 +153,7 @@ function EmptyFocus() {
           Start an optional Sprint with an empty focus list. Your projects and
           Backlog keep working even when no Sprint is active.
         </p>
-        <div className="flex flex-wrap justify-center gap-2">
-          <NewTaskDialog
-            trigger={
-              <DialogTrigger asChild>
-                <Button size="sm" variant="outline">
-                  <Plus className="size-3.5" /> Add task
-                </Button>
-              </DialogTrigger>
-            }
-          />
-          <StartSprintDialog trigger={<Button>Start a Sprint</Button>} />
-        </div>
+        <StartSprintDialog trigger={<Button>Start a Sprint</Button>} />
       </div>
     </div>
   )
@@ -220,17 +182,20 @@ function BacklogSheet() {
   )
 }
 
-function EndSprintButton({ unfinished }: { unfinished: number }) {
+/** Confirms ending the current Sprint; opened from the Sprint page's menu. */
+export function EndSprintDialog({
+  open,
+  onOpenChange: setOpen,
+  unfinished,
+}: {
+  open: boolean
+  onOpenChange: (open: boolean) => void
+  unfinished: number
+}) {
   const end = useMutation(api.sprints.end)
-  const [open, setOpen] = useState(false)
 
   return (
     <Dialog onOpenChange={setOpen} open={open}>
-      <DialogTrigger asChild>
-        <Button size="sm" variant="outline">
-          <Square /> End Sprint
-        </Button>
-      </DialogTrigger>
       <DialogContent>
         <DialogHeader>
           <DialogTitle>End this Sprint?</DialogTitle>

@@ -1,6 +1,11 @@
 import { describe, expect, test } from "vitest"
 
-import { validateTaskSearch } from "./task-search"
+import {
+  formatDueFilters,
+  parseDueFilters,
+  validateTaskSearch,
+  validateTasksBoardSearch,
+} from "./task-search"
 
 describe("validateTaskSearch", () => {
   test("keeps string ids", () => {
@@ -18,10 +23,42 @@ describe("validateTaskSearch", () => {
   })
 
   test("treats missing, null, and empty values as absent", () => {
-    expect(validateTaskSearch({})).toEqual({ task: undefined, comment: undefined })
+    expect(validateTaskSearch({})).toEqual({
+      task: undefined,
+      comment: undefined,
+    })
     expect(validateTaskSearch({ task: null, comment: "" })).toEqual({
       task: undefined,
       comment: undefined,
     })
+  })
+})
+
+describe("validateTasksBoardSearch", () => {
+  test("keeps known views and due filters in a stable order", () => {
+    expect(
+      validateTasksBoardSearch({ view: "all", due: "noDueDate,overdue" })
+    ).toEqual({
+      task: undefined,
+      comment: undefined,
+      view: "all",
+      due: "overdue,noDueDate",
+    })
+  })
+
+  test("drops unknown values", () => {
+    expect(validateTasksBoardSearch({ view: "mine", due: "soon" })).toEqual({
+      task: undefined,
+      comment: undefined,
+      view: undefined,
+      due: undefined,
+    })
+  })
+
+  test("round-trips due filters", () => {
+    const filters = parseDueFilters("dueSoon,overdue")
+    expect([...filters]).toEqual(["overdue", "dueSoon"])
+    expect(formatDueFilters(filters)).toBe("overdue,dueSoon")
+    expect(formatDueFilters(new Set())).toBeUndefined()
   })
 })

@@ -1,7 +1,7 @@
-import { createFileRoute } from "@tanstack/react-router"
+import { createFileRoute, Link } from "@tanstack/react-router"
 import { useMutation, usePaginatedQuery } from "convex/react"
 import type { FunctionReturnType } from "convex/server"
-import { ArchiveRestore, Inbox, Trash2 } from "lucide-react"
+import { ArchiveRestore, ArrowLeft, Inbox, Trash2 } from "lucide-react"
 import { toast } from "sonner"
 
 import { api } from "@neram/convex/api"
@@ -34,6 +34,7 @@ type ArchivedProject = FunctionReturnType<
 const PAGE_SIZE = 30
 
 function ArchivedPage() {
+  const { organizationSlug } = Route.useParams()
   const { results, status, loadMore } = usePaginatedQuery(
     api.projects.listArchived,
     {},
@@ -41,8 +42,15 @@ function ArchivedPage() {
   )
 
   return (
-    <section className="mx-auto grid w-full max-w-6xl gap-6 p-5">
+    <section className="mx-auto grid w-full max-w-7xl gap-5 p-5">
       <div className="grid gap-1">
+        <Link
+          className="flex w-fit items-center gap-1 text-sm text-muted-foreground transition hover:text-foreground"
+          params={{ organizationSlug }}
+          to="/w/$organizationSlug/dashboard"
+        >
+          <ArrowLeft className="size-4" /> Projects
+        </Link>
         <h1 className="font-heading text-lg font-medium">Archived projects</h1>
         <p className="text-sm text-muted-foreground">
           Unarchive a project to bring it back, or permanently delete it here.

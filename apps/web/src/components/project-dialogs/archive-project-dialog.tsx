@@ -47,9 +47,9 @@ export function ArchiveProjectDialog({
         <DialogHeader>
           <DialogTitle>Archive {name}?</DialogTitle>
           <DialogDescription>
-            This hides the project and its tasks from your dashboard and
-            sidebar. You can unarchive or permanently delete it later from the
-            Archived page.
+            This hides the project and its tasks from your Projects page and
+            sidebar. You can unarchive or permanently delete it later under
+            Archived projects.
           </DialogDescription>
         </DialogHeader>
         <DialogFooter>

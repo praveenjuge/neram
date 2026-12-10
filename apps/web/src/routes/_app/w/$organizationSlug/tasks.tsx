@@ -13,7 +13,7 @@ import {
 } from "@/components/project-board/board-shared"
 import { KanbanBoard } from "@/components/project-board/kanban-board"
 import { incompleteSubtasksToast } from "@/components/project-board/incomplete-subtasks-toast"
-import { NewTaskDialog } from "@/components/project-board/new-task-dialog"
+import { AddTaskButton } from "@/components/project-board/new-task-dialog"
 import { TaskDialog } from "@/components/project-board/task-dialog"
 import { Badge } from "@/components/ui/badge"
 import { Button } from "@/components/ui/button"
@@ -22,19 +22,21 @@ import { parseDueDate } from "@/lib/dates"
 import { dataFromError, messageFromError } from "@/lib/errors"
 import { moveTaskOptimistic } from "@/lib/optimistic"
 import { cn } from "@/lib/utils"
-import { validateTaskSearch } from "@/lib/task-search"
+import {
+  type AssigneeView,
+  type DueFilter,
+  formatDueFilters,
+  parseDueFilters,
+  validateTasksBoardSearch,
+} from "@/lib/task-search"
 
 export const Route = createFileRoute("/_app/w/$organizationSlug/tasks")({
-  validateSearch: validateTaskSearch,
+  validateSearch: validateTasksBoardSearch,
   head: () => ({ meta: [{ title: "Tasks — Neram" }] }),
   component: TasksPage,
 })
 
 type Task = FunctionReturnType<typeof api.tasks.listAll>[number]
-
-type DueFilter = "overdue" | "dueSoon" | "noDueDate"
-
-type AssigneeView = "mine" | "unassigned" | "all"
 
 function startOfToday() {
   const date = new Date()
@@ -75,6 +77,12 @@ function matchesDueFilters(
   return false
 }
 
+const assigneeViews: { value: AssigneeView; label: string }[] = [
+  { value: "mine", label: "Assigned to me" },
+  { value: "unassigned", label: "Unassigned" },
+  { value: "all", label: "All" },
+]
+
 function FilterChip({
   active,
   children,
@@ -103,7 +111,10 @@ function FilterChip({
 function TasksPage() {
   const router = useRouter()
   const navigate = useNavigate({ from: Route.fullPath })
-  const { task: urlTaskId = null } = Route.useSearch()
+  const search = Route.useSearch()
+  const urlTaskId = search.task ?? null
+  const assigneeView: AssigneeView = search.view ?? "mine"
+  const dueFilters = useMemo(() => parseDueFilters(search.due), [search.due])
 
   // Drive the dialog from local state so it opens instantly on click. The URL
   // mirrors it for deep links and the back button, and state reconciles from
@@ -142,8 +153,26 @@ function TasksPage() {
   // Which assignee slice is on the board; "mine" is the default view. "Mine"
   // is served by the server, "Unassigned" and "All" load every task across
   // accessible projects and filter client-side.
-  const [assigneeView, setAssigneeView] = useState<AssigneeView>("mine")
-  const [dueFilters, setDueFilters] = useState<Set<DueFilter>>(() => new Set())
+  function setFilters(next: { view?: AssigneeView; due?: Set<DueFilter> }) {
+    void navigate({
+      search: (prev) => ({
+        ...prev,
+        view:
+          "view" in next
+            ? next.view === "mine"
+              ? undefined
+              : next.view
+            : prev.view,
+        due: next.due ? formatDueFilters(next.due) : prev.due,
+      }),
+      replace: true,
+      resetScroll: false,
+    })
+  }
+
+  function setAssigneeView(view: AssigneeView) {
+    setFilters({ view })
+  }
 
   const tasks = useQuery(api.tasks.listAll, {
     assignedToMe: assigneeView === "mine",
@@ -179,17 +208,14 @@ function TasksPage() {
   const hasActiveFilters = assigneeView !== "mine" || dueFilters.size > 0
 
   function clearFilters() {
-    setAssigneeView("mine")
-    setDueFilters(new Set())
+    setFilters({ view: "mine", due: new Set() })
   }
 
   function toggleDueFilter(filter: DueFilter) {
-    setDueFilters((current) => {
-      const next = new Set(current)
-      if (next.has(filter)) next.delete(filter)
-      else next.add(filter)
-      return next
-    })
+    const next = new Set(dueFilters)
+    if (next.has(filter)) next.delete(filter)
+    else next.add(filter)
+    setFilters({ due: next })
   }
 
   async function handleDrop(
@@ -282,28 +308,34 @@ function TasksPage() {
                 Clear filters
               </Button>
             ) : null}
-            <NewTaskDialog />
+            <AddTaskButton />
           </div>
         </div>
         <div className="flex flex-wrap items-center gap-2">
-          <FilterChip
-            active={assigneeView === "mine"}
-            onClick={() => setAssigneeView("mine")}
+          <div
+            aria-label="Assignee"
+            className="inline-flex h-7 items-center rounded-full border bg-background p-0.5"
+            role="radiogroup"
           >
-            Assigned to me
-          </FilterChip>
-          <FilterChip
-            active={assigneeView === "unassigned"}
-            onClick={() => setAssigneeView("unassigned")}
-          >
-            Unassigned
-          </FilterChip>
-          <FilterChip
-            active={assigneeView === "all"}
-            onClick={() => setAssigneeView("all")}
-          >
-            All
-          </FilterChip>
+            {assigneeViews.map((view) => (
+              <button
+                aria-checked={assigneeView === view.value}
+                className={cn(
+                  "h-full rounded-full px-2.5 text-xs transition",
+                  assigneeView === view.value
+                    ? "bg-primary text-primary-foreground"
+                    : "text-muted-foreground hover:text-foreground"
+                )}
+                key={view.value}
+                onClick={() => setAssigneeView(view.value)}
+                role="radio"
+                type="button"
+              >
+                {view.label}
+              </button>
+            ))}
+          </div>
+          <span aria-hidden="true" className="mx-1 h-4 w-px bg-border" />
           <FilterChip
             active={dueFilters.has("overdue")}
             onClick={() => toggleDueFilter("overdue")}
