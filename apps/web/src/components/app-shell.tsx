@@ -180,23 +180,6 @@ function AppSidebar() {
                 <SidebarMenuButton
                   asChild
                   isActive={
-                    pathname === workspaceHref(organizationSlug, "/sprints")
-                  }
-                  tooltip="Sprint"
-                >
-                  <Link
-                    to="/w/$organizationSlug/sprints"
-                    params={{ organizationSlug }}
-                  >
-                    <IterationCcw />
-                    <span>Sprint</span>
-                  </Link>
-                </SidebarMenuButton>
-              </SidebarMenuItem>
-              <SidebarMenuItem>
-                <SidebarMenuButton
-                  asChild
-                  isActive={
                     pathname === workspaceHref(organizationSlug, "/tasks")
                   }
                   tooltip="Tasks"
@@ -207,6 +190,23 @@ function AppSidebar() {
                   >
                     <ListTodo />
                     <span>Tasks</span>
+                  </Link>
+                </SidebarMenuButton>
+              </SidebarMenuItem>
+              <SidebarMenuItem>
+                <SidebarMenuButton
+                  asChild
+                  isActive={
+                    pathname === workspaceHref(organizationSlug, "/sprints")
+                  }
+                  tooltip="Sprint"
+                >
+                  <Link
+                    to="/w/$organizationSlug/sprints"
+                    params={{ organizationSlug }}
+                  >
+                    <IterationCcw />
+                    <span>Sprint</span>
                   </Link>
                 </SidebarMenuButton>
               </SidebarMenuItem>

@@ -49,8 +49,8 @@ import com.praveenjuge.neram.ui.tasks.MyTasksScreen
 import com.praveenjuge.neram.ui.tasks.TaskScreen
 
 private enum class Section(val label: String, val icon: ImageVector, val root: Route) {
-    Sprint("Sprint", Icons.Outlined.CenterFocusStrong, Route.Sprint),
     Tasks("My Tasks", Icons.AutoMirrored.Outlined.List, Route.MyTasks),
+    Sprint("Sprint", Icons.Outlined.CenterFocusStrong, Route.Sprint),
     Home("Projects", Icons.Outlined.Folder, Route.Home),
     Activity("Activity", Icons.Outlined.History, Route.Activity),
 }
@@ -61,7 +61,7 @@ private enum class Section(val label: String, val icon: ImageVector, val root: R
  */
 @Composable
 fun MainScaffold(isConnected: Boolean, links: DeepLinkRouter, workspaceId: String) {
-    var selected by rememberSaveable { mutableStateOf(Section.Sprint) }
+    var selected by rememberSaveable { mutableStateOf(Section.Tasks) }
     val stacks = Section.entries.associateWith { rememberNavBackStack(it.root) }
 
     // Opens an App Link for this workspace: picks its tab and builds that tab's stack.

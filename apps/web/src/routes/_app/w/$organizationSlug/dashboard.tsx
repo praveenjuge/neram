@@ -1,10 +1,10 @@
 import { createFileRoute, redirect } from "@tanstack/react-router"
 
-// The project list lives in the sidebar now; old links land on Sprint.
+// The project list lives in the sidebar now; old links land on Tasks.
 export const Route = createFileRoute("/_app/w/$organizationSlug/dashboard")({
   beforeLoad: ({ params }) => {
     throw redirect({
-      to: "/w/$organizationSlug/sprints",
+      to: "/w/$organizationSlug/tasks",
       params,
       replace: true,
     })

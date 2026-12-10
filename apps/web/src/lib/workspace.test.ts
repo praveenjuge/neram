@@ -35,7 +35,7 @@ describe("workspaceGateState", () => {
 
 describe("workspaceHref", () => {
   it("rejects slugs that aren't slugs", () => {
-    expect(workspaceHref("acme")).toBe("/w/acme/sprints")
+    expect(workspaceHref("acme")).toBe("/w/acme/tasks")
     expect(workspaceHref("../evil")).toBe("/")
   })
 })

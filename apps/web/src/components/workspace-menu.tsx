@@ -77,7 +77,7 @@ export function WorkspaceMenu() {
             <DropdownMenuItem asChild key={workspace.organizationId}>
               <Link
                 params={{ organizationSlug: workspace.slug }}
-                to="/w/$organizationSlug/sprints"
+                to="/w/$organizationSlug/tasks"
               >
                 <WorkspaceMark name={workspace.name} />
                 <span className="min-w-0 flex-1 truncate">

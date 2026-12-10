@@ -149,8 +149,8 @@ function ProjectPage() {
     return (
       <section className="mx-auto grid w-full max-w-7xl grid-cols-1 gap-4 p-5">
         <Button asChild className="w-fit" size="sm" variant="ghost">
-          <Link to="/w/$organizationSlug/sprints" params={{ organizationSlug }}>
-            <ArrowLeft /> Back to Sprint
+          <Link to="/w/$organizationSlug/tasks" params={{ organizationSlug }}>
+            <ArrowLeft /> Back to Tasks
           </Link>
         </Button>
         <Card className="items-center gap-2 border border-dashed py-12 text-center shadow-none ring-0">
