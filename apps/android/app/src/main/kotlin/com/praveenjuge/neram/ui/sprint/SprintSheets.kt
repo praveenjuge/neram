@@ -14,8 +14,6 @@ import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.selection.selectable
 import androidx.compose.foundation.selection.selectableGroup
 import androidx.compose.foundation.selection.toggleable
-import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.outlined.Search
 import androidx.compose.material3.Button
 import androidx.compose.material3.Checkbox
 import androidx.compose.material3.ExperimentalMaterial3Api
@@ -54,6 +52,8 @@ import com.praveenjuge.neram.ui.common.LiveContent
 import com.praveenjuge.neram.ui.common.pageFooter
 import com.praveenjuge.neram.ui.common.rememberHoldingSheetState
 import com.praveenjuge.neram.ui.tasks.TaskRow
+import com.praveenjuge.vadivam.VadivamIcons
+import com.praveenjuge.vadivam.icons.Search
 import kotlinx.coroutines.launch
 
 private const val GOAL_LIMIT = 500
@@ -273,7 +273,7 @@ fun BacklogSheet(viewModel: SprintViewModel, isConnected: Boolean, onDismiss: ()
             value = search,
             onValueChange = { search = it },
             placeholder = { Text("Search Backlog") },
-            leadingIcon = { Icon(Icons.Outlined.Search, contentDescription = null) },
+            leadingIcon = { Icon(VadivamIcons.Search, contentDescription = null) },
             singleLine = true,
             modifier = Modifier.fillMaxWidth(),
         )

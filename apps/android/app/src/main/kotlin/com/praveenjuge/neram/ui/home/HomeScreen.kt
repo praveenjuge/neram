@@ -9,12 +9,6 @@ import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
-import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.outlined.Add
-import androidx.compose.material.icons.outlined.Archive
-import androidx.compose.material.icons.outlined.CreateNewFolder
-import androidx.compose.material.icons.outlined.Edit
-import androidx.compose.material.icons.outlined.PersonAdd
 import androidx.compose.material3.Button
 import androidx.compose.material3.DropdownMenu
 import androidx.compose.material3.DropdownMenuItem
@@ -55,6 +49,12 @@ import com.praveenjuge.neram.ui.projects.InviteSheet
 import com.praveenjuge.neram.ui.projects.Invites
 import com.praveenjuge.neram.ui.projects.ProjectActions
 import com.praveenjuge.neram.ui.projects.ProjectEditorSheet
+import com.praveenjuge.vadivam.VadivamIcons
+import com.praveenjuge.vadivam.icons.Archive
+import com.praveenjuge.vadivam.icons.FolderPlus
+import com.praveenjuge.vadivam.icons.Pencil
+import com.praveenjuge.vadivam.icons.Plus
+import com.praveenjuge.vadivam.icons.UserPlus
 import dagger.hilt.android.lifecycle.HiltViewModel
 import javax.inject.Inject
 
@@ -164,12 +164,12 @@ private fun AddMenu(
     Box {
         var open by remember { mutableStateOf(false) }
         IconButton(onClick = { open = true }) {
-            Icon(Icons.Outlined.Add, contentDescription = "Add")
+            Icon(VadivamIcons.Plus, contentDescription = "Add")
         }
         DropdownMenu(expanded = open, onDismissRequest = { open = false }) {
             DropdownMenuItem(
                 text = { Text("New Project") },
-                leadingIcon = { Icon(Icons.Outlined.CreateNewFolder, null) },
+                leadingIcon = { Icon(VadivamIcons.FolderPlus, null) },
                 enabled = enabled,
                 onClick = {
                     open = false
@@ -179,7 +179,7 @@ private fun AddMenu(
             if (isAdmin) {
                 DropdownMenuItem(
                     text = { Text("Share Projects") },
-                    leadingIcon = { Icon(Icons.Outlined.PersonAdd, null) },
+                    leadingIcon = { Icon(VadivamIcons.UserPlus, null) },
                     enabled = enabled,
                     onClick = {
                         open = false
@@ -189,7 +189,7 @@ private fun AddMenu(
                 HorizontalDivider()
                 DropdownMenuItem(
                     text = { Text("Archived Projects") },
-                    leadingIcon = { Icon(Icons.Outlined.Archive, null) },
+                    leadingIcon = { Icon(VadivamIcons.Archive, null) },
                     onClick = {
                         open = false
                         onArchived()
@@ -232,7 +232,7 @@ private fun ProjectRow(
         DropdownMenu(expanded = menu, onDismissRequest = { menu = false }) {
             DropdownMenuItem(
                 text = { Text("Edit") },
-                leadingIcon = { Icon(Icons.Outlined.Edit, null) },
+                leadingIcon = { Icon(VadivamIcons.Pencil, null) },
                 enabled = enabled,
                 onClick = {
                     menu = false
@@ -242,7 +242,7 @@ private fun ProjectRow(
             if (project.role == OrganizationRole.Admin) {
                 DropdownMenuItem(
                     text = { Text("Archive") },
-                    leadingIcon = { Icon(Icons.Outlined.Archive, null) },
+                    leadingIcon = { Icon(VadivamIcons.Archive, null) },
                     enabled = enabled,
                     onClick = {
                         menu = false

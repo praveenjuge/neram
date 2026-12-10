@@ -3,9 +3,6 @@ package com.praveenjuge.neram.ui.tasks
 import androidx.compose.foundation.interaction.MutableInteractionSource
 import androidx.compose.foundation.interaction.PressInteraction
 import androidx.compose.foundation.layout.fillMaxWidth
-import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.outlined.CalendarToday
-import androidx.compose.material.icons.outlined.Close
 import androidx.compose.material3.DatePicker
 import androidx.compose.material3.DatePickerDialog
 import androidx.compose.material3.DropdownMenuItem
@@ -35,6 +32,9 @@ import com.praveenjuge.neram.data.model.DocumentId
 import com.praveenjuge.neram.data.model.Member
 import com.praveenjuge.neram.data.model.ProjectName
 import com.praveenjuge.neram.ui.common.ProjectBadge
+import com.praveenjuge.vadivam.VadivamIcons
+import com.praveenjuge.vadivam.icons.Calendar
+import com.praveenjuge.vadivam.icons.X
 import java.time.Instant
 import java.time.LocalDate
 import java.time.ZoneOffset
@@ -156,12 +156,12 @@ fun DueDateField(
         placeholder = { Text("No due date") },
         singleLine = true,
         interactionSource = presses,
-        leadingIcon = { Icon(Icons.Outlined.CalendarToday, contentDescription = null) },
+        leadingIcon = { Icon(VadivamIcons.Calendar, contentDescription = null) },
         trailingIcon =
             if (date != null) {
                 {
                     IconButton(onClick = { onChange(null) }, enabled = enabled) {
-                        Icon(Icons.Outlined.Close, contentDescription = "Remove Due Date")
+                        Icon(VadivamIcons.X, contentDescription = "Remove Due Date")
                     }
                 }
             } else null,

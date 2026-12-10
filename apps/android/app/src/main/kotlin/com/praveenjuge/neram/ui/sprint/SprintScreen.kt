@@ -10,11 +10,6 @@ import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
-import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.automirrored.outlined.Undo
-import androidx.compose.material.icons.outlined.CalendarMonth
-import androidx.compose.material.icons.outlined.History
-import androidx.compose.material.icons.outlined.MoreVert
 import androidx.compose.material3.Button
 import androidx.compose.material3.ButtonDefaults
 import androidx.compose.material3.DropdownMenu
@@ -62,6 +57,11 @@ import com.praveenjuge.neram.ui.tasks.NewTaskSheet
 import com.praveenjuge.neram.ui.tasks.RowAction
 import com.praveenjuge.neram.ui.tasks.TaskBoard
 import com.praveenjuge.neram.ui.tasks.TaskMoves
+import com.praveenjuge.vadivam.VadivamIcons
+import com.praveenjuge.vadivam.icons.CalendarDays
+import com.praveenjuge.vadivam.icons.EllipsisVertical
+import com.praveenjuge.vadivam.icons.RotateCcwClock
+import com.praveenjuge.vadivam.icons.Undo2
 import dagger.hilt.android.lifecycle.HiltViewModel
 import javax.inject.Inject
 import kotlinx.coroutines.launch
@@ -136,12 +136,12 @@ fun SprintScreen(
             Box {
                 var menu by remember { mutableStateOf(false) }
                 IconButton(onClick = { menu = true }) {
-                    Icon(Icons.Outlined.MoreVert, contentDescription = "Sprint options")
+                    Icon(VadivamIcons.EllipsisVertical, contentDescription = "Sprint options")
                 }
                 DropdownMenu(expanded = menu, onDismissRequest = { menu = false }) {
                     DropdownMenuItem(
                         text = { Text("History") },
-                        leadingIcon = { Icon(Icons.Outlined.History, null) },
+                        leadingIcon = { Icon(VadivamIcons.RotateCcwClock, null) },
                         onClick = {
                             menu = false
                             sheet = Sheet.History
@@ -149,7 +149,7 @@ fun SprintScreen(
                     )
                     DropdownMenuItem(
                         text = { Text("Default Duration") },
-                        leadingIcon = { Icon(Icons.Outlined.CalendarMonth, null) },
+                        leadingIcon = { Icon(VadivamIcons.CalendarDays, null) },
                         // Before the setting first loads, a failed load can be retried from here.
                         enabled = defaultDuration != null || workspaceFailed,
                         onClick = {
@@ -254,7 +254,7 @@ private fun ActiveSprint(
             },
         rowActions = { task ->
             listOf(
-                RowAction("Return to Backlog", Icons.AutoMirrored.Outlined.Undo) {
+                RowAction("Return to Backlog", VadivamIcons.Undo2) {
                     viewModel.run(Calls.returnToBacklog(listOf(task.id)))
                 }
             )

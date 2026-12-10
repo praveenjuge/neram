@@ -2,10 +2,6 @@ package com.praveenjuge.neram.ui.common
 
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.padding
-import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.automirrored.outlined.Logout
-import androidx.compose.material.icons.outlined.Add
-import androidx.compose.material.icons.outlined.Check
 import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.DropdownMenu
 import androidx.compose.material3.DropdownMenuItem
@@ -33,6 +29,10 @@ import com.praveenjuge.neram.data.Account
 import com.praveenjuge.neram.data.Calls
 import com.praveenjuge.neram.data.NeramClient
 import com.praveenjuge.neram.data.Queries
+import com.praveenjuge.vadivam.VadivamIcons
+import com.praveenjuge.vadivam.icons.Check
+import com.praveenjuge.vadivam.icons.LogOut
+import com.praveenjuge.vadivam.icons.Plus
 import dagger.hilt.android.lifecycle.HiltViewModel
 import javax.inject.Inject
 import kotlinx.coroutines.launch
@@ -85,7 +85,7 @@ fun WorkspaceSwitcher(viewModel: WorkspaceMenuViewModel = hiltViewModel()) {
                     }
                 },
                 trailingIcon = {
-                    if (workspace.active) Icon(Icons.Outlined.Check, contentDescription = "Active")
+                    if (workspace.active) Icon(VadivamIcons.Check, contentDescription = "Active")
                 },
                 onClick = {
                     open = false
@@ -96,7 +96,7 @@ fun WorkspaceSwitcher(viewModel: WorkspaceMenuViewModel = hiltViewModel()) {
         if (list.isNotEmpty()) HorizontalDivider()
         DropdownMenuItem(
             text = { Text("New workspace") },
-            leadingIcon = { Icon(Icons.Outlined.Add, contentDescription = null) },
+            leadingIcon = { Icon(VadivamIcons.Plus, contentDescription = null) },
             onClick = {
                 open = false
                 creating = true
@@ -160,7 +160,7 @@ fun AccountButton(viewModel: WorkspaceMenuViewModel = hiltViewModel()) {
         }
         DropdownMenuItem(
             text = { Text("Sign out") },
-            leadingIcon = { Icon(Icons.AutoMirrored.Outlined.Logout, contentDescription = null) },
+            leadingIcon = { Icon(VadivamIcons.LogOut, contentDescription = null) },
             onClick = {
                 open = false
                 viewModel.signOut()

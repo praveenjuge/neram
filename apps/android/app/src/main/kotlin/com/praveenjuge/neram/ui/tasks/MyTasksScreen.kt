@@ -9,8 +9,6 @@ import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.rememberScrollState
-import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.outlined.Add
 import androidx.compose.material3.FilterChip
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
@@ -40,6 +38,8 @@ import com.praveenjuge.neram.ui.common.LiveQuery
 import com.praveenjuge.neram.ui.common.LocalIsConnected
 import com.praveenjuge.neram.ui.common.LocalWorkspaceViewModelStoreOwner
 import com.praveenjuge.neram.ui.common.TopLevelScreen
+import com.praveenjuge.vadivam.VadivamIcons
+import com.praveenjuge.vadivam.icons.Plus
 import dagger.hilt.android.lifecycle.HiltViewModel
 import javax.inject.Inject
 
@@ -90,7 +90,7 @@ fun MyTasksScreen(
         "Tasks",
         actions = {
             IconButton(onClick = { creating = true }, enabled = isConnected) {
-                Icon(Icons.Outlined.Add, contentDescription = "New Task")
+                Icon(VadivamIcons.Plus, contentDescription = "New Task")
             }
         },
     ) { padding ->

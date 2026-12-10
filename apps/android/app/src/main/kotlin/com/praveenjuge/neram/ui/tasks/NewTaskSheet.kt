@@ -8,8 +8,6 @@ import androidx.compose.foundation.layout.navigationBarsPadding
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.verticalScroll
-import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.outlined.Add
 import androidx.compose.material3.Button
 import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.Icon
@@ -45,6 +43,8 @@ import com.praveenjuge.neram.ui.common.Live
 import com.praveenjuge.neram.ui.common.LiveQuery
 import com.praveenjuge.neram.ui.common.LocalUserId
 import com.praveenjuge.neram.ui.common.rememberHoldingSheetState
+import com.praveenjuge.vadivam.VadivamIcons
+import com.praveenjuge.vadivam.icons.Plus
 import dagger.hilt.android.lifecycle.HiltViewModel
 import javax.inject.Inject
 import kotlinx.coroutines.launch
@@ -191,7 +191,7 @@ fun NewTaskSheet(
                 )
             } else {
                 TextButton(onClick = { showsDetails = true }) {
-                    Icon(Icons.Outlined.Add, contentDescription = null)
+                    Icon(VadivamIcons.Plus, contentDescription = null)
                     Text("Add Details", modifier = Modifier.padding(start = 8.dp))
                 }
             }

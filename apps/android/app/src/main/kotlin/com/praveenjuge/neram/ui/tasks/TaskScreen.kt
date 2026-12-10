@@ -14,10 +14,6 @@ import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.rememberLazyListState
 import androidx.compose.foundation.text.KeyboardActions
 import androidx.compose.foundation.text.KeyboardOptions
-import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.outlined.Delete
-import androidx.compose.material.icons.outlined.MoreVert
-import androidx.compose.material.icons.outlined.WarningAmber
 import androidx.compose.material3.Button
 import androidx.compose.material3.Card
 import androidx.compose.material3.CardDefaults
@@ -65,6 +61,10 @@ import com.praveenjuge.neram.ui.common.LiveQuery
 import com.praveenjuge.neram.ui.common.LocalIsConnected
 import com.praveenjuge.neram.ui.common.LocalUserId
 import com.praveenjuge.neram.ui.common.Message
+import com.praveenjuge.vadivam.VadivamIcons
+import com.praveenjuge.vadivam.icons.EllipsisVertical
+import com.praveenjuge.vadivam.icons.Trash
+import com.praveenjuge.vadivam.icons.TriangleExclamationPoint
 import dagger.assisted.Assisted
 import dagger.assisted.AssistedFactory
 import dagger.assisted.AssistedInject
@@ -196,12 +196,12 @@ fun TaskScreen(
                 Box {
                     var menu by remember { mutableStateOf(false) }
                     IconButton(onClick = { menu = true }) {
-                        Icon(Icons.Outlined.MoreVert, contentDescription = "More")
+                        Icon(VadivamIcons.EllipsisVertical, contentDescription = "More")
                     }
                     DropdownMenu(expanded = menu, onDismissRequest = { menu = false }) {
                         DropdownMenuItem(
                             text = { Text("Delete Task…") },
-                            leadingIcon = { Icon(Icons.Outlined.Delete, null) },
+                            leadingIcon = { Icon(VadivamIcons.Trash, null) },
                             enabled = enabled,
                             onClick = {
                                 menu = false
@@ -426,7 +426,7 @@ private fun ConflictBanner(
                 horizontalArrangement = Arrangement.spacedBy(8.dp),
                 verticalAlignment = Alignment.CenterVertically,
             ) {
-                Icon(Icons.Outlined.WarningAmber, contentDescription = null)
+                Icon(VadivamIcons.TriangleExclamationPoint, contentDescription = null)
                 Text("The $name changed elsewhere.")
             }
             Row(

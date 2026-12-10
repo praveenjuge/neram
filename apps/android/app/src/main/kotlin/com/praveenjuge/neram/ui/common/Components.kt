@@ -9,8 +9,6 @@ import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.lazy.LazyListScope
-import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.automirrored.outlined.ArrowBack
 import androidx.compose.material3.Button
 import androidx.compose.material3.CircularProgressIndicator
 import androidx.compose.material3.ExperimentalMaterial3Api
@@ -28,6 +26,8 @@ import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import com.praveenjuge.neram.data.PagedQuery
+import com.praveenjuge.vadivam.VadivamIcons
+import com.praveenjuge.vadivam.icons.ArrowLeft
 
 /**
  * A top-level screen: title, workspace switcher, and the account button, like the web's shell.
@@ -69,7 +69,7 @@ fun DetailScreen(
             TopAppBar(
                 navigationIcon = {
                     IconButton(onClick = onBack) {
-                        Icon(Icons.AutoMirrored.Outlined.ArrowBack, contentDescription = "Back")
+                        Icon(VadivamIcons.ArrowLeft, contentDescription = "Back")
                     }
                 },
                 title = { Text(title, maxLines = 1, overflow = TextOverflow.Ellipsis) },

@@ -113,7 +113,7 @@ dependencies {
     implementation(libs.compose.material3.navigation.suite)
     implementation(libs.compose.material3.adaptive)
     implementation(libs.compose.material3.adaptive.navigation3)
-    implementation(libs.compose.material.icons)
+    implementation(libs.vadivam.compose)
     debugImplementation(libs.compose.ui.tooling)
 
     implementation(libs.hilt.android)
