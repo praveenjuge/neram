@@ -20,7 +20,6 @@ import { Route as SitemapDotxmlRouteImport } from './routes/sitemap[.]xml'
 import { Route as DotwellKnownAppleAppSiteAssociationRouteImport } from './routes/[.]well-known/apple-app-site-association'
 import { Route as DotwellKnownNeramAgentDotjsonRouteImport } from './routes/[.]well-known/neram-agent[.]json'
 import { Route as AppDeviceRouteImport } from './routes/_app/device'
-import { Route as AppForgotPasswordRouteImport } from './routes/_app/forgot-password'
 import { Route as AppInviteRouteImport } from './routes/_app/invite'
 import { Route as AppSignInRouteImport } from './routes/_app/sign-in'
 import { Route as AppSignUpRouteImport } from './routes/_app/sign-up'
@@ -28,8 +27,6 @@ import { Route as ApiAgentConfigRouteImport } from './routes/api/agent-config'
 import { Route as DocsSplatRouteImport } from './routes/docs/$'
 import { Route as DocsChar123Char125DotmdRouteImport } from './routes/docs/{$}[.]md'
 import { Route as AppAuthMagicLinkRouteImport } from './routes/_app/auth/magic-link'
-import { Route as AppAuthResetPasswordRouteImport } from './routes/_app/auth/reset-password'
-import { Route as AppAuthVerifyRouteImport } from './routes/_app/auth/verify'
 import { Route as AppWIndexRouteImport } from './routes/_app/w/index'
 import { Route as AppWOrganizationSlugRouteRouteImport } from './routes/_app/w/$organizationSlug/route'
 import { Route as AppWOrganizationSlugActivityRouteImport } from './routes/_app/w/$organizationSlug/activity'
@@ -96,11 +93,6 @@ const AppDeviceRoute = AppDeviceRouteImport.update({
   path: '/device',
   getParentRoute: () => AppRoute,
 } as any)
-const AppForgotPasswordRoute = AppForgotPasswordRouteImport.update({
-  id: '/forgot-password',
-  path: '/forgot-password',
-  getParentRoute: () => AppRoute,
-} as any)
 const AppInviteRoute = AppInviteRouteImport.update({
   id: '/invite',
   path: '/invite',
@@ -134,16 +126,6 @@ const DocsChar123Char125DotmdRoute = DocsChar123Char125DotmdRouteImport.update({
 const AppAuthMagicLinkRoute = AppAuthMagicLinkRouteImport.update({
   id: '/auth/magic-link',
   path: '/auth/magic-link',
-  getParentRoute: () => AppRoute,
-} as any)
-const AppAuthResetPasswordRoute = AppAuthResetPasswordRouteImport.update({
-  id: '/auth/reset-password',
-  path: '/auth/reset-password',
-  getParentRoute: () => AppRoute,
-} as any)
-const AppAuthVerifyRoute = AppAuthVerifyRouteImport.update({
-  id: '/auth/verify',
-  path: '/auth/verify',
   getParentRoute: () => AppRoute,
 } as any)
 const AppWIndexRoute = AppWIndexRouteImport.update({
@@ -211,7 +193,6 @@ export interface FileRoutesByFullPath {
   '/.well-known/apple-app-site-association': typeof DotwellKnownAppleAppSiteAssociationRoute
   '/.well-known/neram-agent.json': typeof DotwellKnownNeramAgentDotjsonRoute
   '/device': typeof AppDeviceRoute
-  '/forgot-password': typeof AppForgotPasswordRoute
   '/invite': typeof AppInviteRoute
   '/sign-in': typeof AppSignInRoute
   '/sign-up': typeof AppSignUpRoute
@@ -220,8 +201,6 @@ export interface FileRoutesByFullPath {
   '/docs/{$}.md': typeof DocsChar123Char125DotmdRoute
   '/w/$organizationSlug': typeof AppWOrganizationSlugRouteRouteWithChildren
   '/auth/magic-link': typeof AppAuthMagicLinkRoute
-  '/auth/reset-password': typeof AppAuthResetPasswordRoute
-  '/auth/verify': typeof AppAuthVerifyRoute
   '/w/': typeof AppWIndexRoute
   '/w/$organizationSlug/activity': typeof AppWOrganizationSlugActivityRoute
   '/w/$organizationSlug/archived': typeof AppWOrganizationSlugArchivedRoute
@@ -242,7 +221,6 @@ export interface FileRoutesByTo {
   '/.well-known/apple-app-site-association': typeof DotwellKnownAppleAppSiteAssociationRoute
   '/.well-known/neram-agent.json': typeof DotwellKnownNeramAgentDotjsonRoute
   '/device': typeof AppDeviceRoute
-  '/forgot-password': typeof AppForgotPasswordRoute
   '/invite': typeof AppInviteRoute
   '/sign-in': typeof AppSignInRoute
   '/sign-up': typeof AppSignUpRoute
@@ -251,8 +229,6 @@ export interface FileRoutesByTo {
   '/docs/{$}.md': typeof DocsChar123Char125DotmdRoute
   '/w/$organizationSlug': typeof AppWOrganizationSlugRouteRouteWithChildren
   '/auth/magic-link': typeof AppAuthMagicLinkRoute
-  '/auth/reset-password': typeof AppAuthResetPasswordRoute
-  '/auth/verify': typeof AppAuthVerifyRoute
   '/w': typeof AppWIndexRoute
   '/w/$organizationSlug/activity': typeof AppWOrganizationSlugActivityRoute
   '/w/$organizationSlug/archived': typeof AppWOrganizationSlugArchivedRoute
@@ -275,7 +251,6 @@ export interface FileRoutesById {
   '/.well-known/apple-app-site-association': typeof DotwellKnownAppleAppSiteAssociationRoute
   '/.well-known/neram-agent.json': typeof DotwellKnownNeramAgentDotjsonRoute
   '/_app/device': typeof AppDeviceRoute
-  '/_app/forgot-password': typeof AppForgotPasswordRoute
   '/_app/invite': typeof AppInviteRoute
   '/_app/sign-in': typeof AppSignInRoute
   '/_app/sign-up': typeof AppSignUpRoute
@@ -284,8 +259,6 @@ export interface FileRoutesById {
   '/docs/{$}.md': typeof DocsChar123Char125DotmdRoute
   '/_app/w/$organizationSlug': typeof AppWOrganizationSlugRouteRouteWithChildren
   '/_app/auth/magic-link': typeof AppAuthMagicLinkRoute
-  '/_app/auth/reset-password': typeof AppAuthResetPasswordRoute
-  '/_app/auth/verify': typeof AppAuthVerifyRoute
   '/_app/w/': typeof AppWIndexRoute
   '/_app/w/$organizationSlug/activity': typeof AppWOrganizationSlugActivityRoute
   '/_app/w/$organizationSlug/archived': typeof AppWOrganizationSlugArchivedRoute
@@ -308,7 +281,6 @@ export interface FileRouteTypes {
     | '/.well-known/apple-app-site-association'
     | '/.well-known/neram-agent.json'
     | '/device'
-    | '/forgot-password'
     | '/invite'
     | '/sign-in'
     | '/sign-up'
@@ -317,8 +289,6 @@ export interface FileRouteTypes {
     | '/docs/{$}.md'
     | '/w/$organizationSlug'
     | '/auth/magic-link'
-    | '/auth/reset-password'
-    | '/auth/verify'
     | '/w/'
     | '/w/$organizationSlug/activity'
     | '/w/$organizationSlug/archived'
@@ -339,7 +309,6 @@ export interface FileRouteTypes {
     | '/.well-known/apple-app-site-association'
     | '/.well-known/neram-agent.json'
     | '/device'
-    | '/forgot-password'
     | '/invite'
     | '/sign-in'
     | '/sign-up'
@@ -348,8 +317,6 @@ export interface FileRouteTypes {
     | '/docs/{$}.md'
     | '/w/$organizationSlug'
     | '/auth/magic-link'
-    | '/auth/reset-password'
-    | '/auth/verify'
     | '/w'
     | '/w/$organizationSlug/activity'
     | '/w/$organizationSlug/archived'
@@ -371,7 +338,6 @@ export interface FileRouteTypes {
     | '/.well-known/apple-app-site-association'
     | '/.well-known/neram-agent.json'
     | '/_app/device'
-    | '/_app/forgot-password'
     | '/_app/invite'
     | '/_app/sign-in'
     | '/_app/sign-up'
@@ -380,8 +346,6 @@ export interface FileRouteTypes {
     | '/docs/{$}.md'
     | '/_app/w/$organizationSlug'
     | '/_app/auth/magic-link'
-    | '/_app/auth/reset-password'
-    | '/_app/auth/verify'
     | '/_app/w/'
     | '/_app/w/$organizationSlug/activity'
     | '/_app/w/$organizationSlug/archived'
@@ -487,13 +451,6 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof AppDeviceRouteImport
       parentRoute: typeof AppRoute
     }
-    '/_app/forgot-password': {
-      id: '/_app/forgot-password'
-      path: '/forgot-password'
-      fullPath: '/forgot-password'
-      preLoaderRoute: typeof AppForgotPasswordRouteImport
-      parentRoute: typeof AppRoute
-    }
     '/_app/invite': {
       id: '/_app/invite'
       path: '/invite'
@@ -541,20 +498,6 @@ declare module '@tanstack/react-router' {
       path: '/auth/magic-link'
       fullPath: '/auth/magic-link'
       preLoaderRoute: typeof AppAuthMagicLinkRouteImport
-      parentRoute: typeof AppRoute
-    }
-    '/_app/auth/reset-password': {
-      id: '/_app/auth/reset-password'
-      path: '/auth/reset-password'
-      fullPath: '/auth/reset-password'
-      preLoaderRoute: typeof AppAuthResetPasswordRouteImport
-      parentRoute: typeof AppRoute
-    }
-    '/_app/auth/verify': {
-      id: '/_app/auth/verify'
-      path: '/auth/verify'
-      fullPath: '/auth/verify'
-      preLoaderRoute: typeof AppAuthVerifyRouteImport
       parentRoute: typeof AppRoute
     }
     '/_app/w/': {
@@ -652,27 +595,21 @@ const AppWOrganizationSlugRouteRouteWithChildren =
 
 interface AppRouteChildren {
   AppDeviceRoute: typeof AppDeviceRoute
-  AppForgotPasswordRoute: typeof AppForgotPasswordRoute
   AppInviteRoute: typeof AppInviteRoute
   AppSignInRoute: typeof AppSignInRoute
   AppSignUpRoute: typeof AppSignUpRoute
   AppWOrganizationSlugRouteRoute: typeof AppWOrganizationSlugRouteRouteWithChildren
   AppAuthMagicLinkRoute: typeof AppAuthMagicLinkRoute
-  AppAuthResetPasswordRoute: typeof AppAuthResetPasswordRoute
-  AppAuthVerifyRoute: typeof AppAuthVerifyRoute
   AppWIndexRoute: typeof AppWIndexRoute
 }
 
 const AppRouteChildren: AppRouteChildren = {
   AppDeviceRoute: AppDeviceRoute,
-  AppForgotPasswordRoute: AppForgotPasswordRoute,
   AppInviteRoute: AppInviteRoute,
   AppSignInRoute: AppSignInRoute,
   AppSignUpRoute: AppSignUpRoute,
   AppWOrganizationSlugRouteRoute: AppWOrganizationSlugRouteRouteWithChildren,
   AppAuthMagicLinkRoute: AppAuthMagicLinkRoute,
-  AppAuthResetPasswordRoute: AppAuthResetPasswordRoute,
-  AppAuthVerifyRoute: AppAuthVerifyRoute,
   AppWIndexRoute: AppWIndexRoute,
 }
 

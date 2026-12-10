@@ -3,8 +3,8 @@ import NeramKit
 import SwiftUI
 
 /// Signing in happens on the web: the app opens the device approval page in a
-/// web authentication session, the person signs in there (password, email
-/// code, or a session they already have) and approves this app, and the page
+/// web authentication session, the person signs in there (an emailed link, or
+/// a session they already have) and approves this app, and the page
 /// returns to `neram://auth`. The link carries no secret; ``Account`` then
 /// collects the session with the device code only it holds.
 enum SignIn {

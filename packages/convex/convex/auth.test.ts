@@ -1,7 +1,6 @@
 /// <reference types="vite/client" />
 import { registerCore, sessionIdentity } from "@convex-dev/auth/test"
 import { registerEmail } from "@convex-dev/auth/components/email/test"
-import { registerPassword } from "@convex-dev/auth/components/password/test"
 import { convexTest } from "convex-test"
 import { afterEach, expect, test, vi } from "vitest"
 
@@ -42,7 +41,6 @@ function setup() {
   const t = convexTest(schema, modules)
   registerCore(t)
   registerEmail(t)
-  registerPassword(t)
   // The email component rate-limits by client IP.
   return t.withRequestMetadata({ ip: "203.0.113.7" })
 }
@@ -71,16 +69,14 @@ function signedIn(t: T, tokens: { accessToken: string }) {
   return t.withIdentity({ ...sessionIdentity(tokens), issuer: ISSUER })
 }
 
-async function signUp(t: T, email: string, password: string) {
-  const started = await t.mutation(api.auth.signUpWithEmailPassword, {
-    email,
-    password,
-  })
-  if (!started.success) throw new Error(JSON.stringify(started))
+/** Sign in with an emailed link; the first sign-in creates the account. */
+async function signIn(t: T, email: string) {
+  const sent = await t.mutation(api.auth.sendEmailMagicLink, { email })
+  if (!sent.success) throw new Error(JSON.stringify(sent))
   const link = await lastLink(t, email)
-  const done = await t.mutation(api.auth.completeSignUpWithEmailPassword, {
+  const done = await t.mutation(api.auth.signInWithEmailMagicLink, {
     emailCode: link.searchParams.get("code")!,
-    browserSecret: started.browserSecret,
+    browserSecret: sent.browserSecret,
   })
   if (done.status !== "complete") throw new Error(JSON.stringify(done))
   return { tokens: done.tokens, as: signedIn(t, done.tokens) }
@@ -120,7 +116,7 @@ async function addImportedUser(t: T) {
 
 test("a Convex Auth session gets a workspace and keeps it across sessions", async () => {
   const t = setup()
-  const alice = await signUp(t, "alice@example.com", "a long enough passphrase")
+  const alice = await signIn(t, "alice@example.com")
 
   await expect(alice.as.query(api.organizations.current, {})).rejects.toThrow(
     /Choose a workspace/
@@ -135,22 +131,19 @@ test("a Convex Auth session gets a workspace and keeps it across sessions", asyn
     email: "alice@example.com",
   })
 
-  // A new session opens the workspace the user chose last.
-  const again = await t.mutation(api.auth.signInWithEmailPassword, {
-    email: "alice@example.com",
-    password: "a long enough passphrase",
+  // A new link signs in the same account, which opens the workspace the
+  // user chose last.
+  const again = await signIn(t, "alice@example.com")
+  expect(await again.as.query(api.users.me, {})).toMatchObject({
+    userKey: (await alice.as.query(api.users.me, {}))?.userKey,
   })
-  if (again.status !== "complete") throw new Error(JSON.stringify(again))
-  const second = await signedIn(t, again.tokens).query(
-    api.organizations.current,
-    {}
-  )
+  const second = await again.as.query(api.organizations.current, {})
   expect(second.organization.slug).toBe("acme")
 })
 
 test("an invitation needs the invited address", async () => {
   const t = setup()
-  const alice = await signUp(t, "alice@example.com", "a long enough passphrase")
+  const alice = await signIn(t, "alice@example.com")
   await alice.as.mutation(api.workspaces.create, { name: "Acme" })
   await alice.as.mutation(api.workspaces.invite, {
     email: " Bob@Example.com ",
@@ -160,16 +153,12 @@ test("an invitation needs the invited address", async () => {
     "token"
   )!
 
-  const mallory = await signUp(
-    t,
-    "mallory@example.com",
-    "a long enough passphrase"
-  )
+  const mallory = await signIn(t, "mallory@example.com")
   await expect(
     mallory.as.mutation(api.workspaces.acceptInvitation, { token })
   ).rejects.toThrow(/Sign in as bob@example.com/)
 
-  const bob = await signUp(t, "bob@example.com", "a long enough passphrase")
+  const bob = await signIn(t, "bob@example.com")
   await bob.as.mutation(api.workspaces.acceptInvitation, { token })
   const members = await bob.as.query(api.organizations.members, {
     paginationOpts: { numItems: 10, cursor: null },
@@ -204,20 +193,6 @@ test("a magic-link sign-in links the imported user and keeps their workspace", a
   const current = await alice.query(api.organizations.current, {})
   expect(current.organization.organizationId).toBe("org_acme")
   expect(current.membership.role).toBe("org:admin")
-  const rows = await t.run(
-    async (ctx) => await ctx.db.query("clerkImports").collect()
-  )
-  expect(rows).toHaveLength(0)
-})
-
-test("signing up with a new password links the imported user", async () => {
-  const t = setup()
-  await addImportedUser(t)
-  const alice = await signUp(t, "alice@example.com", "a brand new passphrase")
-  const me = await alice.as.query(api.users.me, {})
-  expect(me?.userKey).toBe("user_alice")
-  const status = await alice.as.query(api.agent.status, {})
-  expect(status.organization.slug).toBe("acme")
   const rows = await t.run(
     async (ctx) => await ctx.db.query("clerkImports").collect()
   )
@@ -300,7 +275,7 @@ async function deviceSignIn(
 
 test("the CLI signs in with a device code into the chosen workspace", async () => {
   const t = setup()
-  const alice = await signUp(t, "alice@example.com", "a long enough passphrase")
+  const alice = await signIn(t, "alice@example.com")
   const acme = await alice.as.mutation(api.workspaces.create, { name: "Acme" })
   const side = await alice.as.mutation(api.workspaces.create, { name: "Side" })
   await alice.as.mutation(api.workspaces.setActive, {
@@ -335,7 +310,7 @@ test("the CLI signs in with a device code into the chosen workspace", async () =
   expect(await poll()).toEqual({ status: "slow_down" })
 
   // Only a member can send the session to a workspace.
-  const bob = await signUp(t, "bob@example.com", "another long passphrase")
+  const bob = await signIn(t, "bob@example.com")
   await expect(
     bob.as.mutation(api.deviceAuth.approve, {
       userCode: typed,
@@ -387,7 +362,7 @@ test("the CLI signs in with a device code into the chosen workspace", async () =
 test("a device code can be denied, and expires", async () => {
   vi.useFakeTimers()
   const t = setup()
-  const alice = await signUp(t, "alice@example.com", "a long enough passphrase")
+  const alice = await signIn(t, "alice@example.com")
   const acme = await alice.as.mutation(api.workspaces.create, { name: "Acme" })
 
   const denied = await t.mutation(api.deviceAuth.start, {})
@@ -427,7 +402,7 @@ test("a device code can be denied, and expires", async () => {
 
 test("the apps sign in with the same flow and return to neram://", async () => {
   const t = setup()
-  const alice = await signUp(t, "alice@example.com", "a long enough passphrase")
+  const alice = await signIn(t, "alice@example.com")
   const acme = await alice.as.mutation(api.workspaces.create, { name: "Acme" })
 
   const started = await t.mutation(api.deviceAuth.start, {

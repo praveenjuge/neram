@@ -1,9 +1,8 @@
 import { setupConvexAuth } from "@convex-dev/auth/server"
-import { setupEmailMagicLink } from "@convex-dev/auth/methods/email-magic-link/server"
 import {
-  setupEmailPassword,
+  setupEmailMagicLink,
   type EmailSenderOptions,
-} from "@convex-dev/auth/methods/email-password/server"
+} from "@convex-dev/auth/methods/email-magic-link/server"
 
 import { components, internal } from "./_generated/api"
 import { emailFrom, siteUrl } from "./email"
@@ -20,7 +19,7 @@ const core = setupConvexAuth({ component: components.auth, ...SESSION_TTL })
 
 export const { signOut, refreshSession, isAuthenticated } = core
 
-// The methods expect the Resend component's `lib.sendEmail`; this mutation
+// The method expects the Resend component's `lib.sendEmail`; this mutation
 // takes the same arguments and sends through Cloudflare instead, so the API
 // key is unused.
 const emailSender: EmailSenderOptions = {
@@ -30,35 +29,15 @@ const emailSender: EmailSenderOptions = {
   from: emailFrom(),
 }
 
-const userCallbacks = {
-  createUser: internal.users.createUser,
-  onSignIn: internal.users.onSignIn,
-}
-
-export const {
-  signUpWithEmailPassword,
-  completeSignUpWithEmailPassword,
-  signInWithEmailPassword,
-  changePassword,
-  startChangeEmail,
-  completeChangeEmail,
-  startPasswordRecovery,
-  checkPasswordRecovery,
-  completePasswordRecovery,
-} = setupEmailPassword(core, {
-  component: components.authEmail,
-  passwordComponent: components.authPassword,
-  emailSender,
-  urls: {
-    signUp: `${siteUrl()}/auth/verify`,
-    changeEmail: `${siteUrl()}/auth/change-email`,
-    recovery: `${siteUrl()}/auth/reset-password`,
-  },
-}).attachUserCallbacks(userCallbacks)
-
+// Everyone signs in with an emailed link; one form serves sign-in and
+// sign-up. People who used to have a password sign in the same way: the link
+// signs in the account that has verified the address.
 export const { sendEmailMagicLink, signInWithEmailMagicLink } =
   setupEmailMagicLink(core, {
     component: components.authEmail,
     emailSender,
     url: `${siteUrl()}/auth/magic-link`,
-  }).attachUserCallbacks(userCallbacks)
+  }).attachUserCallbacks({
+    createUser: internal.users.createUser,
+    onSignIn: internal.users.onSignIn,
+  })

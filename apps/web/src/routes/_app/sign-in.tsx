@@ -1,20 +1,6 @@
-import { useSendEmailMagicLink } from "@convex-dev/auth/methods/email-magic-link/react"
-import { useSignInWithEmailPassword } from "@convex-dev/auth/methods/email-password/react"
 import { createFileRoute, Link } from "@tanstack/react-router"
-import { type FormEvent, useState } from "react"
 
-import { api } from "@neram/convex/api"
-import {
-  AuthCard,
-  AuthSpinner,
-  CheckEmail,
-  FormError,
-  useRedirectWhenSignedIn,
-} from "@/components/auth-card"
-import { Button } from "@/components/ui/button"
-import { Input } from "@/components/ui/input"
-import { Label } from "@/components/ui/label"
-import { authErrorMessage, rememberAfterAuth, safeRedirect } from "@/lib/auth"
+import { EmailLinkForm } from "@/components/email-link-form"
 import { authSearch } from "@/lib/auth-search"
 
 export const Route = createFileRoute("/_app/sign-in")({
@@ -25,48 +11,9 @@ export const Route = createFileRoute("/_app/sign-in")({
 
 function SignInPage() {
   const search = Route.useSearch()
-  const destination = safeRedirect(search.redirect)
-  const signedIn = useRedirectWhenSignedIn(destination)
-  const { signIn, pending } = useSignInWithEmailPassword(api.auth)
-  const { sendMagicLink, pending: sending } = useSendEmailMagicLink(api.auth)
-  const [email, setEmail] = useState(search.email ?? "")
-  const [password, setPassword] = useState("")
-  const [error, setError] = useState<string | null>(null)
-  const [sentTo, setSentTo] = useState<string | null>(null)
-
-  async function onSubmit(event: FormEvent<HTMLFormElement>) {
-    event.preventDefault()
-    setError(null)
-    const result = await signIn({ email: email.trim(), password })
-    if (result.status === "error") setError(authErrorMessage(result.userError))
-  }
-
-  async function onMagicLink() {
-    const address = email.trim()
-    if (!address) {
-      setError("Enter your email first.")
-      return
-    }
-    setError(null)
-    rememberAfterAuth(destination)
-    const result = await sendMagicLink({ email: address })
-    if (result.success) setSentTo(address)
-    else setError(authErrorMessage(result.userError))
-  }
-
-  if (signedIn) return <AuthSpinner />
-  if (sentTo) {
-    return (
-      <CheckEmail
-        email={sentTo}
-        onBack={() => setSentTo(null)}
-        what="a sign-in link"
-      />
-    )
-  }
-
   return (
-    <AuthCard
+    <EmailLinkForm
+      description="We’ll email you a link to sign in."
       footer={
         <>
           New to Neram?{" "}
@@ -79,55 +26,8 @@ function SignInPage() {
           </Link>
         </>
       }
+      search={search}
       title="Sign in to Neram"
-    >
-      <form className="grid gap-4" onSubmit={onSubmit}>
-        <div className="grid gap-2">
-          <Label htmlFor="sign-in-email">Email</Label>
-          <Input
-            autoComplete="email"
-            autoFocus
-            id="sign-in-email"
-            maxLength={254}
-            onChange={(event) => setEmail(event.target.value)}
-            placeholder="name@example.com"
-            required
-            type="email"
-            value={email}
-          />
-        </div>
-        <div className="grid gap-2">
-          <div className="flex items-center justify-between">
-            <Label htmlFor="sign-in-password">Password</Label>
-            <Link
-              className="text-xs text-muted-foreground underline-offset-4 hover:text-foreground hover:underline"
-              search={{ ...search, email: email.trim() || undefined }}
-              to="/forgot-password"
-            >
-              Forgot password?
-            </Link>
-          </div>
-          <Input
-            autoComplete="current-password"
-            id="sign-in-password"
-            onChange={(event) => setPassword(event.target.value)}
-            type="password"
-            value={password}
-          />
-          <button
-            className="justify-self-start text-xs text-muted-foreground underline-offset-4 hover:text-foreground hover:underline disabled:opacity-50"
-            disabled={sending}
-            onClick={() => void onMagicLink()}
-            type="button"
-          >
-            {sending ? "Sending…" : "Email me a link instead"}
-          </button>
-        </div>
-        <FormError message={error} />
-        <Button disabled={pending || !email.trim() || !password} type="submit">
-          {pending ? "Signing in…" : "Sign in"}
-        </Button>
-      </form>
-    </AuthCard>
+    />
   )
 }

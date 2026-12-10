@@ -7,11 +7,10 @@ import type { Doc, Id } from "./_generated/dataModel"
 import { internalMutation, mutation, query } from "./_generated/server"
 import type { MutationCtx, QueryCtx } from "./_generated/server"
 
-const methodName = v.union(
-  v.literal("emailPassword"),
-  v.literal("emailMagicLink")
-)
-const method = v.object({ name: methodName, profile: v.object({}) })
+const method = v.object({
+  name: v.literal("emailMagicLink"),
+  profile: v.object({}),
+})
 
 /**
  * The key Neram stores for a user wherever it records one: the id a user
