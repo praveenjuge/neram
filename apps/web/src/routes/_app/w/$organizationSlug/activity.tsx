@@ -1,13 +1,36 @@
 import { usePaginatedQuery, useQuery } from "@/lib/query"
 import type { FunctionReturnType } from "convex/server"
-import { History } from "lucide-react"
+import {
+  ArrowRight,
+  AtSign,
+  CalendarClock,
+  History,
+  LogOut,
+  Pencil,
+  Play,
+  Plus,
+  Reply,
+  RotateCcw,
+  Square,
+  Trash2,
+  UserCheck,
+  UserMinus,
+  UserPlus,
+  type LucideIcon,
+} from "lucide-react"
 import { createFileRoute, Link } from "@tanstack/react-router"
+import type { ReactNode } from "react"
 
 import { api } from "@neram/convex/api"
-import { statusMeta } from "@/components/project-board/board-shared"
+import {
+  statusMeta,
+  type Status,
+} from "@/components/project-board/board-shared"
 import { Button } from "@/components/ui/button"
 import { Card, CardContent } from "@/components/ui/card"
 import { ActivitySkeleton } from "@/components/route-skeleton"
+import { getProjectColorText } from "@/lib/project-colors"
+import { ProjectIcon } from "@/lib/project-icons"
 import { cn } from "@/lib/utils"
 
 export const Route = createFileRoute("/_app/w/$organizationSlug/activity")({
@@ -17,46 +40,84 @@ export const Route = createFileRoute("/_app/w/$organizationSlug/activity")({
 
 type ActivityItem = FunctionReturnType<typeof api.activity.list>["page"][number]
 
-/** A short past-tense phrase describing what the actor did. */
-function describe(item: ActivityItem): string {
+const typeIcon: Partial<Record<ActivityItem["type"], LucideIcon>> = {
+  "task.created": Plus,
+  "task.moved": ArrowRight,
+  "task.assigned": UserCheck,
+  "task.deleted": Trash2,
+  "project.updated": Pencil,
+  "member.joined": UserPlus,
+  "member.left": LogOut,
+  "member.removed": UserMinus,
+  "comment.mentioned": AtSign,
+  "comment.replied": Reply,
+  "sprint.started": Play,
+  "sprint.ended": Square,
+  "sprint.duration_changed": CalendarClock,
+  "sprint.rolled_over": RotateCcw,
+  "sprint.early_closed": RotateCcw,
+  "sprint.cadence_changed": CalendarClock,
+}
+
+/** Moves show the status they landed in, so Done reads as done. */
+function iconFor(item: ActivityItem): LucideIcon {
+  if (item.type === "task.moved") {
+    const status = statusMeta[item.toStatus as Status]
+    if (status) return status.icon
+  }
+  return typeIcon[item.type] ?? History
+}
+
+const Strong = ({ children }: { children: ReactNode }) => (
+  <span className="font-medium text-foreground">{children}</span>
+)
+
+/** What the actor did, with the task and status picked out. */
+function describe(item: ActivityItem): ReactNode {
+  const task = item.taskTitle ? <Strong>{item.taskTitle}</Strong> : "a task"
+  const sprint = `Sprint ${item.sprintNumber ?? ""}`.trim()
   switch (item.type) {
     case "task.created":
-      return `added ${item.taskTitle ?? "a task"}`
+      return <>added {task}</>
     case "task.moved":
-      return `moved ${item.taskTitle ?? "a task"} to ${
-        statusMeta[item.toStatus as keyof typeof statusMeta]?.label ??
-        "another column"
-      }`
-    case "task.assigned": {
-      const who = item.assigneeName ?? "someone"
-      return `assigned ${item.taskTitle ?? "a task"} to ${who}`
-    }
+      return (
+        <>
+          moved {task} to{" "}
+          {statusMeta[item.toStatus as Status]?.label ?? "another column"}
+        </>
+      )
+    case "task.assigned":
+      return (
+        <>
+          assigned {task} to {item.assigneeName ?? "someone"}
+        </>
+      )
     case "task.deleted":
-      return `deleted ${item.taskTitle ?? "a task"}`
+      return <>deleted {task}</>
     case "project.updated":
       return "updated the project"
     case "member.joined":
-      return "joined"
+      return "joined the workspace"
     case "member.left":
-      return "left"
+      return "left the workspace"
     case "member.removed":
-      return "was removed"
+      return "was removed from the workspace"
     case "comment.mentioned":
-      return `mentioned you on ${item.taskTitle ?? "a task"}`
+      return <>mentioned you on {task}</>
     case "comment.replied":
-      return `replied to you on ${item.taskTitle ?? "a task"}`
+      return <>replied to you on {task}</>
     case "sprint.started":
-      return `started Sprint ${item.sprintNumber ?? ""}`.trim()
+      return <>started {sprint}</>
     case "sprint.ended":
-      return `ended Sprint ${item.sprintNumber ?? ""}`.trim()
+      return <>ended {sprint}</>
     case "sprint.duration_changed":
-      return "updated the default Sprint duration"
+      return "changed the default Sprint length"
     case "sprint.rolled_over":
-      return `rolled over Sprint ${item.sprintNumber ?? ""}`.trim()
+      return <>rolled over {sprint}</>
     case "sprint.early_closed":
-      return `closed Sprint ${item.sprintNumber ?? ""} early`.trim()
+      return <>closed {sprint} early</>
     case "sprint.cadence_changed":
-      return "updated the Sprint cadence"
+      return "changed the Sprint cadence"
     default:
       return "made a change"
   }
@@ -79,29 +140,39 @@ function dayLabel(timestamp: number): string {
   })
 }
 
+/** "Just now", "5m ago", "3h ago" for the last day, then the clock time. */
 function timeLabel(timestamp: number): string {
+  const diff = Math.max(0, Date.now() - timestamp)
+  if (diff < 60_000) return "Just now"
+  if (diff < 3_600_000) return `${Math.floor(diff / 60_000)}m ago`
+  if (diff < 86_400_000) return `${Math.floor(diff / 3_600_000)}h ago`
   return new Date(timestamp).toLocaleTimeString(undefined, {
     hour: "numeric",
     minute: "2-digit",
   })
 }
 
-function activityContext(item: ActivityItem) {
-  if (item.projectName) return item.projectName
-  if ("sprintNumber" in item && item.sprintNumber) {
-    return `Sprint ${item.sprintNumber}`
-  }
-  return "Workspace"
-}
-
 function ActivityPage() {
   const { organizationSlug } = Route.useParams()
   const me = useQuery(api.users.me)
+  const projects = useQuery(api.projects.names)
   const { results, status, loadMore } = usePaginatedQuery(
     api.activity.list,
     {},
     { initialNumItems: 30 }
   )
+  const projectById = new Map(
+    (projects ?? []).map((project) => [project._id as string, project])
+  )
+
+  // Consecutive rows from the same day share a heading and a timeline.
+  const days: { key: string; items: ActivityItem[] }[] = []
+  for (const item of results) {
+    const key = dayKey(item.createdAt)
+    const last = days.at(-1)
+    if (last?.key === key) last.items.push(item)
+    else days.push({ key, items: [item] })
+  }
 
   return (
     <section className="mx-auto grid w-full max-w-7xl grid-cols-[minmax(0,48rem)] gap-5 p-5">
@@ -111,71 +182,106 @@ function ActivityPage() {
       ) : results.length === 0 ? (
         <EmptyState />
       ) : (
-        <div className="grid gap-2">
-          <ul>
-            {results.map((item, index) => {
-              const previous = results[index - 1]
-              const newDay =
-                !previous ||
-                dayKey(previous.createdAt) !== dayKey(item.createdAt)
-              const actor =
-                me && item.actorUserId === me.userKey ? "You" : item.actorName
-              const taskId = "taskId" in item ? item.taskId : undefined
-              const commentId = "commentId" in item ? item.commentId : undefined
-              const commentExcerpt =
-                "commentExcerpt" in item ? item.commentExcerpt : undefined
-              const row = (
-                <div
-                  className={cn(
-                    "-mx-2 flex items-start gap-3 rounded-lg px-2 py-2",
-                    taskId && "transition-colors hover:bg-muted/40"
-                  )}
-                >
-                  <div className="min-w-0 space-y-0.5">
-                    <p className="text-sm">
-                      <span className="font-medium">{actor}</span>{" "}
-                      {describe(item)}
-                    </p>
-                    {commentExcerpt ? (
-                      <p className="line-clamp-1 text-sm text-muted-foreground">
-                        “{commentExcerpt}”
-                      </p>
-                    ) : null}
-                    <p className="truncate text-sm text-muted-foreground">
-                      {activityContext(item)} · {timeLabel(item.createdAt)}
-                    </p>
-                  </div>
-                </div>
-              )
-              return (
-                <li key={item._id}>
-                  {newDay ? (
-                    <h2
+        <div className="grid gap-6">
+          {days.map((day) => (
+            <section className="grid gap-2" key={day.key}>
+              <h2 className="text-xs font-medium text-muted-foreground">
+                {dayLabel(day.items[0].createdAt)}
+              </h2>
+              <ol className="relative">
+                {/* The timeline runs through the icon centres. */}
+                <span
+                  aria-hidden
+                  className="absolute top-4 bottom-4 left-3 w-px bg-border"
+                />
+                {day.items.map((item) => {
+                  const actor =
+                    me && item.actorUserId === me.userKey
+                      ? "You"
+                      : item.actorName
+                  const Icon = iconFor(item)
+                  const project = item.projectId
+                    ? projectById.get(item.projectId)
+                    : undefined
+                  const taskId = "taskId" in item ? item.taskId : undefined
+                  const commentId =
+                    "commentId" in item ? item.commentId : undefined
+                  const commentExcerpt =
+                    "commentExcerpt" in item ? item.commentExcerpt : undefined
+                  const context = item.projectName
+                    ? item.projectName
+                    : item.sprintNumber
+                      ? `Sprint ${item.sprintNumber}`
+                      : "Workspace"
+                  const row = (
+                    <div
                       className={cn(
-                        "pb-1 text-xs font-medium text-muted-foreground",
-                        index > 0 && "pt-5"
+                        "flex items-start gap-3 rounded-lg py-2 pr-2",
+                        taskId && "transition-colors hover:bg-muted/40"
                       )}
                     >
-                      {dayLabel(item.createdAt)}
-                    </h2>
-                  ) : null}
-                  {taskId && item.projectId ? (
-                    <Link
-                      to="/w/$organizationSlug/projects/$projectId"
-                      params={{ organizationSlug, projectId: item.projectId }}
-                      search={{ task: taskId, comment: commentId ?? undefined }}
-                    >
-                      {row}
-                    </Link>
-                  ) : (
-                    row
-                  )}
-                </li>
-              )
-            })}
-          </ul>
+                      <span className="relative grid size-6 shrink-0 place-items-center rounded-full border bg-background text-muted-foreground">
+                        <Icon className="size-3" />
+                      </span>
+                      <div className="min-w-0 flex-1 space-y-1 pt-0.5">
+                        <p className="text-sm text-muted-foreground">
+                          <Strong>{actor}</Strong> {describe(item)}
+                        </p>
+                        {commentExcerpt ? (
+                          <p className="line-clamp-2 border-l-2 pl-2 text-sm text-muted-foreground">
+                            {commentExcerpt}
+                          </p>
+                        ) : null}
+                        <p className="flex items-center gap-1.5 text-xs text-muted-foreground">
+                          {project ? (
+                            <ProjectIcon
+                              className={cn(
+                                "size-3.5 shrink-0",
+                                getProjectColorText(project.color)
+                              )}
+                              name={project.icon}
+                            />
+                          ) : null}
+                          <span className="truncate">{context}</span>
+                          <span aria-hidden>·</span>
+                          <time
+                            className="shrink-0"
+                            dateTime={new Date(item.createdAt).toISOString()}
+                            title={new Date(item.createdAt).toLocaleString()}
+                          >
+                            {timeLabel(item.createdAt)}
+                          </time>
+                        </p>
+                      </div>
+                    </div>
+                  )
+                  return (
+                    <li key={item._id}>
+                      {taskId && item.projectId ? (
+                        <Link
+                          params={{
+                            organizationSlug,
+                            projectId: item.projectId,
+                          }}
+                          search={{
+                            task: taskId,
+                            comment: commentId ?? undefined,
+                          }}
+                          to="/w/$organizationSlug/projects/$projectId"
+                        >
+                          {row}
+                        </Link>
+                      ) : (
+                        row
+                      )}
+                    </li>
+                  )
+                })}
+              </ol>
+            </section>
+          ))}
           {status === "CanLoadMore" || status === "LoadingMore" ? (
-            <div className="grid place-items-center pt-2">
+            <div className="grid place-items-center">
               <Button
                 data-testid="load-more-activity"
                 disabled={status === "LoadingMore"}
