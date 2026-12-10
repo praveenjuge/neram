@@ -4,8 +4,8 @@ import {
   useNavigate,
   useParams,
 } from "@tanstack/react-router"
-import { useQuery } from "convex-helpers/react/cache"
-import { Authenticated, AuthLoading, Unauthenticated } from "convex/react"
+import { QueriesEnabledContext, useQuery } from "@/lib/query"
+import { useConvexAuth } from "convex/react"
 import type { FunctionReturnType } from "convex/server"
 import {
   Activity,
@@ -77,18 +77,36 @@ function RedirectToSignIn() {
   return <LoadingScreen />
 }
 
+/** True when this browser kept a session from an earlier visit. */
+function hasSavedSession() {
+  try {
+    return Object.keys(localStorage).some((key) =>
+      key.startsWith("__convexAuthRefreshToken")
+    )
+  } catch {
+    return false
+  }
+}
+
+/**
+ * Signed-in pages. While a saved session is being checked, the page renders
+ * right away with what it saved last time; live queries start once the server
+ * accepts the session.
+ */
 export function Protected({ children }: { children: ReactNode }) {
-  return (
-    <>
-      <AuthLoading>
-        <LoadingScreen />
-      </AuthLoading>
-      <Unauthenticated>
-        <RedirectToSignIn />
-      </Unauthenticated>
-      <Authenticated>{children}</Authenticated>
-    </>
-  )
+  const { isLoading, isAuthenticated } = useConvexAuth()
+  const [savedSession] = useState(hasSavedSession)
+  if (isAuthenticated || (isLoading && savedSession)) {
+    // One tree for both states, so the page doesn't remount once the session
+    // is confirmed.
+    return (
+      <QueriesEnabledContext.Provider value={isAuthenticated}>
+        {children}
+      </QueriesEnabledContext.Provider>
+    )
+  }
+  if (isLoading) return <LoadingScreen />
+  return <RedirectToSignIn />
 }
 
 function ProjectMenuItem({

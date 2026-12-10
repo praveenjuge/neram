@@ -70,19 +70,20 @@ async function tasksWithProjects(
       message: "This workspace exceeds the 1,000-task Focus limit.",
     })
   }
-  const projects = new Map<string, Doc<"projects">>()
-  const result = []
-  for (const row of rows) {
-    let project = projects.get(row.projectId)
-    if (!project) {
-      project = (await ctx.db.get(row.projectId)) ?? undefined
-      if (project) projects.set(row.projectId, project)
-    }
-    if (project && project.archivedAt === undefined) {
-      result.push(await publicTaskWithProject(ctx, row, project))
-    }
-  }
-  return result
+  // Fetch each project once and every task's counts in parallel.
+  const projectIds = [...new Set(rows.map((row) => row.projectId))]
+  const projects = new Map(
+    (await Promise.all(projectIds.map((id) => ctx.db.get(id))))
+      .filter((project) => project !== null)
+      .map((project) => [project._id, project])
+  )
+  const visible = rows.flatMap((row) => {
+    const project = projects.get(row.projectId)
+    return project && project.archivedAt === undefined ? [{ row, project }] : []
+  })
+  return await Promise.all(
+    visible.map(({ row, project }) => publicTaskWithProject(ctx, row, project))
+  )
 }
 
 export const current = query({

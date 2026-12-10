@@ -1,21 +1,31 @@
-import { format } from "date-fns"
 import { CalendarIcon, X } from "lucide-react"
 import { useState } from "react"
 
-import { DUE_DATE_FORMAT, parseDueDate } from "@/lib/dates"
+import { dueDateFromToday, formatDate, parseDueDate } from "@/lib/dates"
 import { cn } from "@/lib/utils"
 import { Button } from "@/components/ui/button"
-import { Calendar } from "@/components/ui/calendar"
 import {
   Popover,
   PopoverContent,
   PopoverTrigger,
 } from "@/components/ui/popover"
 
+function daysUntilNextMonday() {
+  const day = new Date().getDay()
+  return (8 - day) % 7 || 7
+}
+
+const QUICK_PICKS = [
+  { label: "Today", days: () => 0 },
+  { label: "Tomorrow", days: () => 1 },
+  { label: "Next Monday", days: daysUntilNextMonday },
+  { label: "In a week", days: () => 7 },
+]
+
 /**
- * A shadcn calendar in a popover for picking an optional due date. `value` is
- * the stored `yyyy-MM-dd` string (empty when unset); `onChange` receives the
- * next string, with `""` meaning "cleared".
+ * Picks an optional due date: a few quick choices plus the browser's own date
+ * input. `value` is the stored `yyyy-MM-dd` string (empty when unset);
+ * `onChange` receives the next string, with `""` meaning "cleared".
  */
 export function DueDatePicker({
   value,
@@ -30,6 +40,11 @@ export function DueDatePicker({
 }) {
   const [open, setOpen] = useState(false)
   const selected = parseDueDate(value)
+
+  function pick(next: string) {
+    onChange(next)
+    setOpen(false)
+  }
 
   return (
     <div className="flex items-center gap-2">
@@ -46,19 +61,39 @@ export function DueDatePicker({
             variant="outline"
           >
             <CalendarIcon />
-            {selected ? format(selected, "MMM d, yyyy") : "Pick a date"}
+            {selected ? formatDate(selected) : "Pick a date"}
           </Button>
         </PopoverTrigger>
-        <PopoverContent align="start" className="w-auto p-0">
-          <Calendar
-            autoFocus
-            mode="single"
-            onSelect={(date) => {
-              onChange(date ? format(date, DUE_DATE_FORMAT) : "")
-              setOpen(false)
-            }}
-            selected={selected}
-          />
+        <PopoverContent align="start" className="grid w-60 gap-1 p-2">
+          {QUICK_PICKS.map((choice) => {
+            const next = dueDateFromToday(choice.days())
+            return (
+              <Button
+                className="justify-between font-normal"
+                key={choice.label}
+                onClick={() => pick(next)}
+                type="button"
+                variant={next === value ? "secondary" : "ghost"}
+              >
+                {choice.label}
+                <span className="text-xs text-muted-foreground">
+                  {formatDate(parseDueDate(next) ?? new Date())}
+                </span>
+              </Button>
+            )
+          })}
+          <label className="mt-1 grid gap-1 border-t px-1 pt-2 text-xs text-muted-foreground">
+            Other date
+            <input
+              aria-label="Due date"
+              className="h-8 rounded-lg border bg-transparent px-2 text-sm text-foreground outline-none focus-visible:ring-3 focus-visible:ring-ring/30"
+              onChange={(event) => {
+                if (parseDueDate(event.target.value)) pick(event.target.value)
+              }}
+              type="date"
+              value={value}
+            />
+          </label>
         </PopoverContent>
       </Popover>
       {selected ? (

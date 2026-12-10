@@ -143,7 +143,8 @@ import {
   Wrench,
   Zap,
 } from "lucide-react"
-import { createElement } from "react"
+
+import type { ProjectIconName } from "@/lib/project-icon-names"
 
 /**
  * Curated set of icons a user can pick for a project.
@@ -154,7 +155,7 @@ import { createElement } from "react"
  * scanned top to bottom. Keys are kebab-case and double as search terms
  * (hyphens are treated as spaces) in the icon picker.
  */
-export const PROJECT_ICONS = {
+export const PROJECT_ICONS: Record<ProjectIconName, LucideIcon> = {
   // Boards & planning
   "folder-kanban": FolderKanban,
   "list-checks": ListChecks,
@@ -314,49 +315,5 @@ export const PROJECT_ICONS = {
   rabbit: Rabbit,
   "paw-print": PawPrint,
   beaker: Beaker,
-} satisfies Record<string, LucideIcon>
-
-export type ProjectIconName = keyof typeof PROJECT_ICONS
-
-export const PROJECT_ICON_NAMES = Object.keys(
-  PROJECT_ICONS
-) as ProjectIconName[]
-
-export const DEFAULT_PROJECT_ICON: ProjectIconName = "folder-kanban"
-
-/** Resolve a stored icon name to its component, falling back to the default. */
-export function getProjectIcon(icon?: string): LucideIcon {
-  if (icon && icon in PROJECT_ICONS) {
-    return PROJECT_ICONS[icon as ProjectIconName]
-  }
-  return PROJECT_ICONS[DEFAULT_PROJECT_ICON]
 }
 
-/** Pick a random icon name, used to seed a fresh project. */
-export function randomProjectIcon(): ProjectIconName {
-  const index = Math.floor(Math.random() * PROJECT_ICON_NAMES.length)
-  return PROJECT_ICON_NAMES[index]
-}
-
-/**
- * Turn an icon key into a human-friendly search/label string, e.g.
- * "folder-kanban" -> "folder kanban". Used to filter the icon picker.
- */
-export function getProjectIconLabel(name: string): string {
-  return name.replace(/-/g, " ")
-}
-
-/**
- * Render a project's icon by name. Declared at module scope (and using
- * `createElement` instead of resolving a component into a render-local
- * variable) so the icon component reference stays stable across renders.
- */
-export function ProjectIcon({
-  className,
-  name,
-}: {
-  className?: string
-  name?: string
-}) {
-  return createElement(getProjectIcon(name), { className })
-}

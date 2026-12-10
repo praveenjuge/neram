@@ -1,4 +1,4 @@
-import { usePaginatedQuery, useQuery } from "convex/react"
+import { usePaginatedQuery, useQuery } from "@/lib/query"
 
 import { api } from "@neram/convex/api"
 import { Badge } from "@/components/ui/badge"

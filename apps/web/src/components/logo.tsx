@@ -22,16 +22,12 @@ export function LogoMark({ className }: { className?: string }) {
   )
 }
 
-/** Mark plus the Sora wordmark, for headers and nav. */
+/** Mark plus the wordmark, for headers and nav. */
 export function Logo({ className }: { className?: string }) {
   return (
     <span className={cn("inline-flex items-center gap-2", className)}>
       <LogoMark />
-      <span
-        className="font-wordmark text-[1.0625rem] font-bold tracking-tight"
-      >
-        Neram
-      </span>
+      <span className="text-[1.0625rem] font-bold tracking-tight">Neram</span>
     </span>
   )
 }

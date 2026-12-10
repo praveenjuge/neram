@@ -9,7 +9,6 @@ import type { ReactNode } from "react"
 import { LazyToaster } from "@/components/lazy-toaster"
 import { OfflineBanner } from "@/components/offline-banner"
 import { ThemeProvider } from "@/components/theme-provider"
-import { TooltipProvider } from "@/components/ui/tooltip"
 import { SITE_URL } from "@/lib/layout.shared"
 import appCss from "@/styles/globals.css?url"
 
@@ -34,6 +33,16 @@ export const Route = createRootRoute({
     ],
     links: [
       { rel: "stylesheet", href: appCss },
+      // Signed-in pages open a socket to Convex as soon as their script runs;
+      // resolve and connect early.
+      ...(import.meta.env.VITE_CONVEX_URL
+        ? [
+            {
+              rel: "preconnect",
+              href: new URL(import.meta.env.VITE_CONVEX_URL).origin,
+            },
+          ]
+        : []),
       { rel: "manifest", href: "/manifest.webmanifest" },
       { rel: "icon", href: "/pwa-icon.svg", type: "image/svg+xml" },
       {
@@ -64,10 +73,8 @@ function RootDocument({ children }: { children: ReactNode }) {
       <body className="flex min-h-screen flex-col text-sm antialiased">
         <OfflineBanner />
         <ThemeProvider>
-          <TooltipProvider>
-            {children}
-            <LazyToaster />
-          </TooltipProvider>
+          {children}
+          <LazyToaster />
         </ThemeProvider>
         <Scripts />
       </body>

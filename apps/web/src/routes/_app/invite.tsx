@@ -1,6 +1,7 @@
 import { useAuthActions } from "@convex-dev/auth/react"
 import { createFileRoute, Link, useNavigate } from "@tanstack/react-router"
-import { useConvexAuth, useMutation, useQuery } from "convex/react"
+import { useConvexAuth, useMutation } from "convex/react"
+import { useQuery } from "@/lib/query"
 import { type ReactNode, useState } from "react"
 
 import { api } from "@neram/convex/api"

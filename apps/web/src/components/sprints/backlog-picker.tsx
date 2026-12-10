@@ -1,4 +1,5 @@
-import { useMutation, useQuery } from "convex/react"
+import { useMutation } from "convex/react"
+import { useQuery } from "@/lib/query"
 import { Search } from "lucide-react"
 import { useMemo, useState } from "react"
 

@@ -1,4 +1,4 @@
-import { useQuery } from "convex-helpers/react/cache"
+import { useQuery } from "@/lib/query"
 
 import { api } from "@neram/convex/api"
 import { Label } from "@/components/ui/label"

@@ -1,6 +1,6 @@
 import { createFileRoute, Link, useNavigate } from "@tanstack/react-router"
 import { useMutation } from "convex/react"
-import { useQuery } from "convex-helpers/react/cache"
+import { useQuery } from "@/lib/query"
 import { CircleCheck, CircleX } from "lucide-react"
 import { type FormEvent, useEffect, useState } from "react"
 

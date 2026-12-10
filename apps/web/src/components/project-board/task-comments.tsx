@@ -1,5 +1,6 @@
-import { useQuery } from "convex-helpers/react/cache"
-import { useMutation, usePaginatedQuery } from "convex/react"
+import { useQuery } from "@/lib/query"
+import { useMutation } from "convex/react"
+import { usePaginatedQuery } from "@/lib/query"
 import type { FunctionReturnType } from "convex/server"
 import {
   ChevronDown,
@@ -12,6 +13,11 @@ import { useEffect, useRef, useState } from "react"
 import { toast } from "sonner"
 
 import { api } from "@neram/convex/api"
+import {
+  addCommentOptimistic,
+  editCommentOptimistic,
+  removeCommentOptimistic,
+} from "@/lib/optimistic"
 import type { Id } from "@neram/convex/data-model"
 import { cn } from "@/lib/utils"
 import { messageFromError } from "@/lib/errors"
@@ -28,6 +34,12 @@ type Member = FunctionReturnType<
 >["page"][number]
 type Mention = Comment["mentions"][number]
 
+/** Who an optimistic comment is from, to show it before the server answers. */
+function useCommentAuthor(members: Member[], subject: string | undefined) {
+  const me = members.find((member) => member.userId === subject)
+  return subject && me ? { subject, name: me.displayName } : undefined
+}
+
 export function TaskComments({
   taskId,
   targetCommentId,
@@ -37,8 +49,11 @@ export function TaskComments({
 }) {
   const { members } = useOrganizationMembers()
   const context = useQuery(api.organizations.current)
-  const create = useMutation(api.taskComments.create)
   const currentSubject = context?.membership.userId
+  const author = useCommentAuthor(members, currentSubject)
+  const create = useMutation(api.taskComments.create).withOptimisticUpdate(
+    addCommentOptimistic(author, taskId)
+  )
   const isAdmin = context?.membership.role === "org:admin"
 
   return (
@@ -144,11 +159,21 @@ function CommentNode({
 }) {
   const [replying, setReplying] = useState(false)
   const [editing, setEditing] = useState(false)
-  const reply = useMutation(api.taskComments.reply)
-  const edit = useMutation(api.taskComments.edit)
-  const remove = useMutation(api.taskComments.remove)
-  const canEdit = !comment.deletedAt && comment.authorSubject === currentSubject
-  const canDelete = !comment.deletedAt && (canEdit || isAdmin)
+  const author = useCommentAuthor(members, currentSubject)
+  const reply = useMutation(api.taskComments.reply).withOptimisticUpdate(
+    addCommentOptimistic(author, comment.taskId, comment)
+  )
+  const edit = useMutation(api.taskComments.edit).withOptimisticUpdate(
+    editCommentOptimistic(comment)
+  )
+  const remove = useMutation(api.taskComments.remove).withOptimisticUpdate(
+    removeCommentOptimistic(comment)
+  )
+  // Shown before the server confirms it: no actions or replies yet.
+  const pending = comment._id.startsWith("optimistic-")
+  const canEdit =
+    !pending && !comment.deletedAt && comment.authorSubject === currentSubject
+  const canDelete = !pending && !comment.deletedAt && (canEdit || isAdmin)
   const highlighted = comment._id === targetCommentId
 
   return (
@@ -216,7 +241,7 @@ function CommentNode({
           {comment.deletedAt ? "Comment deleted" : comment.body}
         </p>
       )}
-      <div className="mt-1 flex gap-1">
+      <div className={cn("mt-1 flex gap-1", pending && "hidden")}>
         <Button
           onClick={() => setReplying((value) => !value)}
           size="sm"
@@ -239,7 +264,7 @@ function CommentNode({
           />
         </div>
       ) : null}
-      {renderReplies ? (
+      {renderReplies && !pending ? (
         <CommentBranch
           currentSubject={currentSubject}
           depth={depth + 1}

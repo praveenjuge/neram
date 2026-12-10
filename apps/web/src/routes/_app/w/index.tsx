@@ -1,6 +1,6 @@
 import { useAuthActions } from "@convex-dev/auth/react"
 import { createFileRoute, Link, useNavigate } from "@tanstack/react-router"
-import { useQuery } from "convex-helpers/react/cache"
+import { useQuery, useQueryWithStatus } from "@/lib/query"
 import { ChevronRight } from "lucide-react"
 import { useEffect } from "react"
 
@@ -28,11 +28,16 @@ function WorkspacesPage() {
 
 /** Opens the session's workspace, or lets the person pick or create one. */
 function WorkspacePicker() {
-  const workspaces = useQuery(api.workspaces.listMine)
+  // A saved active workspace is enough to move on; the workspace page checks
+  // it again. Anything else waits for the live list.
+  const { data: savedOrLive, fresh } = useQueryWithStatus(
+    api.workspaces.listMine
+  )
+  const workspaces = fresh ? savedOrLive : undefined
   const me = useQuery(api.users.me)
   const { signOut } = useAuthActions()
   const navigate = useNavigate()
-  const active = workspaces?.find((workspace) => workspace.active)
+  const active = savedOrLive?.find((workspace) => workspace.active)
 
   useEffect(() => {
     if (active)

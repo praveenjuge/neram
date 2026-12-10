@@ -121,29 +121,55 @@ export const get = query({
 // fields so the page can show where the task lives without a second lookup.
 // Tasks across every project in the active Organization, flattened
 // into a single list. When `assignedToMe` is true (the default), only tasks
-// assigned to the caller are returned. We read each project's board with the
-// same per-project cap as `list`, then sort by most recent update so the
-// freshest work surfaces first.
+// assigned to the caller are returned, read straight from the assignee index.
+// Otherwise each project's board is read with the same per-project cap as
+// `list`. Either way the freshest work surfaces first.
 export const listAll = query({
   args: {
     assignedToMe: v.optional(v.boolean()),
   },
   returns: v.array(taskWithProjectValidator),
   handler: async (ctx, args) => {
-    const { subject } = await actor(ctx)
+    const { subject, organizationId } = await actor(ctx)
     const onlyMine = args.assignedToMe ?? true
     const projects = await accessibleProjects(ctx)
-    const results: Array<Awaited<ReturnType<typeof publicTaskWithProject>>> = []
-    for (const { project } of projects) {
-      const tasks = await ctx.db
+    const projectsById = new Map(
+      projects.map(({ project }) => [project._id, project])
+    )
+    let rows: Array<{ taskDoc: Doc<"tasks">; project: Doc<"projects"> }>
+    if (onlyMine) {
+      // Read only this person's tasks, newest first, instead of every task in
+      // every project. Tasks in archived projects are skipped.
+      const mine = await ctx.db
         .query("tasks")
-        .withIndex("by_project_position", (q) => q.eq("projectId", project._id))
+        .withIndex("by_organization_and_assigneeSubject_and_updatedAt", (q) =>
+          q.eq("organizationId", organizationId).eq("assigneeSubject", subject)
+        )
+        .order("desc")
         .take(MAX_TASKS)
-      for (const taskDoc of tasks) {
-        if (onlyMine && taskDoc.assigneeSubject !== subject) continue
-        results.push(await publicTaskWithProject(ctx, taskDoc, project))
-      }
+      rows = mine.flatMap((taskDoc) => {
+        const project = projectsById.get(taskDoc.projectId)
+        return project ? [{ taskDoc, project }] : []
+      })
+    } else {
+      const perProject = await Promise.all(
+        projects.map(async ({ project }) => {
+          const tasks = await ctx.db
+            .query("tasks")
+            .withIndex("by_project_position", (q) =>
+              q.eq("projectId", project._id)
+            )
+            .take(MAX_TASKS)
+          return tasks.map((taskDoc) => ({ taskDoc, project }))
+        })
+      )
+      rows = perProject.flat()
     }
+    const results = await Promise.all(
+      rows.map(({ taskDoc, project }) =>
+        publicTaskWithProject(ctx, taskDoc, project)
+      )
+    )
     results.sort((a, b) => b.updatedAt - a.updatedAt)
     return results
   },

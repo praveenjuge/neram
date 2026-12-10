@@ -1,4 +1,4 @@
-import { useQuery } from "convex-helpers/react/cache"
+import { useQuery } from "@/lib/query"
 import { useMutation } from "convex/react"
 import type { FunctionReturnType } from "convex/server"
 import { useMemo, useState } from "react"

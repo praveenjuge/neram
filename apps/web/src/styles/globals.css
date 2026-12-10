@@ -1,5 +1,4 @@
 @import "tailwindcss";
-@import "@fontsource/sora/700.css";
 @import "tw-animate-css";
 @import "shadcn/tailwind.css";
 
@@ -77,9 +76,7 @@
 @theme inline {
   --font-sans:
     ui-sans-serif, system-ui, -apple-system, "Segoe UI", Roboto,
-    "Helvetica Neue", Arial, "Apple Color Emoji", "Segoe UI Emoji",
-    sans-serif;
-  --font-wordmark: "Sora", var(--font-sans);
+    "Helvetica Neue", Arial, "Apple Color Emoji", "Segoe UI Emoji", sans-serif;
   --font-heading: var(--font-sans);
   --font-display: var(--font-sans);
   --font-mono:

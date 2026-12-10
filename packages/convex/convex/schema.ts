@@ -105,6 +105,12 @@ export default defineSchema({
     updatedAt: v.number(),
   })
     .index("by_organization_and_updated_at", ["organizationId", "updatedAt"])
+    // My tasks: one person's tasks in a workspace, most recently updated first.
+    .index("by_organization_and_assigneeSubject_and_updatedAt", [
+      "organizationId",
+      "assigneeSubject",
+      "updatedAt",
+    ])
     .index("by_organization_and_current_sprint", [
       "organizationId",
       "currentSprintId",

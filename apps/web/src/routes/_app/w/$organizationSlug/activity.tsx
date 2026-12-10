@@ -1,5 +1,4 @@
-import { usePaginatedQuery } from "convex/react"
-import { useQuery } from "convex-helpers/react/cache"
+import { usePaginatedQuery, useQuery } from "@/lib/query"
 import type { FunctionReturnType } from "convex/server"
 import { History } from "lucide-react"
 import { createFileRoute, Link } from "@tanstack/react-router"

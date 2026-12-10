@@ -379,3 +379,369 @@ export function unarchiveProjectOptimistic(
     store.setQuery(api.projects.names, {}, [entry, ...names])
   }
 }
+
+type SprintTask = NonNullable<
+  FunctionReturnType<typeof api.sprints.current>
+>["tasks"][number]
+type Subtask = FunctionReturnType<typeof api.subtasks.list>[number]
+type CommentRow = FunctionReturnType<
+  typeof api.taskComments.list
+>["page"][number]
+
+type TaskFields = Partial<
+  Pick<
+    TaskItem,
+    | "title"
+    | "description"
+    | "dueDate"
+    | "status"
+    | "position"
+    | "assigneeSubject"
+    | "assigneeName"
+    | "totalSubtasks"
+    | "completedSubtasks"
+    | "activeCommentCount"
+    | "updatedAt"
+  >
+>
+
+/**
+ * Apply a change to one task wherever it is cached: the task dialog, every
+ * cached board, the Tasks page and the current Sprint.
+ */
+function patchTaskEverywhere(
+  store: OptimisticLocalStore,
+  taskId: Id<"tasks">,
+  update: (task: TaskFields) => TaskFields
+) {
+  const apply = <T extends TaskFields>(task: T): T => ({
+    ...task,
+    ...update(task),
+  })
+  const single = store.getQuery(api.tasks.get, { taskId })
+  if (single) store.setQuery(api.tasks.get, { taskId }, apply(single))
+  for (const { args, value } of store.getAllQueries(api.tasks.list)) {
+    if (!value?.some((task) => task._id === taskId)) continue
+    store.setQuery(
+      api.tasks.list,
+      args,
+      value.map((task) => (task._id === taskId ? apply(task) : task))
+    )
+  }
+  patchListAllTasks(store, taskId, apply)
+  const sprint = store.getQuery(api.sprints.current, {})
+  if (sprint?.tasks.some((task) => task._id === taskId)) {
+    store.setQuery(
+      api.sprints.current,
+      {},
+      {
+        ...sprint,
+        tasks: sprint.tasks.map((task: SprintTask) =>
+          task._id === taskId ? apply(task) : task
+        ),
+      }
+    )
+  }
+}
+
+/** Where a cached task lives, so its board can be updated too. */
+function cachedProjectOf(
+  store: OptimisticLocalStore,
+  taskId: Id<"tasks">
+): Id<"projects"> | undefined {
+  const single = store.getQuery(api.tasks.get, { taskId })
+  if (single) return single.projectId
+  for (const { value } of store.getAllQueries(api.tasks.list)) {
+    const task = value?.find((t) => t._id === taskId)
+    if (task) return task.projectId
+  }
+  for (const args of LIST_ALL_ARG_VARIANTS) {
+    const task = store
+      .getQuery(api.tasks.listAll, args)
+      ?.find((t) => t._id === taskId)
+    if (task) return task.projectId
+  }
+  return store
+    .getQuery(api.sprints.current, {})
+    ?.tasks.find((t: SprintTask) => t._id === taskId)?.projectId
+}
+
+/** Title, description, due date and assignee edits show at once. */
+export function updateTaskOptimistic(
+  store: OptimisticLocalStore,
+  args: {
+    taskId: Id<"tasks">
+    title?: string
+    description?: string
+    dueDate?: string
+    assigneeSubject?: string
+    assigneeName?: string
+  }
+) {
+  patchTaskEverywhere(store, args.taskId, () => {
+    const fields: TaskFields = { updatedAt: Date.now() }
+    if (args.title !== undefined) fields.title = args.title.trim()
+    if (args.description !== undefined)
+      fields.description = args.description.trim() || undefined
+    if (args.dueDate !== undefined) fields.dueDate = args.dueDate || undefined
+    if (args.assigneeSubject !== undefined) {
+      fields.assigneeSubject = args.assigneeSubject || undefined
+      fields.assigneeName = args.assigneeSubject ? args.assigneeName : undefined
+    }
+    return fields
+  })
+}
+
+/** A status change from anywhere: dialog, board, Tasks page or Sprint. */
+export function moveTaskAnywhereOptimistic(
+  store: OptimisticLocalStore,
+  args: { taskId: Id<"tasks">; status: Status; position?: number }
+) {
+  const projectId = cachedProjectOf(store, args.taskId)
+  if (projectId) moveTaskOptimistic(projectId)(store, args)
+  const single = store.getQuery(api.tasks.get, { taskId: args.taskId })
+  const sprint = store.getQuery(api.sprints.current, {})
+  const position = args.position ?? Date.now()
+  if (single) {
+    store.setQuery(
+      api.tasks.get,
+      { taskId: args.taskId },
+      { ...single, status: args.status, position }
+    )
+  }
+  if (sprint?.tasks.some((task: SprintTask) => task._id === args.taskId)) {
+    store.setQuery(
+      api.sprints.current,
+      {},
+      {
+        ...sprint,
+        tasks: sprint.tasks
+          .map((task: SprintTask) =>
+            task._id === args.taskId
+              ? { ...task, status: args.status, position }
+              : task
+          )
+          .sort((a: SprintTask, b: SprintTask) => a.position - b.position),
+      }
+    )
+  }
+}
+
+/** Deleting a task takes it off every cached list right away. */
+export function removeTaskOptimistic(
+  store: OptimisticLocalStore,
+  args: { taskId: Id<"tasks"> }
+) {
+  for (const { args: listArgs, value } of store.getAllQueries(api.tasks.list)) {
+    if (!value?.some((task) => task._id === args.taskId)) continue
+    store.setQuery(
+      api.tasks.list,
+      listArgs,
+      value.filter((task) => task._id !== args.taskId)
+    )
+  }
+  patchListAllTasks(store, args.taskId, () => null)
+  const sprint = store.getQuery(api.sprints.current, {})
+  if (sprint?.tasks.some((task: SprintTask) => task._id === args.taskId)) {
+    store.setQuery(
+      api.sprints.current,
+      {},
+      {
+        ...sprint,
+        tasks: sprint.tasks.filter(
+          (task: SprintTask) => task._id !== args.taskId
+        ),
+      }
+    )
+  }
+}
+
+function patchSubtasks(
+  store: OptimisticLocalStore,
+  taskId: Id<"tasks"> | undefined,
+  update: (rows: Subtask[], hideCompleted: boolean) => Subtask[]
+) {
+  for (const { args, value } of store.getAllQueries(api.subtasks.list)) {
+    if (!value || (taskId && args.taskId !== taskId)) continue
+    store.setQuery(
+      api.subtasks.list,
+      args,
+      update(value, args.hideCompleted ?? false)
+    )
+  }
+}
+
+function taskOfSubtask(store: OptimisticLocalStore, subtaskId: Id<"subtasks">) {
+  for (const { value } of store.getAllQueries(api.subtasks.list)) {
+    const row = value?.find((r) => r._id === subtaskId)
+    if (row) return row
+  }
+  return undefined
+}
+
+export function createSubtaskOptimistic(
+  store: OptimisticLocalStore,
+  args: { taskId: Id<"tasks">; title: string }
+) {
+  const now = Date.now()
+  const row: Subtask = {
+    _id: `optimistic-${now}` as Id<"subtasks">,
+    _creationTime: now,
+    taskId: args.taskId,
+    title: args.title.trim(),
+    completed: false,
+    position: now,
+    createdAt: now,
+    updatedAt: now,
+  }
+  patchSubtasks(store, args.taskId, (rows) => [...rows, row])
+  patchTaskEverywhere(store, args.taskId, (task) => ({
+    totalSubtasks: (task.totalSubtasks ?? 0) + 1,
+  }))
+}
+
+export function setSubtaskCompletedOptimistic(
+  store: OptimisticLocalStore,
+  args: { subtaskId: Id<"subtasks">; completed: boolean }
+) {
+  const row = taskOfSubtask(store, args.subtaskId)
+  if (!row || row.completed === args.completed) return
+  patchSubtasks(store, row.taskId, (rows, hideCompleted) =>
+    rows.flatMap((r) =>
+      r._id !== args.subtaskId
+        ? [r]
+        : hideCompleted && args.completed
+          ? []
+          : [{ ...r, completed: args.completed }]
+    )
+  )
+  patchTaskEverywhere(store, row.taskId, (task) => ({
+    completedSubtasks: Math.max(
+      0,
+      (task.completedSubtasks ?? 0) + (args.completed ? 1 : -1)
+    ),
+  }))
+}
+
+export function renameSubtaskOptimistic(
+  store: OptimisticLocalStore,
+  args: { subtaskId: Id<"subtasks">; title: string }
+) {
+  patchSubtasks(store, undefined, (rows) =>
+    rows.map((r) =>
+      r._id === args.subtaskId ? { ...r, title: args.title.trim() } : r
+    )
+  )
+}
+
+export function removeSubtaskOptimistic(
+  store: OptimisticLocalStore,
+  args: { subtaskId: Id<"subtasks"> }
+) {
+  const row = taskOfSubtask(store, args.subtaskId)
+  if (!row) return
+  patchSubtasks(store, row.taskId, (rows) =>
+    rows.filter((r) => r._id !== args.subtaskId)
+  )
+  patchTaskEverywhere(store, row.taskId, (task) => ({
+    totalSubtasks: Math.max(0, (task.totalSubtasks ?? 0) - 1),
+    completedSubtasks: Math.max(
+      0,
+      (task.completedSubtasks ?? 0) - (row.completed ? 1 : 0)
+    ),
+  }))
+}
+
+type CommentAuthor = { subject: string; name: string }
+
+/** A new comment or reply appears at the end of its thread at once. */
+export function addCommentOptimistic(
+  author: CommentAuthor | undefined,
+  taskId: Id<"tasks">,
+  parent?: { _id: Id<"taskComments">; rootCommentId?: Id<"taskComments"> }
+) {
+  return (
+    store: OptimisticLocalStore,
+    args: { body: string; mentions: CommentRow["mentions"] }
+  ) => {
+    if (!author) return
+    const now = Date.now()
+    const comment: CommentRow = {
+      _id: `optimistic-${now}` as Id<"taskComments">,
+      _creationTime: now,
+      taskId,
+      parentCommentId: parent?._id,
+      rootCommentId: parent ? (parent.rootCommentId ?? parent._id) : undefined,
+      authorSubject: author.subject,
+      authorName: author.name,
+      body: args.body,
+      mentions: args.mentions,
+      createdAt: now,
+      updatedAt: now,
+    }
+    // Append to the thread's last page, if it's loaded; otherwise the
+    // comment shows up when that page loads.
+    for (const { args: pageArgs, value } of store.getAllQueries(
+      api.taskComments.list
+    )) {
+      if (
+        !value?.isDone ||
+        pageArgs.taskId !== taskId ||
+        pageArgs.parentCommentId !== parent?._id
+      )
+        continue
+      store.setQuery(api.taskComments.list, pageArgs, {
+        ...value,
+        page: [...value.page, comment],
+      })
+    }
+    patchTaskEverywhere(store, taskId, (task) => ({
+      activeCommentCount: (task.activeCommentCount ?? 0) + 1,
+    }))
+  }
+}
+
+function patchComment(
+  store: OptimisticLocalStore,
+  comment: Pick<CommentRow, "_id" | "taskId" | "parentCommentId">,
+  update: (row: CommentRow) => CommentRow
+) {
+  for (const { args, value } of store.getAllQueries(api.taskComments.list)) {
+    if (!value?.page.some((row) => row._id === comment._id)) continue
+    store.setQuery(api.taskComments.list, args, {
+      ...value,
+      page: value.page.map((row) =>
+        row._id === comment._id ? update(row) : row
+      ),
+    })
+  }
+}
+
+export function editCommentOptimistic(
+  comment: Pick<CommentRow, "_id" | "taskId" | "parentCommentId">
+) {
+  return (
+    store: OptimisticLocalStore,
+    args: { body: string; mentions: CommentRow["mentions"] }
+  ) =>
+    patchComment(store, comment, (row) => ({
+      ...row,
+      body: args.body,
+      mentions: args.mentions,
+      updatedAt: Date.now(),
+    }))
+}
+
+export function removeCommentOptimistic(
+  comment: Pick<CommentRow, "_id" | "taskId" | "parentCommentId">
+) {
+  return (store: OptimisticLocalStore) => {
+    patchComment(store, comment, (row) => ({
+      ...row,
+      deletedAt: Date.now(),
+    }))
+    patchTaskEverywhere(store, comment.taskId, (task) => ({
+      activeCommentCount: Math.max(0, (task.activeCommentCount ?? 0) - 1),
+    }))
+  }
+}

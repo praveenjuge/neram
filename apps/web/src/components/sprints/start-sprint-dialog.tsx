@@ -1,4 +1,5 @@
-import { useMutation, useQuery } from "convex/react"
+import { useMutation } from "convex/react"
+import { useQuery } from "@/lib/query"
 import { Play } from "lucide-react"
 import type { ReactNode } from "react"
 import { useState } from "react"

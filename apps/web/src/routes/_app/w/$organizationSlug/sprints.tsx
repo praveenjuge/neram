@@ -1,5 +1,5 @@
 import { createFileRoute } from "@tanstack/react-router"
-import { useQuery } from "convex/react"
+import { useQuery } from "@/lib/query"
 import { CalendarClock, History, MoreHorizontal, Square } from "lucide-react"
 import { useState } from "react"
 

@@ -1,6 +1,6 @@
 import { useAuthActions } from "@convex-dev/auth/react"
 import { Link, useNavigate, useParams } from "@tanstack/react-router"
-import { useQuery } from "convex-helpers/react/cache"
+import { useQuery } from "@/lib/query"
 import {
   BookOpen,
   Check,

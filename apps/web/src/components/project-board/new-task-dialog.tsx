@@ -1,4 +1,5 @@
-import { useMutation, useQuery } from "convex/react"
+import { useMutation } from "convex/react"
+import { useQuery } from "@/lib/query"
 import { Plus } from "lucide-react"
 import type { FormEvent, ReactNode } from "react"
 import { useState } from "react"

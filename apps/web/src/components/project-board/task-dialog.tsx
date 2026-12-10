@@ -1,15 +1,20 @@
-import { useQuery } from "convex-helpers/react/cache"
+import { useQuery } from "@/lib/query"
 import { useMutation } from "convex/react"
 import type { FunctionReturnType } from "convex/server"
-import { format } from "date-fns"
 import { MoreHorizontal, Trash2 } from "lucide-react"
 import { useRef, useState } from "react"
 import { toast } from "sonner"
 
 import { api } from "@neram/convex/api"
+import {
+  moveTaskAnywhereOptimistic,
+  removeTaskOptimistic,
+  updateTaskOptimistic,
+} from "@/lib/optimistic"
 import type { Id } from "@neram/convex/data-model"
 import { AssigneeSelect, UNASSIGNED } from "@/components/assignee-select"
 import { DueDatePicker } from "@/components/due-date-picker"
+import { formatDate } from "@/lib/dates"
 import { ProjectSelect } from "@/components/project-select"
 import { incompleteSubtasksToast } from "@/components/project-board/incomplete-subtasks-toast"
 import { TaskComments } from "@/components/project-board/task-comments"
@@ -122,7 +127,9 @@ function TaskView({
 type TaskDetail = NonNullable<FunctionReturnType<typeof api.tasks.get>>
 
 function InlineFields({ task }: { task: TaskDetail }) {
-  const update = useMutation(api.tasks.update)
+  const update = useMutation(api.tasks.update).withOptimisticUpdate(
+    updateTaskOptimistic
+  )
   const [title, setTitle] = useState(task.title)
   const [description, setDescription] = useState(task.description ?? "")
   const [editingTitle, setEditingTitle] = useState(false)
@@ -284,10 +291,16 @@ function TaskMetadata({
   onClose: () => void
   onProjectChange: (projectId: Id<"projects">) => void
 }) {
-  const update = useMutation(api.tasks.update)
-  const move = useMutation(api.tasks.move)
+  const update = useMutation(api.tasks.update).withOptimisticUpdate(
+    updateTaskOptimistic
+  )
+  const move = useMutation(api.tasks.move).withOptimisticUpdate(
+    moveTaskAnywhereOptimistic
+  )
   const changeProject = useMutation(api.tasks.changeProject)
-  const remove = useMutation(api.tasks.remove)
+  const remove = useMutation(api.tasks.remove).withOptimisticUpdate(
+    removeTaskOptimistic
+  )
   const [confirmDelete, setConfirmDelete] = useState(false)
 
   async function changeStatus(status: Status) {
@@ -363,8 +376,8 @@ function TaskMetadata({
         />
         <div className="flex items-center justify-between gap-2">
           <p className="text-xs text-muted-foreground">
-            Created {format(task.createdAt, "MMM d, yyyy")} · Updated{" "}
-            {format(task.updatedAt, "MMM d, yyyy")}
+            Created {formatDate(task.createdAt)} · Updated{" "}
+            {formatDate(task.updatedAt)}
           </p>
           {!confirmDelete ? (
             <DropdownMenu>

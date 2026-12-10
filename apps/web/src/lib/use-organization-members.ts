@@ -1,4 +1,4 @@
-import { usePaginatedQuery } from "convex/react"
+import { usePaginatedQuery } from "@/lib/query"
 import { useEffect } from "react"
 
 import { api } from "@neram/convex/api"

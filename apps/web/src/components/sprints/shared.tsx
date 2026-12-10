@@ -1,8 +1,8 @@
 import { useMutation } from "convex/react"
 import type { FunctionReturnType } from "convex/server"
-import { format } from "date-fns"
 import { Info, Undo2 } from "lucide-react"
 import { toast } from "sonner"
+import { formatDate, formatMonthDay } from "@/lib/dates"
 
 import { api } from "@neram/convex/api"
 import { Button } from "@/components/ui/button"
@@ -33,8 +33,8 @@ export function runToast(
 
 export function dateRange(startsAt: number, endsAt?: number) {
   return endsAt
-    ? `${format(startsAt, "MMM d")} – ${format(endsAt, "MMM d, yyyy")}`
-    : `Started ${format(startsAt, "MMM d, yyyy")}`
+    ? `${formatMonthDay(startsAt)} – ${formatDate(endsAt)}`
+    : `Started ${formatDate(startsAt)}`
 }
 
 export function Loading() {

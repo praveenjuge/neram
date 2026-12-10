@@ -1,21 +1,34 @@
 import { createFileRoute, Link, notFound } from "@tanstack/react-router"
 import { ArrowLeft, ArrowRight } from "lucide-react"
-import { useMemo } from "react"
 
 import { SiteFooter } from "@/components/site-footer"
 import { SiteHeader } from "@/components/site-header"
-import { getDocsPage, navPages, renderMarkdown } from "@/lib/docs"
 import { SITE_URL } from "@/lib/layout.shared"
 import { cn } from "@/lib/utils"
 
 export const Route = createFileRoute("/docs/$")({
-  loader: ({ params }) => {
+  // The pages and the Markdown renderer load only here, so they stay out of
+  // the bundle every other page downloads. Prerendering puts the result in the
+  // HTML, so a docs visit doesn't fetch them either.
+  loader: async ({ params }) => {
+    const { getDocsPage, navPages, renderMarkdown } = await import("@/lib/docs")
     const page = getDocsPage(params._splat)
     if (!page) throw notFound()
-    return { slug: page.slug }
+    const index = navPages.findIndex((p) => p.slug === page.slug)
+    const link = (p: { slug: string; title: string } | undefined) =>
+      p ? { slug: p.slug, title: p.title } : undefined
+    return {
+      slug: page.slug,
+      path: page.path,
+      title: page.title,
+      description: page.description,
+      html: renderMarkdown(page.body),
+      nav: navPages.map(link).filter((p) => p !== undefined),
+      prev: index > 0 ? link(navPages[index - 1]) : undefined,
+      next: index >= 0 ? link(navPages[index + 1]) : undefined,
+    }
   },
-  head: ({ loaderData }) => {
-    const page = loaderData && getDocsPage(loaderData.slug)
+  head: ({ loaderData: page }) => {
     if (!page) return {}
     const url = `${SITE_URL}${page.path}`
     return {
@@ -38,14 +51,9 @@ function splatOf(slug: string) {
 }
 
 function DocsRoutePage() {
-  const { slug } = Route.useLoaderData()
-  const page = getDocsPage(slug)
-  if (!page) throw notFound()
-
-  const html = useMemo(() => renderMarkdown(page.body), [page.body])
-  const index = navPages.findIndex((p) => p.slug === page.slug)
-  const prev = index > 0 ? navPages[index - 1] : undefined
-  const next = index >= 0 ? navPages[index + 1] : undefined
+  const page = Route.useLoaderData()
+  const { html, prev, next } = page
+  const navPages = page.nav
 
   return (
     <>

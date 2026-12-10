@@ -1,5 +1,6 @@
 import { createFileRoute } from "@tanstack/react-router"
-import { useMutation, usePaginatedQuery } from "convex/react"
+import { useMutation } from "convex/react"
+import { usePaginatedQuery } from "@/lib/query"
 import type { FunctionReturnType } from "convex/server"
 import { ArchiveRestore, Inbox, Trash2 } from "lucide-react"
 import { toast } from "sonner"

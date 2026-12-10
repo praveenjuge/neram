@@ -1,10 +1,12 @@
-import { useMutation, useQuery } from "convex/react"
-import { differenceInCalendarDays } from "date-fns"
+import { useMutation } from "convex/react"
+import { useQuery } from "@/lib/query"
 import { ListPlus } from "lucide-react"
 import { useState } from "react"
 import { toast } from "sonner"
+import { calendarDaysBetween } from "@/lib/dates"
 
 import { api } from "@neram/convex/api"
+import { moveTaskAnywhereOptimistic } from "@/lib/optimistic"
 import type { Id } from "@neram/convex/data-model"
 import {
   positionFor,
@@ -39,7 +41,9 @@ import { StartSprintDialog } from "./start-sprint-dialog"
 
 export function CurrentSprint() {
   const current = useQuery(api.sprints.current)
-  const moveTask = useMutation(api.tasks.move)
+  const moveTask = useMutation(api.tasks.move).withOptimisticUpdate(
+    moveTaskAnywhereOptimistic
+  )
   const [openTaskId, setOpenTaskId] = useState<Id<"tasks"> | null>(null)
 
   if (current === undefined) return <Loading />
@@ -225,7 +229,7 @@ export function EndSprintDialog({
 
 function timeRemaining(endsAt?: number) {
   if (!endsAt) return "No fixed end date"
-  const days = Math.max(0, differenceInCalendarDays(endsAt, Date.now()))
+  const days = Math.max(0, calendarDaysBetween(Date.now(), endsAt))
   if (days === 0) return "Ends today"
   return `${days} day${days === 1 ? "" : "s"} remaining`
 }

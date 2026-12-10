@@ -1,10 +1,16 @@
-import { useQuery } from "convex-helpers/react/cache"
+import { useQuery } from "@/lib/query"
 import { useMutation } from "convex/react"
 import { Trash2 } from "lucide-react"
 import { useState } from "react"
 import { toast } from "sonner"
 
 import { api } from "@neram/convex/api"
+import {
+  createSubtaskOptimistic,
+  removeSubtaskOptimistic,
+  renameSubtaskOptimistic,
+  setSubtaskCompletedOptimistic,
+} from "@/lib/optimistic"
 import type { Id } from "@neram/convex/data-model"
 import { Button } from "@/components/ui/button"
 import { Checkbox } from "@/components/ui/checkbox"
@@ -15,15 +21,19 @@ import { cn } from "@/lib/utils"
 export function TaskSubtasks({ taskId }: { taskId: Id<"tasks"> }) {
   const [title, setTitle] = useState("")
   const rows = useQuery(api.subtasks.list, { taskId })
-  const create = useMutation(api.subtasks.create)
+  const create = useMutation(api.subtasks.create).withOptimisticUpdate(
+    createSubtaskOptimistic
+  )
 
   async function add() {
     const next = title.trim()
     if (!next) return
+    // The row is already in the list; clear the field for the next one.
+    setTitle("")
     try {
       await create({ taskId, title: next })
-      setTitle("")
     } catch (error) {
+      setTitle(next)
       toast.error(messageFromError(error, "Could not add the subtask."))
     }
   }
@@ -65,9 +75,18 @@ function SubtaskRow({
   }
 }) {
   const [title, setTitle] = useState(row.title)
-  const setCompleted = useMutation(api.subtasks.setCompleted)
-  const rename = useMutation(api.subtasks.rename)
-  const remove = useMutation(api.subtasks.remove)
+  const setCompleted = useMutation(
+    api.subtasks.setCompleted
+  ).withOptimisticUpdate(setSubtaskCompletedOptimistic)
+  const rename = useMutation(api.subtasks.rename).withOptimisticUpdate(
+    renameSubtaskOptimistic
+  )
+  const remove = useMutation(api.subtasks.remove).withOptimisticUpdate(
+    removeSubtaskOptimistic
+  )
+
+  // Shown before the server confirms it; it can't be changed until then.
+  const pending = row._id.startsWith("optimistic-")
 
   async function save() {
     const next = title.trim()
@@ -88,6 +107,7 @@ function SubtaskRow({
       <Checkbox
         aria-label={row.completed ? "Reopen subtask" : "Complete subtask"}
         checked={row.completed}
+        disabled={pending}
         onCheckedChange={(value) =>
           void setCompleted({ subtaskId: row._id, completed: value === true })
         }
@@ -99,6 +119,7 @@ function SubtaskRow({
           row.completed && "text-muted-foreground line-through"
         )}
         maxLength={200}
+        readOnly={pending}
         onBlur={() => void save()}
         onChange={(event) => setTitle(event.target.value)}
         onKeyDown={(event) => {
@@ -113,6 +134,7 @@ function SubtaskRow({
       <Button
         aria-label="Delete subtask"
         className="opacity-0 transition-opacity group-focus-within/subtask:opacity-100 group-hover/subtask:opacity-100 max-md:opacity-100"
+        disabled={pending}
         onClick={() => void remove({ subtaskId: row._id })}
         size="icon-sm"
         variant="ghost"

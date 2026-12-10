@@ -1,4 +1,5 @@
-import { useMutation, useQuery } from "convex/react"
+import { useMutation } from "convex/react"
+import { useQuery } from "@/lib/query"
 import { CalendarClock } from "lucide-react"
 import { useState } from "react"
 
@@ -34,7 +35,9 @@ export function DurationDialog({
   onOpenChange: (open: boolean) => void
 }) {
   const context = useQuery(api.organizations.current)
-  const initial = String(context?.settings?.sprintDuration ?? 2) as SprintDuration
+  const initial = String(
+    context?.settings?.sprintDuration ?? 2
+  ) as SprintDuration
 
   return (
     <Dialog onOpenChange={onOpenChange} open={open}>
@@ -42,11 +45,15 @@ export function DurationDialog({
         <DialogHeader>
           <DialogTitle>Default Sprint duration</DialogTitle>
           <DialogDescription>
-            Applied when the next Sprint starts. The active Sprint does not change.
+            Applied when the next Sprint starts. The active Sprint does not
+            change.
           </DialogDescription>
         </DialogHeader>
         {context === undefined ? (
-          <Spinner aria-label="Loading settings" className="size-4 text-muted-foreground" />
+          <Spinner
+            aria-label="Loading settings"
+            className="size-4 text-muted-foreground"
+          />
         ) : (
           <DurationForm
             initial={initial}
@@ -93,7 +100,8 @@ function DurationForm({
           onClick={() => {
             runToast(
               updateDuration({
-                duration: value === "open" ? "open" : Number(value) as 1 | 2 | 4,
+                duration:
+                  value === "open" ? "open" : (Number(value) as 1 | 2 | 4),
               }),
               {
                 success: "Default duration updated.",

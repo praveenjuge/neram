@@ -1,6 +1,6 @@
 import { useEffect, useState } from "react"
 
-import { useQuery } from "convex-helpers/react/cache"
+import { useQuery } from "@/lib/query"
 import { useMutation } from "convex/react"
 import { ArrowLeft } from "lucide-react"
 import { toast } from "sonner"
