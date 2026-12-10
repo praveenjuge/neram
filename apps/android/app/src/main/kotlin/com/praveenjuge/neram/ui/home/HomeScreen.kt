@@ -142,7 +142,7 @@ fun HomeScreen(
         ConfirmDialog(
             title = "Archive ${project.name}?",
             message =
-                "This hides the project and its tasks from your dashboard. You can unarchive or " +
+                "This hides the project and its tasks from Projects. You can unarchive or " +
                     "permanently delete it later from Archived.",
             confirmLabel = "Archive",
             onConfirm = { viewModel.actions.archive(project) },
@@ -215,11 +215,16 @@ private fun ProjectRow(
         ListItem(
             modifier = Modifier.combinedClickable(onClick = onOpen, onLongClick = { menu = true }),
             leadingContent = { ProjectBadge(project.icon, project.color) },
-            supportingContent = {
-                Text(
-                    "${project.todoCount.toInt()} Todo · " +
-                        "${project.inProgressCount.toInt()} In Progress"
-                )
+            trailingContent = {
+                // One open count, shown only when there is open work.
+                val open = (project.todoCount + project.inProgressCount).toInt()
+                if (open > 0) {
+                    Text(
+                        "$open",
+                        style = MaterialTheme.typography.labelMedium,
+                        color = MaterialTheme.colorScheme.onSurfaceVariant,
+                    )
+                }
             },
         ) {
             Text(project.name)

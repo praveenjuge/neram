@@ -119,7 +119,7 @@ function ActivityPage() {
                 !previous ||
                 dayKey(previous.createdAt) !== dayKey(item.createdAt)
               const actor =
-                me && item.actorUserId === me.userId ? "You" : item.actorName
+                me && item.actorUserId === me.userKey ? "You" : item.actorName
               const taskId = "taskId" in item ? item.taskId : undefined
               const commentId = "commentId" in item ? item.commentId : undefined
               const commentExcerpt =

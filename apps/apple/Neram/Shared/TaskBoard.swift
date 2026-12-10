@@ -18,6 +18,23 @@ struct TaskBoard<Header: View>: View {
   @Environment(AppSession.self) private var session
   @Environment(\.horizontalSizeClass) private var sizeClass
   @State private var selected: TaskStatus?
+  @State private var showsAllDone = false
+
+  /// A long Done column buries the rest, so it shows a few until asked.
+  private static var donePreview: Int { 5 }
+
+  private func shown(_ column: [TaskItem], _ status: TaskStatus) -> [TaskItem] {
+    status == .done && !showsAllDone ? Array(column.prefix(Self.donePreview)) : column
+  }
+
+  @ViewBuilder
+  private func showMore(_ column: [TaskItem], _ status: TaskStatus) -> some View {
+    let hidden = column.count - shown(column, status).count
+    if hidden > 0 {
+      Button("Show \(hidden) more") { showsAllDone = true }
+        .foregroundStyle(.secondary)
+    }
+  }
 
   var body: some View {
     if sizeClass == .compact {
@@ -38,7 +55,8 @@ struct TaskBoard<Header: View>: View {
         if column.isEmpty {
           Text(emptyText).foregroundStyle(.secondary)
         }
-        rows(column)
+        rows(shown(column, status))
+        showMore(column, status)
       } header: {
         // A section header, not a row, so the section's rounded corners
         // don't clip it and it draws no separators.
@@ -110,11 +128,7 @@ struct TaskBoard<Header: View>: View {
     return VStack(alignment: .leading, spacing: 8) {
       Text("\(status.label) · \(column.count)")
         .font(.headline)
-      if column.isEmpty {
-        Text(emptyText).foregroundStyle(.secondary)
-          .frame(maxWidth: .infinity, minHeight: 60)
-      }
-      ForEach(Array(column.enumerated()), id: \.element.id) { index, task in
+      ForEach(Array(shown(column, status).enumerated()), id: \.element.id) { index, task in
         NavigationLink(value: AppRoute.task(task.id)) {
           TaskRow(task: task, showsProject: showsProject)
             .padding(12)
@@ -128,6 +142,8 @@ struct TaskBoard<Header: View>: View {
           drop(ids, into: column, status: status, at: index)
         }
       }
+      showMore(column, status)
+        .buttonStyle(.plain)
       Color.clear
         .frame(maxWidth: .infinity, minHeight: 80)
         .contentShape(.rect)

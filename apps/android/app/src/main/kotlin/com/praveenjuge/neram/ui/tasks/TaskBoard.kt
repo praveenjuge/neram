@@ -14,6 +14,7 @@ import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.lazy.LazyColumn
+import androidx.compose.foundation.lazy.LazyListScope
 import androidx.compose.foundation.lazy.itemsIndexed
 import androidx.compose.foundation.lazy.rememberLazyListState
 import androidx.compose.foundation.rememberScrollState
@@ -28,6 +29,7 @@ import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
+import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
@@ -192,6 +194,8 @@ private fun CompactBoard(
     var selected by rememberSaveable { mutableStateOf(board.statuses.first()) }
     val status = selected.takeIf { it in board.statuses } ?: board.statuses.first()
     val column = board.column(status)
+    var showsAllDone by rememberSaveable { mutableStateOf(false) }
+    val shown = column.preview(status, showsAllDone)
     val list = rememberLazyListState()
     val scroller = rememberDragScroller(list)
 
@@ -232,7 +236,7 @@ private fun CompactBoard(
                 )
             }
         }
-        itemsIndexed(column, key = { _, task -> task.id }) { index, task ->
+        itemsIndexed(shown, key = { _, task -> task.id }) { index, task ->
             DropRow(board, task, status, index, scroller) {
                 TaskRow(
                     task,
@@ -246,6 +250,7 @@ private fun CompactBoard(
                 )
             }
         }
+        showMoreItem(column.size - shown.size) { showsAllDone = true }
     }
 }
 
@@ -348,6 +353,8 @@ private fun KanbanColumn(
     emptyText: String,
 ) {
     val column = board.column(status)
+    var showsAllDone by rememberSaveable { mutableStateOf(false) }
+    val shown = column.preview(status, showsAllDone)
     val list = rememberLazyListState()
     val scroller = rememberDragScroller(list)
     var hovered by remember { mutableStateOf(false) }
@@ -385,7 +392,7 @@ private fun KanbanColumn(
                         )
                     }
                 }
-                itemsIndexed(column, key = { _, task -> task.id }) { index, task ->
+                itemsIndexed(shown, key = { _, task -> task.id }) { index, task ->
                     DropRow(board, task, status, index, scroller) {
                         Card(
                             colors =
@@ -408,7 +415,23 @@ private fun KanbanColumn(
                         }
                     }
                 }
+                showMoreItem(column.size - shown.size) { showsAllDone = true }
             }
+        }
+    }
+}
+
+private const val DONE_PREVIEW = 5
+
+/** A long Done column buries the rest of the board, so it shows a few cards until asked. */
+private fun List<TaskItem>.preview(status: TaskStatus, showsAll: Boolean) =
+    if (status == TaskStatus.Done && !showsAll) take(DONE_PREVIEW) else this
+
+private fun LazyListScope.showMoreItem(hidden: Int, onClick: () -> Unit) {
+    if (hidden <= 0) return
+    item(key = "show-more") {
+        TextButton(onClick = onClick, modifier = Modifier.padding(horizontal = 4.dp)) {
+            Text("Show $hidden more", color = MaterialTheme.colorScheme.onSurfaceVariant)
         }
     }
 }

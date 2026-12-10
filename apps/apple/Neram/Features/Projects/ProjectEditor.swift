@@ -49,7 +49,7 @@ struct ProjectEditor: View {
             Button("Archive Project", role: .destructive) { confirmingArchive = true }
           } footer: {
             Text(
-              "This hides the project from your dashboard and sidebar. You can unarchive or permanently delete it later from Archived."
+              "This hides the project from Projects. You can unarchive or permanently delete it later from Archived."
             )
           }
         }

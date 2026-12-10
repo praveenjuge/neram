@@ -81,7 +81,7 @@ struct HomeView: View {
         }
       } message: { _ in
         Text(
-          "This hides the project and its tasks from your dashboard. You can unarchive or permanently delete it later from Archived."
+          "This hides the project and its tasks from Projects. You can unarchive or permanently delete it later from Archived."
         )
       }
       .actionAlert(action)
@@ -104,10 +104,13 @@ private struct ProjectRow: View {
   var body: some View {
     HStack(spacing: 12) {
       ProjectBadge(icon: project.icon, color: project.color)
-      VStack(alignment: .leading, spacing: 2) {
-        Text(project.name)
-        Text("\(Int(project.todoCount)) Todo · \(Int(project.inProgressCount)) Doing")
-          .font(.caption)
+      Text(project.name)
+      Spacer(minLength: 8)
+      // One open count, shown only when there is open work.
+      let open = Int(project.todoCount + project.inProgressCount)
+      if open > 0 {
+        Text("\(open)")
+          .font(.footnote.monospacedDigit())
           .foregroundStyle(.secondary)
       }
     }

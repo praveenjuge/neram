@@ -4,7 +4,32 @@ import SwiftUI
 /// Workspace history, newest first. Rows about a task open it.
 struct ActivityView: View {
   @Environment(AppSession.self) private var session
+  @Environment(Account.self) private var account
   @State private var feed = PagedQuery(pageSize: 30) { Queries.activity($0) }
+
+  /// Rows grouped under Today, Yesterday, then the date, newest first.
+  private var days: [ActivityDay] {
+    let calendar = Calendar.current
+    var groups: [ActivityDay] = []
+    for item in feed.items {
+      let day = calendar.startOfDay(for: item.createdDate)
+      if groups.last?.day == day {
+        groups[groups.count - 1].items.append(item)
+      } else {
+        groups.append(
+          ActivityDay(day: day, label: Self.label(for: day, calendar: calendar), items: [item]))
+      }
+    }
+    return groups
+  }
+
+  private static func label(for day: Date, calendar: Calendar) -> String {
+    if calendar.isDateInToday(day) { return "Today" }
+    if calendar.isDateInYesterday(day) { return "Yesterday" }
+    let sameYear = calendar.isDate(day, equalTo: .now, toGranularity: .year)
+    return day.formatted(
+      sameYear ? .dateTime.month(.abbreviated).day() : .dateTime.month(.abbreviated).day().year())
+  }
 
   var body: some View {
     Group {
@@ -20,13 +45,18 @@ struct ActivityView: View {
           description: Text("Actions across this workspace will show up here."))
       } else {
         List {
-          ForEach(feed.items) { item in
-            if let taskId = item.taskId, item.projectId != nil {
-              NavigationLink(value: AppRoute.task(taskId, comment: item.commentId)) {
-                ActivityRow(item: item)
+          ForEach(days) { group in
+            Section(group.label) {
+              ForEach(group.items) { item in
+                let isMine = item.actorUserId == account.userKey
+                if let taskId = item.taskId, item.projectId != nil {
+                  NavigationLink(value: AppRoute.task(taskId, comment: item.commentId)) {
+                    ActivityRow(item: item, isMine: isMine)
+                  }
+                } else {
+                  ActivityRow(item: item, isMine: isMine)
+                }
               }
-            } else {
-              ActivityRow(item: item)
             }
           }
           PageFooter(query: feed)
@@ -39,28 +69,29 @@ struct ActivityView: View {
   }
 }
 
+private struct ActivityDay: Identifiable {
+  let day: Date
+  let label: String
+  var items: [ActivityItem]
+  var id: Date { day }
+}
+
 private struct ActivityRow: View {
   let item: ActivityItem
+  let isMine: Bool
 
   var body: some View {
-    HStack(alignment: .firstTextBaseline, spacing: 12) {
-      Image(systemName: symbol)
-        .foregroundStyle(.secondary)
-        .frame(width: 20)
-      VStack(alignment: .leading, spacing: 3) {
-        Text("\(Text(item.actorName).fontWeight(.medium)) \(item.action)")
-        if let excerpt = item.commentExcerpt {
-          Text("“\(excerpt)”")
-            .font(.subheadline)
-            .foregroundStyle(.secondary)
-            .lineLimit(2)
-        }
-        Text(
-          "\(context) · \(item.createdDate.formatted(.relative(presentation: .named, unitsStyle: .wide)))"
-        )
+    VStack(alignment: .leading, spacing: 3) {
+      Text("\(Text(isMine ? "You" : item.actorName).fontWeight(.medium)) \(item.action)")
+      if let excerpt = item.commentExcerpt {
+        Text("“\(excerpt)”")
+          .font(.subheadline)
+          .foregroundStyle(.secondary)
+          .lineLimit(2)
+      }
+      Text("\(context) · \(item.createdDate.formatted(date: .omitted, time: .shortened))")
         .font(.caption)
         .foregroundStyle(.secondary)
-      }
     }
   }
 
@@ -68,25 +99,5 @@ private struct ActivityRow: View {
     if let project = item.projectName { return project }
     if let number = item.sprintNumber { return "Sprint \(Int(number))" }
     return "Workspace"
-  }
-
-  /// Matches the icon per event type on the web.
-  private var symbol: String {
-    switch item.type {
-    case "task.created": "plus.circle"
-    case "task.moved": "arrow.right.circle"
-    case "task.assigned": "person.crop.circle.badge.checkmark"
-    case "task.deleted": "trash"
-    case "project.updated": "pencil"
-    case "member.joined": "person.badge.plus"
-    case "member.left": "rectangle.portrait.and.arrow.right"
-    case "member.removed": "person.badge.minus"
-    case "comment.mentioned": "at"
-    case "comment.replied": "arrowshape.turn.up.left"
-    case "sprint.started": "play"
-    case "sprint.ended": "clock.arrow.circlepath"
-    case "sprint.rolled_over", "sprint.early_closed": "arrow.counterclockwise"
-    default: "calendar.badge.clock"
-    }
   }
 }

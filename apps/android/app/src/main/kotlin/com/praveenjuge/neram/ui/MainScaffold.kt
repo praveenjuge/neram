@@ -12,8 +12,8 @@ import androidx.compose.foundation.layout.statusBarsPadding
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.outlined.List
 import androidx.compose.material.icons.outlined.CenterFocusStrong
+import androidx.compose.material.icons.outlined.Folder
 import androidx.compose.material.icons.outlined.History
-import androidx.compose.material.icons.outlined.Home
 import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
@@ -49,9 +49,9 @@ import com.praveenjuge.neram.ui.tasks.MyTasksScreen
 import com.praveenjuge.neram.ui.tasks.TaskScreen
 
 private enum class Section(val label: String, val icon: ImageVector, val root: Route) {
-    Home("Home", Icons.Outlined.Home, Route.Home),
-    Tasks("My Tasks", Icons.AutoMirrored.Outlined.List, Route.MyTasks),
     Sprint("Sprint", Icons.Outlined.CenterFocusStrong, Route.Sprint),
+    Tasks("My Tasks", Icons.AutoMirrored.Outlined.List, Route.MyTasks),
+    Home("Projects", Icons.Outlined.Folder, Route.Home),
     Activity("Activity", Icons.Outlined.History, Route.Activity),
 }
 
@@ -61,7 +61,7 @@ private enum class Section(val label: String, val icon: ImageVector, val root: R
  */
 @Composable
 fun MainScaffold(isConnected: Boolean, links: DeepLinkRouter, workspaceId: String) {
-    var selected by rememberSaveable { mutableStateOf(Section.Home) }
+    var selected by rememberSaveable { mutableStateOf(Section.Sprint) }
     val stacks = Section.entries.associateWith { rememberNavBackStack(it.root) }
 
     // Opens an App Link for this workspace: picks its tab and builds that tab's stack.

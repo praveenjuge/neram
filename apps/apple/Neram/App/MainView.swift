@@ -8,19 +8,19 @@ struct MainView: View {
 
   @Environment(AppSession.self) private var session
   @Environment(DeepLinkRouter.self) private var links
-  @State private var selection: Section = .home
+  @State private var selection: Section = .sprint
   @State private var paths: [Section: [AppRoute]] = [:]
 
   var body: some View {
     TabView(selection: $selection) {
-      Tab("Home", systemImage: "house", value: Section.home) {
-        HomeView(path: path(.home))
+      Tab("Sprint", systemImage: "scope", value: Section.sprint) {
+        NavigationStack(path: path(.sprint)) { SprintView().appDestinations() }
       }
       Tab("My Tasks", systemImage: "checklist", value: Section.tasks) {
         NavigationStack(path: path(.tasks)) { MyTasksView().appDestinations() }
       }
-      Tab("Sprint", systemImage: "scope", value: Section.sprint) {
-        NavigationStack(path: path(.sprint)) { SprintView().appDestinations() }
+      Tab("Projects", systemImage: "folder", value: Section.home) {
+        HomeView(path: path(.home))
       }
       Tab("Activity", systemImage: "clock", value: Section.activity) {
         NavigationStack(path: path(.activity)) { ActivityView().appDestinations() }

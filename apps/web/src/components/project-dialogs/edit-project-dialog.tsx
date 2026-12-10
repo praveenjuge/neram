@@ -169,8 +169,8 @@ export function EditProjectDialog({
           {confirmArchive && role === "org:admin" ? (
             <div className="grid gap-3 rounded-2xl border border-border bg-muted/40 p-3">
               <p className="text-sm text-muted-foreground">
-                This hides the project from your dashboard and sidebar. You can
-                unarchive or permanently delete it later from the Archived page.
+                This hides the project from the sidebar. You can unarchive or
+                permanently delete it later from the Archived page.
               </p>
               <div className="flex justify-end gap-2">
                 <Button

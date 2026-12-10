@@ -280,7 +280,7 @@ fun ProjectEditorSheet(
                         Text("Archive Project", color = MaterialTheme.colorScheme.error)
                     }
                     Text(
-                        "This hides the project from your dashboard. You can unarchive or " +
+                        "This hides the project from Projects. You can unarchive or " +
                             "permanently delete it later from Archived.",
                         style = MaterialTheme.typography.bodySmall,
                         color = MaterialTheme.colorScheme.onSurfaceVariant,

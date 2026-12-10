@@ -1,6 +1,5 @@
 package com.praveenjuge.neram.ui.activity
 
-import android.text.format.DateUtils
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
@@ -8,23 +7,7 @@ import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
-import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.automirrored.outlined.Logout
-import androidx.compose.material.icons.automirrored.outlined.Reply
-import androidx.compose.material.icons.outlined.AddCircleOutline
-import androidx.compose.material.icons.outlined.AlternateEmail
-import androidx.compose.material.icons.outlined.ArrowCircleRight
-import androidx.compose.material.icons.outlined.AssignmentInd
-import androidx.compose.material.icons.outlined.Delete
-import androidx.compose.material.icons.outlined.Edit
-import androidx.compose.material.icons.outlined.EventRepeat
-import androidx.compose.material.icons.outlined.History
-import androidx.compose.material.icons.outlined.PersonAdd
-import androidx.compose.material.icons.outlined.PersonRemove
-import androidx.compose.material.icons.outlined.PlayArrow
-import androidx.compose.material.icons.outlined.Replay
 import androidx.compose.material3.CircularProgressIndicator
-import androidx.compose.material3.Icon
 import androidx.compose.material3.ListItem
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
@@ -32,7 +15,6 @@ import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.text.SpanStyle
 import androidx.compose.ui.text.buildAnnotatedString
 import androidx.compose.ui.text.font.FontWeight
@@ -48,11 +30,17 @@ import com.praveenjuge.neram.data.PagedQuery
 import com.praveenjuge.neram.data.Queries
 import com.praveenjuge.neram.data.model.ActivityItem
 import com.praveenjuge.neram.data.model.DocumentId
+import com.praveenjuge.neram.ui.common.LocalUserId
 import com.praveenjuge.neram.ui.common.LocalWorkspaceViewModelStoreOwner
 import com.praveenjuge.neram.ui.common.Message
 import com.praveenjuge.neram.ui.common.TopLevelScreen
 import com.praveenjuge.neram.ui.common.pageFooter
 import dagger.hilt.android.lifecycle.HiltViewModel
+import java.time.Instant
+import java.time.LocalDate
+import java.time.ZoneId
+import java.time.format.DateTimeFormatter
+import java.time.format.FormatStyle
 import javax.inject.Inject
 import kotlinx.coroutines.launch
 
@@ -100,15 +88,34 @@ fun ActivityScreen(
                 )
             else ->
                 LazyColumn(contentPadding = padding) {
-                    items(state.items, key = { it.id }) { item ->
-                        // Only rows about a task in a project link somewhere, as on the web.
-                        val taskId = item.taskId?.takeIf { item.projectId != null }
-                        ActivityRow(
-                            item,
-                            if (taskId == null) Modifier
-                            else Modifier.clickable { onOpenTask(taskId, item.commentId) },
-                        )
-                    }
+                    state.items
+                        .groupBy { it.day }
+                        .forEach { (day, dayItems) ->
+                            item(key = "day-$day") {
+                                Text(
+                                    dayLabel(day),
+                                    style = MaterialTheme.typography.labelMedium,
+                                    color = MaterialTheme.colorScheme.onSurfaceVariant,
+                                    modifier =
+                                        Modifier.padding(start = 16.dp, top = 16.dp, bottom = 4.dp),
+                                )
+                            }
+                            items(dayItems, key = { it.id }) { item ->
+                                // Only rows about a task in a project link somewhere, as on the
+                                // web.
+                                val taskId = item.taskId?.takeIf { item.projectId != null }
+                                ActivityRow(
+                                    item,
+                                    isMine = item.actorUserId == LocalUserId.current,
+                                    modifier =
+                                        if (taskId == null) Modifier
+                                        else
+                                            Modifier.clickable {
+                                                onOpenTask(taskId, item.commentId)
+                                            },
+                                )
+                            }
+                        }
                     pageFooter(
                         state,
                         viewModel::loadMore,
@@ -119,28 +126,34 @@ fun ActivityScreen(
     }
 }
 
+private val ActivityItem.day: LocalDate
+    get() = Instant.ofEpochMilli(createdAt.toLong()).atZone(ZoneId.systemDefault()).toLocalDate()
+
+/** "Today", "Yesterday", then the date, as on the web. */
+private fun dayLabel(day: LocalDate): String {
+    val today = LocalDate.now()
+    return when (day) {
+        today -> "Today"
+        today.minusDays(1) -> "Yesterday"
+        else ->
+            day.format(
+                DateTimeFormatter.ofPattern(if (day.year == today.year) "MMM d" else "MMM d, yyyy")
+            )
+    }
+}
+
+private val timeFormat = DateTimeFormatter.ofLocalizedTime(FormatStyle.SHORT)
+
 @Composable
-private fun ActivityRow(item: ActivityItem, modifier: Modifier) {
+private fun ActivityRow(item: ActivityItem, isMine: Boolean, modifier: Modifier) {
     val context =
         item.projectName ?: item.sprintNumber?.let { "Sprint ${it.toInt()}" } ?: "Workspace"
     val time =
-        // The server's clock can run slightly ahead; never say "in 0 minutes".
-        System.currentTimeMillis().let { now ->
-            DateUtils.getRelativeTimeSpanString(
-                item.createdAt.toLong().coerceAtMost(now),
-                now,
-                DateUtils.MINUTE_IN_MILLIS,
-            )
-        }
+        Instant.ofEpochMilli(item.createdAt.toLong())
+            .atZone(ZoneId.systemDefault())
+            .format(timeFormat)
     ListItem(
         modifier = modifier,
-        leadingContent = {
-            Icon(
-                item.icon,
-                contentDescription = null,
-                tint = MaterialTheme.colorScheme.onSurfaceVariant,
-            )
-        },
         supportingContent = {
             Column {
                 item.commentExcerpt?.let {
@@ -152,30 +165,11 @@ private fun ActivityRow(item: ActivityItem, modifier: Modifier) {
     ) {
         Text(
             buildAnnotatedString {
-                withStyle(SpanStyle(fontWeight = FontWeight.Medium)) { append(item.actorName) }
+                withStyle(SpanStyle(fontWeight = FontWeight.Medium)) {
+                    append(if (isMine) "You" else item.actorName)
+                }
                 append(" ${item.action}")
             }
         )
     }
 }
-
-/** Matches the icon per event type on the web. */
-private val ActivityItem.icon: ImageVector
-    get() =
-        when (type) {
-            "task.created" -> Icons.Outlined.AddCircleOutline
-            "task.moved" -> Icons.Outlined.ArrowCircleRight
-            "task.assigned" -> Icons.Outlined.AssignmentInd
-            "task.deleted" -> Icons.Outlined.Delete
-            "project.updated" -> Icons.Outlined.Edit
-            "member.joined" -> Icons.Outlined.PersonAdd
-            "member.left" -> Icons.AutoMirrored.Outlined.Logout
-            "member.removed" -> Icons.Outlined.PersonRemove
-            "comment.mentioned" -> Icons.Outlined.AlternateEmail
-            "comment.replied" -> Icons.AutoMirrored.Outlined.Reply
-            "sprint.started" -> Icons.Outlined.PlayArrow
-            "sprint.ended" -> Icons.Outlined.History
-            "sprint.rolled_over",
-            "sprint.early_closed" -> Icons.Outlined.Replay
-            else -> Icons.Outlined.EventRepeat
-        }
