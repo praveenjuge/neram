@@ -1,12 +1,12 @@
 {
   "comments": [
     {
-      "_creationTime": 1768478400000.0166,
+      "_creationTime": 1768478400001.0146,
       "_id": "00000000000000010017taskComments",
       "authorName": "Alice",
       "authorSubject": "user_alice",
       "body": "Thanks 👋 @Bob",
-      "createdAt": 1768478400000,
+      "createdAt": 1768478400001,
       "mentions": [
         {
           "label": "Bob",
@@ -16,20 +16,20 @@
         }
       ],
       "taskId": "000000000000000000000010005tasks",
-      "updatedAt": 1768478400000
+      "updatedAt": 1768478400001
     },
     {
-      "_creationTime": 1768478400000.0186,
+      "_creationTime": 1768478400001.0166,
       "_id": "00000000000000010019taskComments",
       "authorName": "Bob",
       "authorSubject": "user_bob",
       "body": "On it.",
-      "createdAt": 1768478400000,
+      "createdAt": 1768478400001,
       "mentions": [],
       "parentCommentId": "00000000000000010017taskComments",
       "rootCommentId": "00000000000000010017taskComments",
       "taskId": "000000000000000000000010005tasks",
-      "updatedAt": 1768478400000
+      "updatedAt": 1768478400001
     }
   ],
   "taskId": "000000000000000000000010005tasks"

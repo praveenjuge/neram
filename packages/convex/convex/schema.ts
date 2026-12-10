@@ -156,7 +156,8 @@ export default defineSchema({
     deletingAt: v.optional(v.number()),
     deletedAt: v.optional(v.number()),
   })
-    .index("by_organization_id", ["organizationId"]),
+    .index("by_organization_id", ["organizationId"])
+    .index("by_slug", ["slug"]),
 
   // Clerk is authoritative. This projection exists for reactive member lists
   // and transaction-time authorization, including denial of stale sessions.
@@ -269,7 +270,8 @@ export default defineSchema({
     actorName: v.optional(v.string()),
     reason: v.optional(v.string()),
     baselineCount: v.number(),
-    completedCount: v.number(),    addedCount: v.number(),
+    completedCount: v.number(),
+    addedCount: v.number(),
     removedCount: v.number(),
     reopenedCount: v.number(),
     error: v.optional(v.string()),
@@ -297,9 +299,71 @@ export default defineSchema({
     toStatus: v.optional(status),
     assigneeUserId: v.optional(v.string()),
     assigneeName: v.optional(v.string()),
-    detail: v.optional(v.string()),    createdAt: v.number(),
+    detail: v.optional(v.string()),
+    createdAt: v.number(),
+  }).index("by_organization_and_created_at", ["organizationId", "createdAt"]),
+
+  // App users of Convex Auth. A user imported from Clerk keeps its Clerk user
+  // id in `legacyClerkUserId`, and that id stays the user's key everywhere
+  // Neram stores one (members, assignees, comments, activity), so no stored
+  // data has to be rewritten. New users are keyed by their document id.
+  users: defineTable({
+    name: v.optional(v.string()),
+    // A copy of the primary verified address of the email component.
+    email: v.optional(v.string()),
+    imageUrl: v.optional(v.string()),
+    legacyClerkUserId: v.optional(v.string()),
+    // The workspace a new session opens in: the one the user last chose.
+    lastOrganizationId: v.optional(v.string()),
+    createdAt: v.number(),
+    updatedAt: v.number(),
+  }).index("by_legacy_clerk_user_id", ["legacyClerkUserId"]),
+
+  // The workspace each Convex Auth session works in. A Clerk token carried
+  // its Organization; a Convex Auth token names only the session.
+  sessionWorkspaces: defineTable({
+    sessionId: v.string(),
+    userId: v.id("users"),
+    organizationId: v.string(),
+    updatedAt: v.number(),
   })
-    .index("by_organization_and_created_at", ["organizationId", "createdAt"]),
+    .index("by_session", ["sessionId"])
+    .index("by_user", ["userId"]),
+
+  // Email invitations to a workspace. Only a hash of the emailed token is
+  // stored, and accepting needs a verified address equal to `email`.
+  workspaceInvitations: defineTable({
+    organizationId: v.string(),
+    email: v.string(),
+    role: organizationRole,
+    tokenHash: v.string(),
+    invitedBy: v.string(),
+    status: v.union(
+      v.literal("pending"),
+      v.literal("accepted"),
+      v.literal("revoked")
+    ),
+    expiresAt: v.number(),
+    createdAt: v.number(),
+    updatedAt: v.number(),
+  })
+    .index("by_organization_and_status", ["organizationId", "status"])
+    .index("by_organization_and_email", ["organizationId", "email"])
+    .index("by_token_hash", ["tokenHash"]),
+
+  // Clerk's bcrypt hashes, kept until each user's first sign-in, which
+  // checks the password once and stores it in the password component.
+  legacyPasswords: defineTable({
+    userId: v.id("users"),
+    // Lowercased, so sign-in finds the row without the email component.
+    email: v.string(),
+    passwordHash: v.string(),
+    failedAttempts: v.number(),
+    lockedUntil: v.optional(v.number()),
+    updatedAt: v.number(),
+  })
+    .index("by_user", ["userId"])
+    .index("by_email", ["email"]),
 
   organizationJobs: defineTable({
     organizationId: v.string(),

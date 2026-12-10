@@ -1,12 +1,12 @@
-import { ConvexError, v } from "convex/values"
+import { v } from "convex/values"
 
 import { query } from "./_generated/server"
-import { projectCounts, requireOrganization } from "./model"
+import { caller, projectCounts, requireOrganization } from "./model"
 import { accessibleProjects } from "./projects"
 
 /**
  * Canonical, server-authoritative workspace status for the CLI and MCP. Returns
- * the caller's identity (name/email straight from the verified auth token) plus
+ * the caller's identity (from the verified Clerk token, or the Convex Auth user) plus
  * workspace totals derived from the projects they can see. Totals reuse the
  * denormalized per-project counters, so this stays a bounded read with no extra
  * per-task scans. Assigned-open counts are intentionally omitted for now.
@@ -30,13 +30,7 @@ export const status = query({
     }),
   }),
   handler: async (ctx) => {
-    const identity = await ctx.auth.getUserIdentity()
-    if (!identity) {
-      throw new ConvexError({
-        code: "UNAUTHENTICATED",
-        message: "Sign in required.",
-      })
-    }
+    const who = await caller(ctx)
     const access = await requireOrganization(ctx)
     const projects = await accessibleProjects(ctx)
     let openTasks = 0
@@ -45,10 +39,9 @@ export const status = query({
       openTasks += counts.todoCount + counts.inProgressCount
     }
     return {
-      identity: {
-        name: identity.name,
-        email: identity.email,
-      },
+      identity: who.convexAuth
+        ? { name: who.convexAuth.user.name, email: who.convexAuth.user.email }
+        : { name: who.tokenName, email: who.email },
       organization: {
         organizationId: access.organization.organizationId,
         slug: access.organization.slug,

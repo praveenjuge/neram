@@ -10,9 +10,12 @@
 
 import type * as activity from "../activity.js";
 import type * as agent from "../agent.js";
+import type * as auth from "../auth.js";
 import type * as clerkWebhook from "../clerkWebhook.js";
 import type * as crons from "../crons.js";
+import type * as email from "../email.js";
 import type * as http from "../http.js";
+import type * as legacyPasswords from "../legacyPasswords.js";
 import type * as model from "../model.js";
 import type * as organizationActions from "../organizationActions.js";
 import type * as organizationJobs from "../organizationJobs.js";
@@ -27,6 +30,8 @@ import type * as subtasks from "../subtasks.js";
 import type * as taskComments from "../taskComments.js";
 import type * as taskModel from "../taskModel.js";
 import type * as tasks from "../tasks.js";
+import type * as users from "../users.js";
+import type * as workspaces from "../workspaces.js";
 
 import type {
   ApiFromModules,
@@ -37,9 +42,12 @@ import type {
 declare const fullApi: ApiFromModules<{
   activity: typeof activity;
   agent: typeof agent;
+  auth: typeof auth;
   clerkWebhook: typeof clerkWebhook;
   crons: typeof crons;
+  email: typeof email;
   http: typeof http;
+  legacyPasswords: typeof legacyPasswords;
   model: typeof model;
   organizationActions: typeof organizationActions;
   organizationJobs: typeof organizationJobs;
@@ -54,6 +62,8 @@ declare const fullApi: ApiFromModules<{
   taskComments: typeof taskComments;
   taskModel: typeof taskModel;
   tasks: typeof tasks;
+  users: typeof users;
+  workspaces: typeof workspaces;
 }>;
 
 /**
@@ -82,4 +92,8 @@ export declare const internal: FilterApi<
   FunctionReference<any, "internal">
 >;
 
-export declare const components: {};
+export declare const components: {
+  auth: import("@convex-dev/auth/_generated/component.js").ComponentApi<"auth">;
+  authEmail: import("@convex-dev/auth/components/email/_generated/component.js").ComponentApi<"authEmail">;
+  authPassword: import("@convex-dev/auth/components/password/_generated/component.js").ComponentApi<"authPassword">;
+};

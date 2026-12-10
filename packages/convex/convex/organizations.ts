@@ -81,10 +81,7 @@ export const current = query({
   }),
   handler: async (ctx) => {
     const access = await requireOrganization(ctx)
-    const settings = await getSettings(
-      ctx,
-      access.organization.organizationId
-    )
+    const settings = await getSettings(ctx, access.organization.organizationId)
     return {
       organization: access.organization,
       membership: access.membership,
@@ -215,7 +212,7 @@ export const upsertMembers = internalMutation({
   },
 })
 
-async function removeMember(
+export async function removeMember(
   ctx: MutationCtx,
   organizationId: string,
   userId: string
@@ -240,9 +237,9 @@ async function removeMember(
   await ctx.scheduler.runAfter(0, internal.organizationJobs.cleanupMember, {
     jobId,
   })
-  // Only a deleted Clerk user can leave a workspace with no members. Nobody
-  // could manage it again, so purge it and delete the Clerk organization last,
-  // the same as an admin-initiated deletion.
+  // A workspace with no members left (its last member left, or was a
+  // deleted Clerk user) can never be managed again, so purge it the same as
+  // an admin-initiated deletion.
   const remaining = await ctx.db
     .query("organizationMembers")
     .withIndex("by_organization", (q) => q.eq("organizationId", organizationId))

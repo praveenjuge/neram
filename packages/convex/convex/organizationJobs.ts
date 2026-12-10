@@ -7,6 +7,11 @@ import type { MutationCtx } from "./_generated/server"
 
 const BATCH_SIZE = 100
 
+/** Clerk organization ids start with `org_`; Convex-created ones never do. */
+export function isClerkOrganizationId(organizationId: string) {
+  return organizationId.startsWith("org_")
+}
+
 export const cleanupMember = internalMutation({
   args: { jobId: v.id("organizationJobs") },
   returns: v.null(),
@@ -188,7 +193,8 @@ export const purgeWorkspace = internalMutation({
         if (row._id !== job._id) await ctx.db.delete(row._id)
       if (rows.length === BATCH_SIZE) return await reschedule(ctx, job._id)
       await ctx.db.patch(job._id, { phase: "clerk", updatedAt: Date.now() })
-      if (job.externalDeletion) {
+      // Workspaces created in Convex have no Clerk organization to delete.
+      if (job.externalDeletion || !isClerkOrganizationId(job.organizationId)) {
         await ctx.scheduler.runAfter(
           0,
           internal.organizationJobs.finishWorkspaceDeletion,
