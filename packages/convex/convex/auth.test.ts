@@ -2,12 +2,10 @@
 import { registerCore, sessionIdentity } from "@convex-dev/auth/test"
 import { registerEmail } from "@convex-dev/auth/components/email/test"
 import { registerPassword } from "@convex-dev/auth/components/password/test"
-import bcrypt from "bcryptjs"
 import { convexTest } from "convex-test"
 import { afterEach, expect, test, vi } from "vitest"
 
 import { api, internal } from "./_generated/api"
-import type { Id } from "./_generated/dataModel"
 import { parseAddress } from "./email"
 import schema from "./schema"
 
@@ -88,55 +86,34 @@ async function signUp(t: T, email: string, password: string) {
   return { tokens: done.tokens, as: signedIn(t, done.tokens) }
 }
 
-/** A user as the Clerk import will create them: no password in the component. */
-async function importClerkUser(t: T, email: string, password: string) {
-  const userId = await t.run(async (ctx) => {
-    const now = Date.now()
-    return await ctx.db.insert("users", {
-      legacyClerkUserId: "user_clerk_alice",
-      email,
-      createdAt: now,
-      updatedAt: now,
-    })
+const EXPORT_HEADER =
+  "id,first_name,last_name,username,primary_email_address,primary_phone_number," +
+  "verified_email_addresses,unverified_email_addresses,verified_phone_numbers," +
+  "unverified_phone_numbers,totp_secret,password_digest,password_hasher,created_at"
+
+/** Clerk's export, with a member of an existing Clerk workspace. */
+async function stageClerkExport(t: T, rows: string[]) {
+  await t.mutation(internal.organizations.upsertOrganization, {
+    organizationId: "org_acme",
+    slug: "acme",
+    name: "Acme",
   })
-  await (
-    t as unknown as {
-      runInComponent(
-        name: string,
-        handler: (ctx: {
-          db: { insert(table: string, doc: object): Promise<unknown> }
-        }) => Promise<unknown>
-      ): Promise<unknown>
-    }
-  ).runInComponent("authEmail", async (ctx) => {
-    await ctx.db.insert("verifiedEmails", {
-      email,
-      normalizedEmail: email.toLowerCase(),
-      userId,
-      isPrimary: true,
-    })
+  await t.mutation(internal.organizations.upsertMember, {
+    organizationId: "org_acme",
+    membershipId: "mem_alice",
+    userId: "user_alice",
+    role: "org:admin",
+    displayName: "Alice",
+    email: "alice@example.com",
   })
-  await t.run(async (ctx) => {
-    await ctx.db.insert("legacyPasswords", {
-      userId,
-      email: email.toLowerCase(),
-      passwordHash: bcrypt.hashSync(password, 4),
-      failedAttempts: 0,
-      updatedAt: Date.now(),
-    })
+  return await t.mutation(internal.clerkImport.stage, {
+    csv: [EXPORT_HEADER, ...rows, ""].join("\n"),
   })
-  return userId
 }
 
-async function legacyRows(t: T, userId: Id<"users">) {
-  return await t.run(
-    async (ctx) =>
-      await ctx.db
-        .query("legacyPasswords")
-        .withIndex("by_user", (q) => q.eq("userId", userId))
-        .collect()
-  )
-}
+const ALICE_ROW =
+  "user_alice,Alice,Liddell,,Alice@Example.com,,Alice@Example.com,,,,," +
+  "$2a$10$abcdefghijklmnopqrstuuabcdefghijklmnopqrstuvwxyz01234,bcrypt,2026-06-21T17:00:16Z"
 
 test("a Convex Auth session gets a workspace and keeps it across sessions", async () => {
   const t = setup()
@@ -230,79 +207,71 @@ test("an invitation needs the invited address", async () => {
   ).rejects.toThrow(/no longer valid/)
 })
 
-test("an imported Clerk password moves to the password component once", async () => {
+test("Clerk's export is staged once per user", async () => {
   const t = setup()
-  const userId = await importClerkUser(
-    t,
-    "alice@example.com",
-    "old clerk password"
+  const result = await stageClerkExport(t, [
+    ALICE_ROW,
+    "user_bob,,,,bob@example.com,,,bob@example.com,,,,,,2026-06-22T08:14:35Z",
+    "not_a_user,,,,x@example.com,,x@example.com,,,,,,,",
+  ])
+  expect(result.staged).toBe(1)
+  expect(result.skipped).toEqual([
+    "user_bob: primary address not verified",
+    "not_a_user",
+  ])
+  const rows = await t.run(
+    async (ctx) => await ctx.db.query("clerkImports").collect()
   )
-
-  // Without the upgrade the component has no password for the user.
-  await expect(
-    t.mutation(api.auth.signInWithEmailPassword, {
+  expect(rows).toMatchObject([
+    {
+      clerkUserId: "user_alice",
       email: "alice@example.com",
-      password: "old clerk password",
-    })
-  ).rejects.toThrow(/No password stored/)
-
-  await t.mutation(api.legacyPasswords.upgrade, {
-    email: "ALICE@example.com",
-    password: "old clerk password",
-  })
-  expect(await legacyRows(t, userId)).toHaveLength(0)
-  const after = await t.mutation(api.auth.signInWithEmailPassword, {
-    email: "alice@example.com",
-    password: "old clerk password",
-  })
-  if (after.status !== "complete") throw new Error(JSON.stringify(after))
-  expect(after.tokens.userId).toBe(userId)
-  // The user keeps their Clerk id as their key.
-  const me = await signedIn(t, after.tokens).query(api.users.me, {})
-  expect(me?.userKey).toBe("user_clerk_alice")
+      name: "Alice Liddell",
+    },
+  ])
 })
 
-test("wrong Clerk passwords lock the imported hash", async () => {
+test("a magic-link sign-in links the Clerk user and keeps their workspace", async () => {
+  vi.useFakeTimers()
   const t = setup()
-  const userId = await importClerkUser(
-    t,
-    "alice@example.com",
-    "old clerk password"
-  )
-  for (let attempt = 0; attempt < 5; attempt += 1) {
-    await t.mutation(api.legacyPasswords.upgrade, {
-      email: "alice@example.com",
-      password: "not the password",
-    })
-  }
-  // Locked: even the right password is ignored for now.
-  await t.mutation(api.legacyPasswords.upgrade, {
-    email: "alice@example.com",
-    password: "old clerk password",
-  })
-  const [row] = await legacyRows(t, userId)
-  expect(row.lockedUntil).toBeGreaterThan(Date.now())
-})
-
-test("a password reset retires the imported hash", async () => {
-  const t = setup()
-  const userId = await importClerkUser(
-    t,
-    "alice@example.com",
-    "old clerk password"
-  )
-  const started = await t.mutation(api.auth.startPasswordRecovery, {
+  await stageClerkExport(t, [ALICE_ROW])
+  const sent = await t.mutation(api.auth.sendEmailMagicLink, {
     email: "alice@example.com",
   })
-  if (!started.success) throw new Error(JSON.stringify(started))
+  if (!sent.success) throw new Error(JSON.stringify(sent))
   const link = await lastLink(t, "alice@example.com")
-  const done = await t.mutation(api.auth.completePasswordRecovery, {
+  const done = await t.mutation(api.auth.signInWithEmailMagicLink, {
     emailCode: link.searchParams.get("code")!,
-    browserSecret: started.browserSecret,
-    newPassword: "a brand new passphrase",
+    browserSecret: sent.browserSecret,
   })
-  expect(done.status).toBe("complete")
-  expect(await legacyRows(t, userId)).toHaveLength(0)
+  if (done.status !== "complete") throw new Error(JSON.stringify(done))
+  const alice = signedIn(t, done.tokens)
+
+  const me = await alice.query(api.users.me, {})
+  expect(me).toMatchObject({ userKey: "user_alice", name: "Alice Liddell" })
+  const current = await alice.query(api.organizations.current, {})
+  expect(current.organization.organizationId).toBe("org_acme")
+  expect(current.membership.role).toBe("org:admin")
+
+  // Linked users are skipped when a newer export is staged.
+  const again = await t.mutation(internal.clerkImport.stage, {
+    csv: [EXPORT_HEADER, ALICE_ROW].join("\n"),
+  })
+  expect(again).toMatchObject({ staged: 0, alreadyLinked: 1 })
+})
+
+test("signing up with a new password links the Clerk user", async () => {
+  const t = setup()
+  await stageClerkExport(t, [ALICE_ROW])
+  const alice = await signUp(t, "alice@example.com", "a brand new passphrase")
+  const me = await alice.as.query(api.users.me, {})
+  expect(me?.userKey).toBe("user_alice")
+  const status = await alice.as.query(api.agent.status, {})
+  expect(status.organization.slug).toBe("acme")
+  const rows = await t.run(
+    async (ctx) => await ctx.db.query("clerkImports").collect()
+  )
+  expect(rows).toHaveLength(0)
 })
 
 test("auth emails go to Cloudflare Email Sending", async () => {

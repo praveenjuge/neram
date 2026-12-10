@@ -11,11 +11,12 @@
 import type * as activity from "../activity.js";
 import type * as agent from "../agent.js";
 import type * as auth from "../auth.js";
+import type * as clerkImport from "../clerkImport.js";
 import type * as clerkWebhook from "../clerkWebhook.js";
 import type * as crons from "../crons.js";
 import type * as email from "../email.js";
+import type * as emailAddress from "../emailAddress.js";
 import type * as http from "../http.js";
-import type * as legacyPasswords from "../legacyPasswords.js";
 import type * as model from "../model.js";
 import type * as organizationActions from "../organizationActions.js";
 import type * as organizationJobs from "../organizationJobs.js";
@@ -43,11 +44,12 @@ declare const fullApi: ApiFromModules<{
   activity: typeof activity;
   agent: typeof agent;
   auth: typeof auth;
+  clerkImport: typeof clerkImport;
   clerkWebhook: typeof clerkWebhook;
   crons: typeof crons;
   email: typeof email;
+  emailAddress: typeof emailAddress;
   http: typeof http;
-  legacyPasswords: typeof legacyPasswords;
   model: typeof model;
   organizationActions: typeof organizationActions;
   organizationJobs: typeof organizationJobs;

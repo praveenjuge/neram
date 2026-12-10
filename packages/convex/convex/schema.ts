@@ -351,18 +351,18 @@ export default defineSchema({
     .index("by_organization_and_email", ["organizationId", "email"])
     .index("by_token_hash", ["tokenHash"]),
 
-  // Clerk's bcrypt hashes, kept until each user's first sign-in, which
-  // checks the password once and stores it in the password component.
-  legacyPasswords: defineTable({
-    userId: v.id("users"),
-    // Lowercased, so sign-in finds the row without the email component.
+  // Users exported from Clerk, waiting for their first Convex Auth sign-in.
+  // Signing in with a verified address equal to `email` links the user to
+  // `clerkUserId`, which stays their key; the row is then deleted.
+  clerkImports: defineTable({
+    clerkUserId: v.string(),
+    // Normalized like the email component: trimmed, lowercase, NFC.
     email: v.string(),
-    passwordHash: v.string(),
-    failedAttempts: v.number(),
-    lockedUntil: v.optional(v.number()),
+    name: v.optional(v.string()),
+    clerkCreatedAt: v.optional(v.number()),
     updatedAt: v.number(),
   })
-    .index("by_user", ["userId"])
+    .index("by_clerk_user_id", ["clerkUserId"])
     .index("by_email", ["email"]),
 
   organizationJobs: defineTable({

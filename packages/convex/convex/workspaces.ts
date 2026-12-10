@@ -5,6 +5,7 @@ import type { Doc } from "./_generated/dataModel"
 import { mutation, query } from "./_generated/server"
 import type { MutationCtx, QueryCtx } from "./_generated/server"
 import { queueEmail, siteUrl } from "./email"
+import { normalizeEmail } from "./emailAddress"
 import { caller, requireOrganization, requireOrganizationAdmin } from "./model"
 import type { Caller } from "./model"
 import { removeMember as removeMembership } from "./organizations"
@@ -34,11 +35,6 @@ async function convexAuthCaller(
     fail("CONVEX_AUTH_REQUIRED", "Sign in again to manage workspaces here.")
   }
   return who as ConvexAuthCaller
-}
-
-/** The email component's normalization: lowercase, NFC. */
-export function normalizeEmail(email: string) {
-  return email.trim().toLowerCase().normalize("NFC")
 }
 
 function validEmail(email: string) {

@@ -2,6 +2,7 @@ import { getAuthUserId } from "@convex-dev/auth/server"
 import { ConvexError, v } from "convex/values"
 
 import { components } from "./_generated/api"
+import { claimImport } from "./clerkImport"
 import type { Doc, Id } from "./_generated/dataModel"
 import { internalMutation, mutation, query } from "./_generated/server"
 import type { MutationCtx, QueryCtx } from "./_generated/server"
@@ -73,16 +74,17 @@ export const onSignIn = internalMutation({
   handler: async (ctx, args) => {
     const user = await ctx.db.get(args.userId)
     if (!user) return null
-    await syncEmail(ctx, user)
-    // A password sign-in, a reset, or a change has put a password in the
-    // password component, so a Clerk hash left over can no longer be used.
-    if (args.method.name === "emailPassword") {
-      const legacy = await ctx.db
-        .query("legacyPasswords")
-        .withIndex("by_user", (q) => q.eq("userId", args.userId))
-        .take(10)
-      for (const row of legacy) await ctx.db.delete(row._id)
-    }
+    const emails = await ctx.runQuery(
+      components.authEmail.verifiedEmails.getEmails,
+      { userId: user._id }
+    )
+    // A user moving from Clerk is linked here, at their first sign-in.
+    const linked = await claimImport(
+      ctx,
+      user,
+      emails.map((entry) => entry.email)
+    )
+    await syncEmail(ctx, linked)
     return null
   },
 })
