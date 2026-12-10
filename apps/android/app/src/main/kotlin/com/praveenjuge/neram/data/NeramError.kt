@@ -30,7 +30,7 @@ sealed class NeramError(message: String) : Exception(message) {
     /** A deliberate error from a Neram function, such as validation or permissions. */
     data class Server(val payload: ServerError) : NeramError(payload.message)
 
-    /** There is no active Clerk session to authenticate with. */
+    /** There is no session to authenticate with, or the server ended it. */
     data object SignedOut : NeramError("Sign in to continue.")
 
     /** Offline, and this screen has no saved data yet. */

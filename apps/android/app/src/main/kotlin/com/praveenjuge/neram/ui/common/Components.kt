@@ -8,7 +8,6 @@ import androidx.compose.foundation.layout.RowScope
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
-import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.lazy.LazyListScope
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.outlined.ArrowBack
@@ -28,9 +27,6 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
-import com.clerk.ui.organizationswitcher.OrganizationSwitcher
-import com.clerk.ui.organizationswitcher.OrganizationSwitcherDisplayMode
-import com.clerk.ui.userbutton.UserButton
 import com.praveenjuge.neram.data.PagedQuery
 
 /**
@@ -47,20 +43,11 @@ fun TopLevelScreen(
     Scaffold(
         topBar = {
             TopAppBar(
-                // Clerk's switcher and account button fill the height they're given, so both get
-                // a fixed box; otherwise they stretch the bar and push the title out.
-                navigationIcon = {
-                    Box(Modifier.padding(start = 12.dp).size(40.dp)) {
-                        OrganizationSwitcher(
-                            hidePersonal = true,
-                            displayMode = OrganizationSwitcherDisplayMode.Compact,
-                        )
-                    }
-                },
+                navigationIcon = { Box(Modifier.padding(start = 4.dp)) { WorkspaceSwitcher() } },
                 title = { Text(title) },
                 actions = {
                     actions()
-                    Box(Modifier.padding(end = 12.dp).size(40.dp)) { UserButton() }
+                    Box(Modifier.padding(end = 4.dp)) { AccountButton() }
                 },
             )
         },

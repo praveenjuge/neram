@@ -77,8 +77,11 @@ bun --cwd apps/apple run build
 bun --cwd apps/apple run test
 ```
 
-Debug builds use the development Clerk instance and Convex deployment; Release
-builds use production. Both are public values in `apps/apple/Config/*.xcconfig`.
+Debug builds use the development Convex deployment; Release builds use
+production. The URL is a public value in `apps/apple/Config/*.xcconfig`.
+Signing in opens the web's `/device` approval page in a web authentication
+session; after approval the page returns to `neram://auth` and the app collects
+its session with a device code only it holds. The session lives in the Keychain.
 `NeramKit` holds the Convex models and client. Its tests decode
 `packages/convex/fixtures`, so a backend shape change fails them.
 
@@ -109,9 +112,10 @@ bun --cwd apps/android run build
 bun --cwd apps/android run test
 ```
 
-Debug builds (`com.praveenjuge.neram.debug`) use the development Clerk instance
-and Convex deployment; release builds use production. Its unit tests decode
-`packages/convex/fixtures`, like `NeramKit`.
+Debug builds (`com.praveenjuge.neram.debug`) use the development Convex
+deployment; release builds use production. Sign-in works like the Apple app's,
+in a Custom Tab, and the session is encrypted with an Android Keystore key. Its
+unit tests decode `packages/convex/fixtures`, like `NeramKit`.
 
 ## Commands
 
@@ -144,12 +148,11 @@ neram project summary --project "Project name" --json
 neram mcp
 ```
 
-`neram login` uses Clerk OAuth Authorization Code with PKCE and the
-`user:org:read` scope, so authorization includes an Organization selector. It
-opens the browser, returns to a loopback `127.0.0.1`
-callback, stores the Organization-bound tokens in the OS keychain when
-available, and falls back to `~/.config/neram/credentials.json` with `0600`
-permissions. Switching workspaces reruns OAuth and requires MCP reconnection.
+`neram login` uses a device code: it prints a short code and opens
+`https://neram.praveenjuge.com/device`, where you sign in, confirm the code, and
+pick a workspace. The session is stored in the OS keychain on macOS and Windows,
+and in `~/.config/neram/credentials.json` with `0600` permissions elsewhere.
+`neram workspace switch` changes the CLI's workspace without signing in again.
 
 MCP clients can use the local stdio server:
 
@@ -170,7 +173,8 @@ The hosted Streamable HTTP MCP endpoint is:
 https://neram.praveenjuge.com/mcp
 ```
 
-Pass `Authorization: Bearer <Clerk id_token>` for hosted MCP calls. Public CLI
+Pass `Authorization: Bearer <access token>` for hosted MCP calls; `neram token`
+prints one. Public CLI
 configuration is served from `https://neram.praveenjuge.com/.well-known/neram-agent.json`.
 
 ## License

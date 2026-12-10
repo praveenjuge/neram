@@ -32,7 +32,6 @@ import androidx.hilt.lifecycle.viewmodel.compose.hiltViewModel
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.lifecycle.viewModelScope
-import com.clerk.api.Clerk
 import com.praveenjuge.neram.data.Calls
 import com.praveenjuge.neram.data.DueDate
 import com.praveenjuge.neram.data.NeramClient
@@ -44,6 +43,7 @@ import com.praveenjuge.neram.ui.common.ActionErrorDialog
 import com.praveenjuge.neram.ui.common.ActionState
 import com.praveenjuge.neram.ui.common.Live
 import com.praveenjuge.neram.ui.common.LiveQuery
+import com.praveenjuge.neram.ui.common.LocalUserId
 import com.praveenjuge.neram.ui.common.rememberHoldingSheetState
 import dagger.hilt.android.lifecycle.HiltViewModel
 import javax.inject.Inject
@@ -185,7 +185,7 @@ fun NewTaskSheet(
                 AssigneePicker(
                     selected = assignee,
                     members = members.items,
-                    currentUserId = Clerk.user?.id,
+                    currentUserId = LocalUserId.current,
                     onSelect = { assignee = it },
                     enabled = true,
                 )

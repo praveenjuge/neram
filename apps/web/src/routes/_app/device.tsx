@@ -2,7 +2,7 @@ import { createFileRoute, Link, useNavigate } from "@tanstack/react-router"
 import { useMutation } from "convex/react"
 import { useQuery } from "convex-helpers/react/cache"
 import { CircleCheck, CircleX, Terminal } from "lucide-react"
-import { type FormEvent, useState } from "react"
+import { type FormEvent, useEffect, useState } from "react"
 
 import { api } from "@neram/convex/api"
 import { Protected } from "@/components/app-shell"
@@ -29,6 +29,16 @@ export const Route = createFileRoute("/_app/device")({
 
 const linkClass = "text-foreground underline-offset-4 hover:underline"
 
+type Outcome = "approved" | "denied"
+
+/**
+ * Where the Neram apps listen when a sign-in they started is done. The link
+ * carries no secret: the app collects its session with its own device code.
+ */
+function appReturnUrl(outcome: Outcome) {
+  return `neram://auth?status=${outcome}`
+}
+
 function DevicePage() {
   return (
     <Protected>
@@ -39,13 +49,17 @@ function DevicePage() {
 
 function DeviceApproval() {
   const { code } = Route.useSearch()
-  const [outcome, setOutcome] = useState<"approved" | "denied" | null>(null)
+  const [outcome, setOutcome] = useState<{
+    outcome: Outcome
+    returnToApp: boolean
+  } | null>(null)
   const request = useQuery(
     api.deviceAuth.lookup,
     code && !outcome ? { userCode: code } : "skip"
   )
 
-  if (outcome === "approved") {
+  if (outcome?.returnToApp) return <ReturnToApp outcome={outcome.outcome} />
+  if (outcome?.outcome === "approved") {
     return (
       <AuthCard
         description="Go back to your terminal. The CLI finishes signing in on its own."
@@ -55,7 +69,7 @@ function DeviceApproval() {
       </AuthCard>
     )
   }
-  if (outcome === "denied") {
+  if (outcome?.outcome === "denied") {
     return (
       <AuthCard
         description="The CLI won’t get access. You can close this tab."
@@ -73,12 +87,15 @@ function DeviceApproval() {
     )
   }
   if (request.status !== "pending") {
+    const retry = request.returnToApp
+      ? "Go back to the app and sign in again."
+      : "Run `neram login` again."
     return (
       <CodeForm
         error={
           request.status === "expired"
-            ? "This code has expired. Run `neram login` again."
-            : "This code was already used. Run `neram login` again."
+            ? `This code has expired. ${retry}`
+            : `This code was already used. ${retry}`
         }
       />
     )
@@ -86,9 +103,39 @@ function DeviceApproval() {
   return (
     <ApproveRequest
       clientName={request.clientName}
-      onDone={setOutcome}
+      onDone={(done) =>
+        setOutcome({ outcome: done, returnToApp: request.returnToApp })
+      }
+      returnToApp={request.returnToApp}
       userCode={request.userCode}
     />
+  )
+}
+
+/** Hands the browser sheet back to the Neram app that opened it. */
+function ReturnToApp({ outcome }: { outcome: Outcome }) {
+  const href = appReturnUrl(outcome)
+  useEffect(() => {
+    window.location.assign(href)
+  }, [href])
+  return (
+    <AuthCard
+      description={
+        outcome === "approved"
+          ? "You’re signed in. Neram opens on its own."
+          : "The app won’t get access."
+      }
+      title={outcome === "approved" ? "Signed in" : "Request denied"}
+    >
+      {outcome === "approved" ? (
+        <CircleCheck className="size-8 text-primary" />
+      ) : (
+        <CircleX className="size-8 text-muted-foreground" />
+      )}
+      <Button asChild>
+        <a href={href}>Open Neram</a>
+      </Button>
+    </AuthCard>
   )
 }
 
@@ -134,11 +181,13 @@ function CodeForm({ error }: { error?: string }) {
 function ApproveRequest({
   userCode,
   clientName,
+  returnToApp,
   onDone,
 }: {
   userCode: string
   clientName: string
-  onDone: (outcome: "approved" | "denied") => void
+  returnToApp: boolean
+  onDone: (outcome: Outcome) => void
 }) {
   const workspaces = useQuery(api.workspaces.listMine)
   const approve = useMutation(api.deviceAuth.approve)
@@ -151,7 +200,11 @@ function ApproveRequest({
   if (workspaces.length === 0) {
     return (
       <AuthCard
-        description="The CLI works inside a workspace. Create one, then run `neram login` again."
+        description={
+          returnToApp
+            ? "Neram works inside a workspace. Create one, then sign in to the app again."
+            : "The CLI works inside a workspace. Create one, then run `neram login` again."
+        }
         footer={
           <Link className={linkClass} to="/w">
             Create a workspace
@@ -166,17 +219,16 @@ function ApproveRequest({
     workspaces.find((workspace) => workspace.active)?.organizationId ??
     workspaces[0].organizationId
 
-  async function run(action: "approve" | "deny") {
+  async function run(action: Outcome) {
     setWorking(true)
     setError(null)
     try {
-      if (action === "approve") {
+      if (action === "approved") {
         await approve({ userCode, organizationId })
-        onDone("approved")
       } else {
         await deny({ userCode })
-        onDone("denied")
       }
+      onDone(action)
     } catch (reason) {
       setError(messageFromError(reason, "Something went wrong. Try again."))
       setWorking(false)
@@ -185,13 +237,19 @@ function ApproveRequest({
 
   return (
     <AuthCard
-      description="Only continue if you just ran `neram login` and your terminal shows this code."
+      description={
+        returnToApp
+          ? "Only approve this if you just started signing in from the Neram app."
+          : "Only continue if you just ran `neram login` and your terminal shows this code."
+      }
       title={`Sign in to ${clientName}?`}
     >
-      <div className="flex items-center gap-3 rounded-2xl bg-muted px-4 py-3">
-        <Terminal className="size-5 text-muted-foreground" />
-        <span className="font-mono text-lg tracking-widest">{userCode}</span>
-      </div>
+      {returnToApp ? null : (
+        <div className="flex items-center gap-3 rounded-2xl bg-muted px-4 py-3">
+          <Terminal className="size-5 text-muted-foreground" />
+          <span className="font-mono text-lg tracking-widest">{userCode}</span>
+        </div>
+      )}
       <div className="grid gap-2">
         <Label htmlFor="device-workspace">Workspace</Label>
         <Select onValueChange={setChosen} value={organizationId}>
@@ -210,17 +268,18 @@ function ApproveRequest({
           </SelectContent>
         </Select>
         <p className="text-xs text-muted-foreground">
-          The CLI and your agents work here. Switch later with `neram workspace
-          switch`.
+          {returnToApp
+            ? "The app opens here. You can switch workspaces in the app."
+            : "The CLI and your agents work here. Switch later with `neram workspace switch`."}
         </p>
       </div>
       <FormError message={error} />
-      <Button disabled={working} onClick={() => void run("approve")}>
+      <Button disabled={working} onClick={() => void run("approved")}>
         Approve
       </Button>
       <Button
         disabled={working}
-        onClick={() => void run("deny")}
+        onClick={() => void run("denied")}
         variant="ghost"
       >
         Deny

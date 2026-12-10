@@ -1,6 +1,6 @@
 <?xml version="1.0" encoding="utf-8"?>
 <!--
-  Nothing is backed up or moved to a new device: the Clerk session and saved Convex data belong
+  Nothing is backed up or moved to a new device: the session and saved Convex data belong
   to this install, and signing in again restores everything from the server.
 -->
 <data-extraction-rules>

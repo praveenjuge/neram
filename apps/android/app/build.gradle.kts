@@ -37,14 +37,9 @@ android {
     }
 
     buildTypes {
-        // Public values only: Clerk publishable keys and Convex deployment URLs.
+        // Public values only: Convex deployment URLs.
         debug {
             applicationIdSuffix = ".debug"
-            buildConfigField(
-                "String",
-                "CLERK_PUBLISHABLE_KEY",
-                "\"pk_test_c2Vuc2libGUtbGFjZXdpbmctMTguY2xlcmsuYWNjb3VudHMuZGV2JA\"",
-            )
             buildConfigField(
                 "String",
                 "CONVEX_URL",
@@ -60,11 +55,6 @@ android {
             proguardFiles(
                 getDefaultProguardFile("proguard-android-optimize.txt"),
                 "proguard-rules.pro",
-            )
-            buildConfigField(
-                "String",
-                "CLERK_PUBLISHABLE_KEY",
-                "\"pk_live_Y2xlcmsubmVyYW0ucHJhdmVlbmp1Z2UuY29tJA\"",
             )
             buildConfigField("String", "CONVEX_URL", "\"https://impartial-clam-554.convex.cloud\"")
             // teakvault/neram-android. A DSN only lets a client send events, so it's safe to ship.
@@ -113,6 +103,7 @@ dependencies {
     implementation(libs.androidx.navigation3.runtime)
     implementation(libs.androidx.navigation3.ui)
     implementation(libs.androidx.datastore.preferences)
+    implementation(libs.androidx.browser)
     implementation(libs.androidx.hilt.viewmodel.compose)
 
     implementation(platform(libs.compose.bom))
@@ -130,8 +121,6 @@ dependencies {
 
     implementation(libs.kotlinx.coroutines.android)
     implementation(libs.kotlinx.serialization.json)
-    implementation(libs.clerk.api)
-    implementation(libs.clerk.ui)
     implementation(libs.convex)
     implementation(libs.sentry.android)
 

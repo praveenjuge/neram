@@ -22,7 +22,7 @@ public struct ServerError: Codable, Sendable, Hashable {
 public enum NeramError: Error, LocalizedError, Sendable, Hashable {
   /// A deliberate error from a Neram function, such as validation or permissions.
   case server(ServerError)
-  /// There is no active Clerk session to authenticate with.
+  /// There is no Neram session to authenticate with, or it has ended.
   case signedOut
   /// Anything else: transport failures, unexpected server errors, bad payloads.
   case unexpected(String)

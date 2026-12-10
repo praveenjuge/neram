@@ -13,9 +13,9 @@ import kotlinx.coroutines.launch
 import kotlinx.coroutines.withTimeoutOrNull
 
 /**
- * Keeps Convex in step with Clerk: which user is signed in and which workspace (Clerk organization)
- * is active. Call [update] from a single collector that cancels the previous call when the identity
- * changes (`collectLatest`).
+ * Keeps Convex in step with the [Account]: which user is signed in and which workspace is active.
+ * Call [update] from a single collector that cancels the previous call when the identity changes
+ * (`collectLatest`).
  */
 class AppSession(private val client: NeramClient) {
     sealed interface Phase {
@@ -87,7 +87,7 @@ class AppSession(private val client: NeramClient) {
                 showSaved(userId, workspaceId)
                 failures += 1
                 // Wait out the backoff, or until the connection drops and comes back; an
-                // already-connected socket doesn't count, or a Clerk outage would retry at once.
+                // already-connected socket doesn't count, or a server outage would retry at once.
                 withTimeoutOrNull(retryDelayMs(failures)) {
                     client.isConnected.dropWhile { it }.first { it }
                 }

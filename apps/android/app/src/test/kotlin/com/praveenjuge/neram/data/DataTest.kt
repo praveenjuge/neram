@@ -12,19 +12,19 @@ class DataTest {
     fun failedRefreshesBackOffUpToThirtySeconds() {
         assertEquals(
             listOf(2.0, 4.0, 8.0, 16.0, 30.0, 30.0),
-            (1..6).map { ClerkConvexAuth.retryDelaySeconds(it) },
+            (1..6).map { SessionAuth.retryDelaySeconds(it) },
         )
     }
 
     @Test
     fun refreshHappensFifteenSecondsBeforeExpiry() {
         val token = jwt("""{"exp":1000}""")
-        assertEquals(1000.0, ClerkConvexAuth.expirySeconds(token)!!, 0.0)
-        assertEquals(45.0, ClerkConvexAuth.refreshDelaySeconds(token, nowSeconds = 940.0), 0.0)
+        assertEquals(1000.0, SessionAuth.expirySeconds(token)!!, 0.0)
+        assertEquals(45.0, SessionAuth.refreshDelaySeconds(token, nowSeconds = 940.0), 0.0)
         // Never sooner than five seconds, and a fallback when `exp` is missing.
-        assertEquals(5.0, ClerkConvexAuth.refreshDelaySeconds(token, nowSeconds = 999.0), 0.0)
-        assertEquals(45.0, ClerkConvexAuth.refreshDelaySeconds("not-a-jwt"), 0.0)
-        assertNull(ClerkConvexAuth.expirySeconds(jwt("""{"sub":"x"}""")))
+        assertEquals(5.0, SessionAuth.refreshDelaySeconds(token, nowSeconds = 999.0), 0.0)
+        assertEquals(45.0, SessionAuth.refreshDelaySeconds("not-a-jwt"), 0.0)
+        assertNull(SessionAuth.expirySeconds(jwt("""{"sub":"x"}""")))
     }
 
     @Test

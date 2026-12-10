@@ -337,6 +337,8 @@ export default defineSchema({
     deviceCodeHash: v.string(),
     userCode: v.string(),
     clientName: v.string(),
+    /** The Neram app: after approval the page opens neram://auth. */
+    returnToApp: v.optional(v.boolean()),
     status: v.union(
       v.literal("pending"),
       v.literal("approved"),

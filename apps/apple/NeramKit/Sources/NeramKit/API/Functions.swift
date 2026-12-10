@@ -4,6 +4,10 @@ import Foundation
 /// packages/convex/convex; result shapes are pinned by packages/convex/fixtures.
 public enum Queries {
   public static let currentOrganization = Query<CurrentOrganization>("organizations:current")
+  /// The signed-in user; `nil` when signed out.
+  public static let me = Query<Me?>("users:me")
+  /// Every workspace the signed-in user belongs to.
+  public static let myWorkspaces = Query<[WorkspaceSummary]>("workspaces:listMine")
 
   public static func members(_ page: PageRequest) -> Query<Page<Member>> {
     Query("organizations:members", ["paginationOpts": page.arg])
@@ -65,24 +69,25 @@ public enum Queries {
   }
 }
 
-/// Invitation result from `organizationActions:invite`.
-public struct Invitation: Codable, Sendable, Hashable {
-  public var invitationId: String
-  public var status: String
-}
-
 /// Every Convex mutation and action the apps call.
 public enum Calls {
   // Workspace
 
-  /// Projects the active Clerk organization into Convex. Run after sign-in and
-  /// after every organization switch, before any query.
-  public static let syncCurrentOrganization = Call<NoResult>(
-    action: "organizationActions:syncCurrent")
+  /// Makes a workspace this session's active one. Run before any workspace
+  /// query, and after every switch.
+  public static func setActiveWorkspace(_ organizationId: String) -> Call<NoResult> {
+    Call(mutation: "workspaces:setActive", ["organizationId": .string(organizationId)])
+  }
 
-  public static func invite(email: String, role: OrganizationRole = .member) -> Call<Invitation> {
+  /// Creates a workspace with the caller as admin, and makes it active.
+  public static func createWorkspace(name: String) -> Call<CreatedWorkspace> {
+    Call(mutation: "workspaces:create", ["name": .string(name)])
+  }
+
+  /// Invites someone by email; returns the invitation's ID.
+  public static func invite(email: String, role: OrganizationRole = .member) -> Call<String> {
     Call(
-      action: "organizationActions:invite",
+      mutation: "workspaces:invite",
       ["email": .string(email), "role": .string(role.rawValue)])
   }
 

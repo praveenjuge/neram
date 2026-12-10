@@ -15,7 +15,7 @@ import java.net.URLDecoder
  * - `/w/{slug}/sprints`, `/w/{slug}/activity`, `/w/{slug}/archived`
  */
 data class DeepLink(
-    /** The workspace (Clerk organization) slug; null for the workspace picker. */
+    /** The workspace slug; null for the workspace picker. */
     val slug: String?,
     val destination: Destination,
 ) {

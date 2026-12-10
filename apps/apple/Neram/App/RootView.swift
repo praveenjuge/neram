@@ -1,51 +1,47 @@
-import ClerkKit
-import ClerkKitUI
 import NeramKit
 import SwiftUI
 
-/// Signed out → Clerk sign-in. Signed in without a workspace → Clerk's
-/// organization list. Otherwise the app, once Convex knows the workspace.
+/// Signed out → sign in on the web. Signed in without a workspace → the
+/// workspace picker. Otherwise the app, once Convex has opened the workspace.
 struct RootView: View {
-  @Environment(Clerk.self) private var clerk
+  @Environment(Account.self) private var account
   @Environment(AppSession.self) private var session
   @Environment(DeepLinkRouter.self) private var links
 
   var body: some View {
     content
-      .task(id: LinkSwitch(link: links.pending, user: clerk.user?.id, loaded: clerk.isLoaded)) {
-        await links.switchWorkspaceIfNeeded(clerk: clerk)
+      .task(id: LinkSwitch(link: links.pending, user: account.userKey)) {
+        await links.switchWorkspaceIfNeeded(account: account, client: session.client)
       }
       .deepLinkAlert(links)
-      .task(id: Identity(userId: clerk.user?.id, organizationId: clerk.organization?.id)) {
-        CrashReporting.setUser(id: clerk.user?.id)
-        await session.update(userId: clerk.user?.id, organizationId: clerk.organization?.id)
+      .task(id: Identity(userId: account.userKey, organizationId: account.workspaceId)) {
+        CrashReporting.setUser(id: account.userKey)
+        await session.update(userId: account.userKey, organizationId: account.workspaceId)
       }
       .task { await session.watchConnection() }
   }
 
   @ViewBuilder private var content: some View {
-    if !clerk.isLoaded {
+    switch account.state {
+    case .loading:
       ProgressView()
-    } else if clerk.user == nil {
-      AuthView(isDismissible: false)
-    } else if clerk.organization == nil {
-      OrganizationListView(
-        hidePersonal: true, isDismissible: false, skipInvitationScreen: true)
-    } else {
+    case .signedOut(let message):
+      SignInView(message: message)
+    case .signingIn:
+      WaitingForBrowserView()
+    case .signedIn(_, nil):
+      WorkspacePickerView()
+    case .signedIn(_, let workspaceId?):
       switch session.phase {
       case .idle, .activating:
         ProgressView("Opening your workspace…")
       case .failed(let message):
-        WorkspaceUnavailableView(message: message) {
-          Task {
-            await session.retry(userId: clerk.user?.id, organizationId: clerk.organization?.id)
-          }
-        }
-      case .ready where session.activeWorkspaceId == clerk.organization?.id:
+        WorkspaceUnavailableView(message: message)
+      case .ready where session.activeWorkspaceId == workspaceId:
         MainView()
-          .id(clerk.organization?.id)
+          .id(workspaceId)
       case .ready:
-        // Clerk has switched workspace; Convex is about to open it.
+        // Another workspace was chosen; Convex is about to open it.
         ProgressView("Opening your workspace…")
       }
     }
@@ -55,7 +51,6 @@ struct RootView: View {
 private struct LinkSwitch: Equatable {
   var link: DeepLink?
   var user: String?
-  var loaded: Bool
 }
 
 private struct Identity: Equatable {
@@ -65,7 +60,8 @@ private struct Identity: Equatable {
 
 private struct WorkspaceUnavailableView: View {
   let message: String
-  let retry: () -> Void
+  @Environment(Account.self) private var account
+  @Environment(AppSession.self) private var session
 
   var body: some View {
     ContentUnavailableView {
@@ -73,10 +69,14 @@ private struct WorkspaceUnavailableView: View {
     } description: {
       Text(message)
     } actions: {
-      Button("Try Again", action: retry)
-        .buttonStyle(.borderedProminent)
-      OrganizationSwitcher(hidePersonal: true, skipInvitationScreen: true)
-      UserButton()
+      Button("Try Again") {
+        Task {
+          await session.retry(userId: account.userKey, organizationId: account.workspaceId)
+        }
+      }
+      .buttonStyle(.borderedProminent)
+      Button("Choose Another Workspace") { account.useWorkspace(nil) }
+      Button("Sign Out", role: .destructive) { Task { await account.signOut() } }
     }
   }
 }

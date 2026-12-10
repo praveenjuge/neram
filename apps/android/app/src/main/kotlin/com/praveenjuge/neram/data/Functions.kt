@@ -2,10 +2,11 @@ package com.praveenjuge.neram.data
 
 import com.praveenjuge.neram.data.model.ActivityItem
 import com.praveenjuge.neram.data.model.CommentAncestry
+import com.praveenjuge.neram.data.model.CreatedWorkspace
 import com.praveenjuge.neram.data.model.CurrentOrganization
 import com.praveenjuge.neram.data.model.CurrentSprint
 import com.praveenjuge.neram.data.model.DocumentId
-import com.praveenjuge.neram.data.model.Invitation
+import com.praveenjuge.neram.data.model.Me
 import com.praveenjuge.neram.data.model.Member
 import com.praveenjuge.neram.data.model.Mention
 import com.praveenjuge.neram.data.model.OrganizationRole
@@ -19,6 +20,7 @@ import com.praveenjuge.neram.data.model.Subtask
 import com.praveenjuge.neram.data.model.TaskComment
 import com.praveenjuge.neram.data.model.TaskItem
 import com.praveenjuge.neram.data.model.TaskStatus
+import com.praveenjuge.neram.data.model.WorkspaceSummary
 import kotlinx.serialization.KSerializer
 import kotlinx.serialization.builtins.ListSerializer
 import kotlinx.serialization.builtins.nullable
@@ -88,6 +90,13 @@ object NoResult : KSerializer<Unit> {
 object Queries {
     val currentOrganization =
         Query("organizations:current", emptyMap(), CurrentOrganization.serializer())
+
+    /** The signed-in user's name and email. */
+    val me = Query("users:me", emptyMap(), Me.serializer().nullable)
+
+    /** Every workspace the user belongs to; `active` marks this session's. */
+    val myWorkspaces =
+        Query("workspaces:listMine", emptyMap(), ListSerializer(WorkspaceSummary.serializer()))
 
     fun members(page: PageRequest) =
         Query(
@@ -184,18 +193,22 @@ object Calls {
     // Workspace
 
     /**
-     * Projects the active Clerk organization into Convex. Run after sign-in and after every
-     * organization switch, before any query.
+     * Makes [organizationId] the workspace this session works in. Run when a workspace opens,
+     * before any query, so the server and the app agree on it.
      */
-    val syncCurrentOrganization =
-        Call("organizationActions:syncCurrent", Call.Kind.Action, emptyMap(), NoResult)
+    fun setActiveWorkspace(organizationId: String) =
+        mutation("workspaces:setActive", mapOf("organizationId" to organizationId))
 
+    /** Creates a workspace and makes it this session's. */
+    fun createWorkspace(name: String) =
+        mutation("workspaces:create", mapOf("name" to name), CreatedWorkspace.serializer())
+
+    /** Emails an invitation; returns its id. */
     fun invite(email: String, role: OrganizationRole = OrganizationRole.Member) =
-        Call(
-            "organizationActions:invite",
-            Call.Kind.Action,
+        mutation(
+            "workspaces:invite",
             mapOf("email" to email, "role" to role.wire),
-            Invitation.serializer(),
+            String.serializer(),
         )
 
     // Projects

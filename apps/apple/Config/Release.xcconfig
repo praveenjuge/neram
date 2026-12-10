@@ -1,7 +1,6 @@
-// Production: clerk.neram.praveenjuge.com and the production Convex deployment
-// (see https://neram.praveenjuge.com/.well-known/neram-agent.json). Both values
-// are public. "/$()/" keeps xcconfig from reading "//" in URLs as a comment.
-CLERK_PUBLISHABLE_KEY = pk_live_Y2xlcmsubmVyYW0ucHJhdmVlbmp1Z2UuY29tJA
+// Production: the production Convex deployment (see
+// https://neram.praveenjuge.com/.well-known/neram-agent.json). The value is
+// public. "/$()/" keeps xcconfig from reading "//" in URLs as a comment.
 CONVEX_URL = https:/$()/impartial-clam-554.convex.cloud
 // Crash reports go to Sentry (teakvault/neram-apple) from Release builds only.
 // A DSN is a public client key, safe to ship in the app.

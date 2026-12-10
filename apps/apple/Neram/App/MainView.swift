@@ -1,5 +1,3 @@
-import ClerkKit
-import ClerkKitUI
 import NeramKit
 import SwiftUI
 
@@ -10,7 +8,6 @@ struct MainView: View {
 
   @Environment(AppSession.self) private var session
   @Environment(DeepLinkRouter.self) private var links
-  @Environment(Clerk.self) private var clerk
   @State private var selection: Section = .home
   @State private var paths: [Section: [AppRoute]] = [:]
 
@@ -39,8 +36,8 @@ struct MainView: View {
           .background(.bar)
       }
     }
-    .onChange(of: links.pending, initial: true) {
-      if let link = links.take(forWorkspace: clerk.organization?.slug) { show(link) }
+    .onChange(of: LinkTarget(link: links.pending, slugs: links.slugs), initial: true) {
+      if let link = links.take(forWorkspace: session.activeWorkspaceId) { show(link) }
     }
   }
 
@@ -71,14 +68,7 @@ struct MainView: View {
   }
 }
 
-/// Workspace switching and the account menu, shown on every top-level screen.
-struct AccountToolbar: ToolbarContent {
-  var body: some ToolbarContent {
-    ToolbarItem(placement: .navigation) {
-      OrganizationSwitcher(hidePersonal: true, skipInvitationScreen: true)
-    }
-    ToolbarItem(placement: .primaryAction) {
-      UserButton()
-    }
-  }
+private struct LinkTarget: Equatable {
+  var link: DeepLink?
+  var slugs: [String: String]
 }

@@ -12,6 +12,12 @@ import { membershipOf } from "./workspaces"
 // a request and polls with its secret device code; the person opens the link,
 // checks the short user code, picks a workspace and approves. The next poll
 // mints a Convex Auth session that opens in that workspace.
+//
+// The iOS, macOS and Android apps use the same flow in a browser sheet: with
+// `returnToApp`, the page opens neram://auth when the person approves or
+// denies, and the app polls once. That link carries no secret, so another app
+// that claims the neram:// scheme learns nothing: the device code never leaves
+// the app that started the request.
 
 const EXPIRES_IN_SECONDS = 10 * 60
 const POLL_INTERVAL_SECONDS = 5
@@ -65,7 +71,10 @@ async function byUserCode(
 }
 
 export const start = mutation({
-  args: { clientName: v.optional(v.string()) },
+  args: {
+    clientName: v.optional(v.string()),
+    returnToApp: v.optional(v.boolean()),
+  },
   returns: v.object({
     deviceCode: v.string(),
     userCode: v.string(),
@@ -93,6 +102,7 @@ export const start = mutation({
       deviceCodeHash: await sha256(deviceCode),
       userCode,
       clientName: clientName || "Neram CLI",
+      ...(args.returnToApp ? { returnToApp: true } : {}),
       status: "pending",
       expiresAt,
       createdAt: now,
@@ -129,6 +139,7 @@ export const lookup = query({
     v.object({
       userCode: v.string(),
       clientName: v.string(),
+      returnToApp: v.boolean(),
       status: v.union(
         v.literal("pending"),
         v.literal("approved"),
@@ -145,6 +156,7 @@ export const lookup = query({
     return {
       userCode: row.userCode,
       clientName: row.clientName,
+      returnToApp: row.returnToApp === true,
       status:
         row.status === "pending" && row.expiresAt <= Date.now()
           ? ("expired" as const)

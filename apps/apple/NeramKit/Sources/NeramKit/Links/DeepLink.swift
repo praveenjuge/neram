@@ -18,7 +18,7 @@ public struct DeepLink: Hashable, Sendable {
     case archived
   }
 
-  /// The workspace (Clerk organization) slug; `nil` for the workspace picker.
+  /// The workspace slug; `nil` for the workspace picker.
   public var slug: String?
   public var destination: Destination
 

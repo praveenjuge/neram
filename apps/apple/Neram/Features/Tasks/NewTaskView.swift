@@ -1,4 +1,3 @@
-import ClerkKit
 import NeramKit
 import SwiftUI
 
@@ -8,7 +7,7 @@ struct NewTaskView: View {
   var projectId: DocumentID?
 
   @Environment(AppSession.self) private var session
-  @Environment(Clerk.self) private var clerk
+  @Environment(Account.self) private var account
   @Environment(\.dismiss) private var dismiss
   @State private var projects = LiveQuery(Queries.projectNames)
   @State private var members = Members()
@@ -59,7 +58,7 @@ struct NewTaskView: View {
           Section {
             DueDateField(date: $dueDate)
             AssigneePicker(
-              selection: $assignee, members: members.all, currentUserId: clerk.user?.id)
+              selection: $assignee, members: members.all, currentUserId: account.userKey)
           }
         } else {
           Button("Add Details", systemImage: "plus") { showsDetails = true }

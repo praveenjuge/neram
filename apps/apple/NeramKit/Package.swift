@@ -9,15 +9,13 @@ let package = Package(
     .library(name: "NeramKit", targets: ["NeramKit"])
   ],
   dependencies: [
-    .package(url: "https://github.com/get-convex/convex-swift", exact: "0.8.1"),
-    .package(url: "https://github.com/clerk/clerk-ios", exact: "1.6.1"),
+    .package(url: "https://github.com/get-convex/convex-swift", exact: "0.8.1")
   ],
   targets: [
     .target(
       name: "NeramKit",
       dependencies: [
-        .product(name: "ConvexMobile", package: "convex-swift"),
-        .product(name: "ClerkKit", package: "clerk-ios"),
+        .product(name: "ConvexMobile", package: "convex-swift")
       ]
     ),
     .testTarget(

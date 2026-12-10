@@ -66,7 +66,8 @@ fun MainScaffold(isConnected: Boolean, links: DeepLinkRouter, workspaceId: Strin
 
     // Opens an App Link for this workspace: picks its tab and builds that tab's stack.
     val pending by links.pending.collectAsStateWithLifecycle()
-    LaunchedEffect(pending, workspaceId) {
+    val slugs by links.slugs.collectAsStateWithLifecycle()
+    LaunchedEffect(pending, workspaceId, slugs) {
         val link = links.take(workspaceId) ?: return@LaunchedEffect
         val (section, routes) = link.destination.screens()
         selected = section

@@ -11,12 +11,13 @@ import kotlinx.coroutines.awaitCancellation
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.catch
 import kotlinx.coroutines.flow.distinctUntilChanged
+import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.flow.flow
 import kotlinx.coroutines.flow.map
 import kotlinx.serialization.json.JsonElement
 
 /**
- * The app's single Convex connection, authenticated with Clerk.
+ * The app's single Convex connection, authenticated with the [Account]'s session.
  *
  * Queries stream live values; the last value of each query is cached per workspace so screens can
  * show it instantly and while offline. Results arrive as raw JSON and are decoded here, so a shape
@@ -26,8 +27,9 @@ class NeramClient(
     private val context: Context,
     deploymentUrl: String,
     private val cache: QueryCache,
+    account: Account,
 ) {
-    val convex = ConvexClientWithAuth(deploymentUrl, ClerkConvexAuth())
+    val convex = ConvexClientWithAuth(deploymentUrl, SessionAuth(account))
 
     /** The signed-in user's open workspace, as the cache folder for its saved results. */
     @Volatile private var scope: String? = null
@@ -39,19 +41,39 @@ class NeramClient(
         get() = live
 
     /**
-     * Authenticates Convex for the active Clerk organization and projects it into Convex. Call
-     * after sign-in and after every organization switch: `login()` fetches a token with the new
-     * `org_id`, and `syncCurrent` makes sure the backend knows the workspace before any query runs.
+     * Authenticates Convex and opens [workspaceId] for this session. Call after sign-in and after
+     * every workspace switch: `setActive` makes sure the server works in the same workspace as the
+     * app before any query runs (and fails if the user is no longer a member).
      */
     suspend fun activate(userId: String, workspaceId: String) {
         // Detach the previous workspace first so its subscriptions stop delivering (and caching)
-        // results fetched with the new token.
+        // results for the workspace being opened.
         scope = null
         live = false
-        convex.login(context).getOrElse { throw NeramError.from(it) }
+        connect()
+        run(Calls.setActiveWorkspace(workspaceId))
         scope = cacheScope(userId, workspaceId)
-        run(Calls.syncCurrentOrganization)
         live = true
+    }
+
+    /** Authenticates Convex without opening a workspace, for the workspace picker. */
+    suspend fun connect() {
+        convex.login(context).getOrElse { throw NeramError.from(it) }
+    }
+
+    /** Reads [query] once, without caching. */
+    suspend fun <T> fetch(query: Query<T>): T {
+        val result =
+            try {
+                convex.subscribe<JsonElement>(query.name, query.args).first()
+            } catch (error: CancellationException) {
+                throw error
+            } catch (error: Throwable) {
+                throw NeramError.from(error)
+            }
+        val element = result.getOrElse { throw NeramError.from(it) }
+        return runCatching { NeramJson.decodeFromJsonElement(query.serializer, element) }
+            .getOrElse { throw NeramError.Unexpected("Couldn't read ${query.name}: ${it.message}") }
     }
 
     /** Whether the user has saved data for [workspaceId] to show before it opens online. */

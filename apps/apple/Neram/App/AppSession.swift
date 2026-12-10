@@ -2,8 +2,8 @@ import Foundation
 import NeramKit
 import Observation
 
-/// Keeps Convex in step with Clerk: which user is signed in and which
-/// workspace (Clerk organization) is active.
+/// Keeps Convex in step with the account: which user is signed in and which
+/// workspace is open.
 @MainActor
 @Observable
 final class AppSession {
@@ -24,7 +24,7 @@ final class AppSession {
     self.client = client
   }
 
-  /// Call whenever the signed-in user or active organization changes.
+  /// Call whenever the signed-in user or chosen workspace changes.
   func update(userId: String?, organizationId: String?) async {
     guard userId != nil else {
       if activeWorkspaceId != nil || phase != .idle {

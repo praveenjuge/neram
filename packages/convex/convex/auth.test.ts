@@ -372,7 +372,11 @@ test("the CLI signs in with a device code into the chosen workspace", async () =
   expect(await t.query(api.deviceAuth.lookup, { userCode: typed })).toBeNull()
   expect(
     await alice.as.query(api.deviceAuth.lookup, { userCode: typed })
-  ).toMatchObject({ clientName: "neram CLI on laptop", status: "pending" })
+  ).toMatchObject({
+    clientName: "neram CLI on laptop",
+    returnToApp: false,
+    status: "pending",
+  })
 
   // Waiting, then polling too fast.
   const poll = () =>
@@ -469,4 +473,30 @@ test("a device code can be denied, and expires", async () => {
   // Approved sign-ins still work after the clock moved.
   const tokens = await deviceSignIn(t, alice.as, acme.organizationId)
   expect(tokens.refreshToken).toBeTruthy()
+})
+
+test("the apps sign in with the same flow and return to neram://", async () => {
+  const t = setup()
+  const alice = await signUp(t, "alice@example.com", "a long enough passphrase")
+  const acme = await alice.as.mutation(api.workspaces.create, { name: "Acme" })
+
+  const started = await t.mutation(api.deviceAuth.start, {
+    clientName: "Neram for iPhone",
+    returnToApp: true,
+  })
+  expect(
+    await alice.as.query(api.deviceAuth.lookup, { userCode: started.userCode })
+  ).toMatchObject({ clientName: "Neram for iPhone", returnToApp: true })
+  await alice.as.mutation(api.deviceAuth.approve, {
+    userCode: started.userCode,
+    organizationId: acme.organizationId,
+  })
+  // The app polls once, right after the page sends it back.
+  const result = await t.mutation(api.deviceAuth.poll, {
+    deviceCode: started.deviceCode,
+  })
+  if (result.status !== "approved") throw new Error(JSON.stringify(result))
+  const app = signedIn(t, result)
+  const current = await app.query(api.organizations.current, {})
+  expect(current.organization.organizationId).toBe(acme.organizationId)
 })

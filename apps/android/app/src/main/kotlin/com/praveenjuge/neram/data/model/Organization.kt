@@ -91,5 +91,20 @@ data class CurrentOrganization(
         get() = membership.role == OrganizationRole.Admin
 }
 
-/** `organizationActions:invite` result. */
-@Serializable data class Invitation(val invitationId: String, val status: String)
+/** `workspaces:listMine`: a workspace the user belongs to. */
+@Serializable
+data class WorkspaceSummary(
+    val organizationId: String,
+    val slug: String,
+    val name: String,
+    val role: OrganizationRole,
+    /** Whether this session works in it. */
+    val active: Boolean,
+)
+
+/** `workspaces:create` result. */
+@Serializable data class CreatedWorkspace(val organizationId: String, val slug: String)
+
+/** `users:me` */
+@Serializable
+data class Me(val userKey: String, val name: String? = null, val email: String? = null)

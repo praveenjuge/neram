@@ -18,9 +18,10 @@ npx neram login
 npx neram doctor --json
 ```
 
-`neram login` opens Clerk OAuth in the browser with PKCE and stores tokens in
-the OS keychain, with a chmod-600 file fallback. Do not ask users to paste
-tokens unless the OAuth flow is unavailable.
+`neram login` prints a short code and opens the Neram sign-in page, where the
+user confirms the code and picks a workspace (`--no-browser` only prints the
+link). The session is stored in the OS keychain on macOS and Windows, and in a
+chmod-600 file elsewhere. Do not ask users to paste tokens.
 
 ## CLI Commands
 
@@ -93,7 +94,8 @@ Hosted endpoint:
 https://neram.praveenjuge.com/mcp
 ```
 
-Send a Clerk OAuth `id_token` in `Authorization: Bearer <token>`. The endpoint
+Send a Neram access token in `Authorization: Bearer <token>`; `neram token`
+prints a fresh one. The endpoint
 returns `401` without a bearer token; that is the expected unauthenticated
 smoke-test result.
 
@@ -106,6 +108,8 @@ smoke-test result.
 - `summarize_project`: return compact project/task context for LLMs.
 - `workspace_status`: return the caller's identity and workspace totals
   (visible projects, owned/shared split, open tasks). No arguments.
+- `list_workspaces` and `switch_workspace`: list the user's workspaces and
+  change the one this session works in.
 - Resources: `neram://workspace/status`, `neram://sprint/current`,
   `neram://projects`, `neram://brief/daily`, `neram://project/{id}`,
   `neram://task/{id}`.
@@ -125,5 +129,4 @@ matches.
 - Agent actions appear as the signed-in Neram user.
 - The CLI uses the hosted config at
   `https://neram.praveenjuge.com/.well-known/neram-agent.json`.
-- Override config only for development with `NERAM_CONVEX_URL`,
-  `NERAM_CLERK_FRONTEND_API_URL`, and `NERAM_CLERK_OAUTH_CLIENT_ID`.
+- Override config only for development with `NERAM_CONVEX_URL`.

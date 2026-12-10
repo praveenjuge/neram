@@ -38,6 +38,17 @@
         <data android:path="/w" />
         <data android:pathPrefix="/w/" />
       </intent-filter>
+      <!--
+        The web's sign-in page sends the browser back here (neram://auth) once the person approves
+        or denies. The link carries no secret: the app collects its session with its own code.
+      -->
+      <intent-filter>
+        <action android:name="android.intent.action.VIEW" />
+        <category android:name="android.intent.category.DEFAULT" />
+        <category android:name="android.intent.category.BROWSABLE" />
+        <data android:scheme="neram" />
+        <data android:host="auth" />
+      </intent-filter>
     </activity>
   </application>
 </manifest>

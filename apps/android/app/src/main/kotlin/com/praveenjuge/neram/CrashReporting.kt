@@ -6,9 +6,9 @@ import io.sentry.android.core.SentryAndroid
 import io.sentry.protocol.User
 
 /**
- * Crash and error reports through Sentry, identified by the Clerk user ID only: no names, emails,
- * or other personal data (Sentry sends none by default). Off when the build has no DSN (debug
- * builds). Mirrors the Apple app.
+ * Crash and error reports through Sentry, identified by the user ID only: no names, emails, or
+ * other personal data (Sentry sends none by default). Off when the build has no DSN (debug builds).
+ * Mirrors the Apple app.
  */
 object CrashReporting {
     fun start(context: Context) {

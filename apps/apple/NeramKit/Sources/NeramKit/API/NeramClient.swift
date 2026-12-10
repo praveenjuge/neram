@@ -2,7 +2,8 @@ import Combine
 @preconcurrency import ConvexMobile
 import Foundation
 
-/// The app's single Convex connection, authenticated with Clerk.
+/// The app's single Convex connection, authenticated with the account's
+/// Convex Auth session.
 ///
 /// Queries stream live values; the last value of each query is cached per
 /// workspace so screens can show it instantly and while offline.
@@ -12,25 +13,46 @@ public final class NeramClient {
   private let cache: QueryCache
   private var workspaceId: String?
 
-  public init(deploymentURL: String, cache: QueryCache = QueryCache()) {
+  public init(deploymentURL: String, account: Account, cache: QueryCache = QueryCache()) {
     self.convex = ConvexClientWithAuth(
-      deploymentUrl: deploymentURL, authProvider: ClerkConvexAuth())
+      deploymentUrl: deploymentURL, authProvider: SessionAuth(account: account))
     self.cache = cache
   }
 
-  /// Authenticates Convex for the active Clerk organization and projects it
-  /// into Convex. Call after sign-in and after every organization switch:
-  /// `login()` fetches a token with the new `org_id`, and `syncCurrent` makes
-  /// sure the backend knows the workspace before any query runs.
+  /// Opens a workspace: authenticates Convex and makes the workspace this
+  /// session's active one on the server, which every workspace query reads.
+  /// Call after sign-in and after every workspace switch.
   public func activate(workspaceId: String) async throws(NeramError) {
     // Detach the previous workspace first so its subscriptions stop
-    // delivering (and caching) results fetched with the new token.
+    // delivering (and caching) results for the new one.
     self.workspaceId = nil
+    try await connect()
+    _ = try await run(Calls.setActiveWorkspace(workspaceId))
+    self.workspaceId = workspaceId
+  }
+
+  /// Authenticates Convex with the current session, for queries that need a
+  /// signed-in user but no workspace, such as the workspace list.
+  public func connect() async throws(NeramError) {
     if case let .failure(error) = await convex.login() {
       throw NeramError(error)
     }
-    self.workspaceId = workspaceId
-    _ = try await run(Calls.syncCurrentOrganization)
+  }
+
+  /// The current value of `query`, read once.
+  public func fetch<Value>(_ query: Query<Value>) async throws(NeramError) -> Value {
+    try await connect()
+    do {
+      let updates = convex.subscribe(
+        to: query.name, with: query.args.encodable, yielding: Value.self
+      ).values
+      for try await value in updates {
+        return value
+      }
+    } catch {
+      throw NeramError(error)
+    }
+    throw .unexpected("No result for \(query.name).")
   }
 
   /// Drops Convex auth and every cached workspace snapshot.

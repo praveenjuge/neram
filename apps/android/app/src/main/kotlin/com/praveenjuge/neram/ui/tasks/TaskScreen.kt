@@ -46,7 +46,6 @@ import androidx.hilt.lifecycle.viewmodel.compose.hiltViewModel
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.lifecycle.viewModelScope
-import com.clerk.api.Clerk
 import com.praveenjuge.neram.data.Call
 import com.praveenjuge.neram.data.Calls
 import com.praveenjuge.neram.data.DueDate
@@ -64,6 +63,7 @@ import com.praveenjuge.neram.ui.common.Live
 import com.praveenjuge.neram.ui.common.LiveContent
 import com.praveenjuge.neram.ui.common.LiveQuery
 import com.praveenjuge.neram.ui.common.LocalIsConnected
+import com.praveenjuge.neram.ui.common.LocalUserId
 import com.praveenjuge.neram.ui.common.Message
 import dagger.assisted.Assisted
 import dagger.assisted.AssistedFactory
@@ -371,7 +371,7 @@ private fun TaskForm(
                     AssigneePicker(
                         selected = task.assigneeSubject ?: "",
                         members = members.items,
-                        currentUserId = Clerk.user?.id,
+                        currentUserId = LocalUserId.current,
                         onSelect = {
                             if (it != (task.assigneeSubject ?: "")) {
                                 viewModel.run(Calls.updateTask(task.id, assigneeSubject = it))

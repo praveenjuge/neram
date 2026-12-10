@@ -1,4 +1,3 @@
-import ClerkKit
 import NeramKit
 import SwiftUI
 
@@ -11,7 +10,7 @@ struct TaskView: View {
   var commentId: DocumentID?
 
   @Environment(AppSession.self) private var session
-  @Environment(Clerk.self) private var clerk
+  @Environment(Account.self) private var account
   @Environment(\.dismiss) private var dismiss
   @State private var task: LiveQuery<TaskItem?>
   @State private var projects = LiveQuery(Queries.projectNames)
@@ -136,7 +135,7 @@ struct TaskView: View {
         }
         DueDateField(date: dueDateBinding(task))
         AssigneePicker(
-          selection: assigneeBinding(task), members: members.all, currentUserId: clerk.user?.id)
+          selection: assigneeBinding(task), members: members.all, currentUserId: account.userKey)
       } footer: {
         Text(
           "Created \(task.createdDate.formatted(date: .abbreviated, time: .omitted)) · Updated \(task.updatedDate.formatted(date: .abbreviated, time: .omitted))"

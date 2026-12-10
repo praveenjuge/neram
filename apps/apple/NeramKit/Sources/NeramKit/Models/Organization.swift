@@ -34,6 +34,31 @@ public struct Member: Codable, Sendable, Hashable, Identifiable {
   }
 }
 
+/// `workspaces:listMine`: a workspace the signed-in user belongs to.
+public struct WorkspaceSummary: Codable, Sendable, Hashable, Identifiable {
+  public var organizationId: String
+  public var slug: String
+  public var name: String
+  public var role: OrganizationRole
+  /// Whether it's this session's active workspace.
+  public var active: Bool
+
+  public var id: String { organizationId }
+}
+
+/// `workspaces:create`
+public struct CreatedWorkspace: Codable, Sendable, Hashable {
+  public var organizationId: String
+  public var slug: String
+}
+
+/// `users:me`: the signed-in user. `userKey` is the ID members and assignees use.
+public struct Me: Codable, Sendable, Hashable {
+  public var userKey: String
+  public var name: String?
+  public var email: String?
+}
+
 /// Default length for new Sprints: 1, 2, or 4 weeks, or no fixed end.
 public enum SprintDuration: Sendable, Hashable, CaseIterable {
   case oneWeek
