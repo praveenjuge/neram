@@ -1,4 +1,5 @@
 import { createFileRoute, Link, notFound } from "@tanstack/react-router"
+import { Fragment } from "react"
 import { ArrowLeft, ArrowRight } from "vadivam-react"
 
 import { SiteFooter } from "@/components/site-footer"
@@ -11,10 +12,12 @@ export const Route = createFileRoute("/docs/$")({
   // the bundle every other page downloads. Prerendering puts the result in the
   // HTML, so a docs visit doesn't fetch them either.
   loader: async ({ params }) => {
-    const { getDocsPage, navPages, renderMarkdown } = await import("@/lib/docs")
+    const { getDocsPage, LEGAL_SLUGS, navPages, renderMarkdown } =
+      await import("@/lib/docs")
     const page = getDocsPage(params._splat)
     if (!page) throw notFound()
-    const index = navPages.findIndex((p) => p.slug === page.slug)
+    const reading = navPages.filter((p) => !LEGAL_SLUGS.includes(p.slug))
+    const index = reading.findIndex((p) => p.slug === page.slug)
     const link = (p: { slug: string; title: string } | undefined) =>
       p ? { slug: p.slug, title: p.title } : undefined
     return {
@@ -24,8 +27,8 @@ export const Route = createFileRoute("/docs/$")({
       description: page.description,
       html: renderMarkdown(page.body),
       nav: navPages.map(link).filter((p) => p !== undefined),
-      prev: index > 0 ? link(navPages[index - 1]) : undefined,
-      next: index >= 0 ? link(navPages[index + 1]) : undefined,
+      prev: index > 0 ? link(reading[index - 1]) : undefined,
+      next: index >= 0 ? link(reading[index + 1]) : undefined,
     }
   },
   head: ({ loaderData: page }) => {
@@ -64,17 +67,25 @@ function DocsRoutePage() {
           className="flex gap-1 overflow-x-auto border-b px-4 py-2 md:sticky md:top-14 md:h-[calc(100svh-3.5rem)] md:w-56 md:shrink-0 md:flex-col md:border-r md:border-b-0 md:py-6"
         >
           {navPages.map((p) => (
-            <Link
-              className={cn(
-                "shrink-0 rounded-md px-3 py-1.5 text-sm text-muted-foreground transition hover:bg-muted hover:text-foreground",
-                p.slug === page.slug && "bg-muted font-medium text-foreground"
-              )}
-              key={p.slug}
-              params={{ _splat: splatOf(p.slug) }}
-              to="/docs/$"
-            >
-              {p.title}
-            </Link>
+            <Fragment key={p.slug}>
+              {/* A hairline sets the legal pages apart. */}
+              {p.slug === "privacy" ? (
+                <span
+                  aria-hidden
+                  className="mx-1 w-px shrink-0 self-stretch bg-border md:mx-3 md:my-2 md:h-px md:w-auto"
+                />
+              ) : null}
+              <Link
+                className={cn(
+                  "shrink-0 rounded-md px-3 py-1.5 text-sm text-muted-foreground transition hover:bg-muted hover:text-foreground",
+                  p.slug === page.slug && "bg-muted font-medium text-foreground"
+                )}
+                params={{ _splat: splatOf(p.slug) }}
+                to="/docs/$"
+              >
+                {p.title}
+              </Link>
+            </Fragment>
           ))}
         </nav>
 

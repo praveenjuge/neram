@@ -9,10 +9,19 @@ const rawFiles = import.meta.glob<string>("/content/docs/*.md", {
 })
 
 /** Sidebar order. */
-const NAV_ORDER = ["index", "cli", "mcp", "concepts", "reference"]
-/** Legal pages stay out of the sidebar (the footer links them) but are still
- * real pages and appear in agent-facing text outputs. */
-const PAGE_ORDER = [...NAV_ORDER, "privacy", "terms"]
+const NAV_ORDER = [
+  "index",
+  "cli",
+  "mcp",
+  "concepts",
+  "reference",
+  "privacy",
+  "terms",
+]
+/** Legal pages sit at the end of the sidebar, under a divider, and stay out of
+ * previous/next links. */
+export const LEGAL_SLUGS = ["privacy", "terms"]
+const PAGE_ORDER = NAV_ORDER
 
 export type DocsPage = {
   /** File name without extension; `index` is the docs home. */

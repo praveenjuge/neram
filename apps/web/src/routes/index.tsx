@@ -1,4 +1,21 @@
-import { IterationCcw, Kanban, Terminal, Users } from "vadivam-react"
+import {
+  Activity,
+  Bot,
+  FolderKanban,
+  Kanban,
+  KeyRound,
+  Keyboard,
+  ListChecks,
+  MessagesSquare,
+  Plug,
+  ShieldCheck,
+  Smartphone,
+  Sparkles,
+  Sunrise,
+  Target,
+  Terminal,
+  Users,
+} from "vadivam-react"
 import { createFileRoute, Link } from "@tanstack/react-router"
 
 import { CopyCommand } from "@/components/copy-command"
@@ -33,44 +50,103 @@ export const Route = createFileRoute("/")({
 
 const mcpOneLiner = "npx neram login && npx neram mcp"
 
+// Each feature gets its own hue. Full class strings so Tailwind keeps them.
 const features = [
   {
-    icon: IterationCcw,
-    title: "One focus across projects",
-    desc: "Projects hold all work. An optional Sprint shows what matters now, and unfinished work returns to Backlog.",
+    icon: FolderKanban,
+    tone: "bg-sky-500/10 text-sky-600 dark:text-sky-400",
+    title: "Projects hold all work",
+    desc: "Every task lives in a project with its own color and icon. Archive a project when it's done.",
+  },
+  {
+    icon: Target,
+    tone: "bg-lime-500/15 text-lime-700 dark:text-lime-400",
+    title: "One optional Sprint",
+    desc: "Run a 1, 2, or 4 week Sprint, or leave it open-ended. Unfinished work returns to Backlog.",
+  },
+  {
+    icon: Kanban,
+    tone: "bg-indigo-500/10 text-indigo-600 dark:text-indigo-400",
+    title: "Kanban without theater",
+    desc: "To do, In progress, Done. Add an assignee, a due date, or a Sprint only when you need one.",
+  },
+  {
+    icon: ListChecks,
+    tone: "bg-emerald-500/10 text-emerald-600 dark:text-emerald-400",
+    title: "Subtasks that stay small",
+    desc: "Break a task into checklist steps, reorder them, and tick them off as you go.",
+  },
+  {
+    icon: MessagesSquare,
+    tone: "bg-pink-500/10 text-pink-600 dark:text-pink-400",
+    title: "Comments and replies",
+    desc: "Talk about the work on the task itself, with threaded replies from people and agents.",
+  },
+  {
+    icon: Activity,
+    tone: "bg-orange-500/10 text-orange-600 dark:text-orange-400",
+    title: "A quiet activity timeline",
+    desc: "See who moved, finished, or added what, across every project in the workspace.",
+  },
+  {
+    icon: Sunrise,
+    tone: "bg-amber-500/15 text-amber-700 dark:text-amber-400",
+    title: "Daily brief",
+    desc: "Totals, Sprint goals, overdue work, and recent activity in one compact call.",
+  },
+  {
+    icon: Plug,
+    tone: "bg-violet-500/10 text-violet-600 dark:text-violet-400",
+    title: "MCP, local or hosted",
+    desc: "Run neram mcp over stdio, or call the hosted Streamable HTTP endpoint with the same tools.",
+  },
+  {
+    icon: Bot,
+    tone: "bg-cyan-500/10 text-cyan-600 dark:text-cyan-400",
+    title: "Agents do real work",
+    desc: "Over 40 tools to capture, move, complete, comment, and plan, with your identity.",
+  },
+  {
+    icon: Sparkles,
+    tone: "bg-fuchsia-500/10 text-fuchsia-600 dark:text-fuchsia-400",
+    title: "Prompts built in",
+    desc: "plan-sprint, daily-standup, project-retro, and triage-capture are ready for any client.",
   },
   {
     icon: Terminal,
+    tone: "bg-slate-500/10 text-slate-600 dark:text-slate-300",
     title: "Scriptable by design",
     desc: "Every command has --json. Pipe to jq, run in CI, or let your agent call it directly.",
   },
   {
-    icon: Kanban,
-    title: "Kanban without theater",
-    desc: "To do, In progress, Done. Add an assignee, a due date, or a place in the Sprint only when you need one.",
+    icon: KeyRound,
+    tone: "bg-yellow-500/15 text-yellow-700 dark:text-yellow-400",
+    title: "Sign in with a code",
+    desc: "neram login shows a one-time code to approve in the browser. Tokens go to the OS keychain.",
+  },
+  {
+    icon: ShieldCheck,
+    tone: "bg-green-500/10 text-green-600 dark:text-green-400",
+    title: "Safe by default",
+    desc: "Deleting a project or ending a Sprint needs an explicit confirmation, even from an agent.",
   },
   {
     icon: Users,
-    title: "Workspaces",
-    desc: "A workspace is the tenant. Invite by email, set admin or member roles, switch in one click.",
-  },
-]
-
-const steps = [
-  {
-    n: "01",
-    title: "Connect your workspace",
-    body: "neram login shows a one-time code you approve in the browser, then pick a workspace. Tokens go to the OS keychain, or a 0600 file on Linux.",
+    tone: "bg-blue-500/10 text-blue-600 dark:text-blue-400",
+    title: "Workspaces and roles",
+    desc: "Invite by email, set admin or member roles, and switch workspaces in one click.",
   },
   {
-    n: "02",
-    title: "Plan the Sprint",
-    body: "Start an optional 1, 2, or 4 week Sprint—or leave it open-ended—then choose a few Backlog tasks.",
+    icon: Keyboard,
+    tone: "bg-rose-500/10 text-rose-600 dark:text-rose-400",
+    title: "Keyboard first",
+    desc: "A command menu and board shortcuts keep your hands on the keys.",
   },
   {
-    n: "03",
-    title: "Let agents execute",
-    body: "Agents call daily_brief, capture_task, move_task, complete_task via MCP — same identity you use in the browser.",
+    icon: Smartphone,
+    tone: "bg-teal-500/10 text-teal-600 dark:text-teal-400",
+    title: "Web, iPhone, and Android",
+    desc: "Native apps for iPhone, iPad, Mac, and Android share the same projects and Sprint.",
   },
 ]
 
@@ -206,43 +282,25 @@ function HomePage() {
         </section>
 
         {/* Features */}
-        <section className="mx-auto max-w-6xl px-5 py-8">
-          <div className="grid gap-x-8 gap-y-6 border-t pt-8 md:grid-cols-2">
-            {features.map((f) => (
-              <div key={f.title} className="flex gap-3">
-                <f.icon
-                  className="mt-0.5 size-4 shrink-0 text-muted-foreground"
-                  size={16}
-                />
-                <div className="space-y-1">
-                  <h3 className="text-sm leading-none font-medium">
-                    {f.title}
-                  </h3>
-                  <p className="text-sm leading-6 text-muted-foreground">
-                    {f.desc}
-                  </p>
-                </div>
-              </div>
-            ))}
-          </div>
-        </section>
-
-        {/* How it works */}
-        <section className="mx-auto max-w-6xl px-5 pt-8 pb-12">
-          <div className="border-t pt-8">
+        <section className="mx-auto max-w-6xl px-5 pt-8 pb-16">
+          <div className="border-t pt-10">
             <h2 className="text-xs font-medium tracking-widest text-muted-foreground uppercase">
-              How it works
+              Everything in Neram
             </h2>
-            <div className="mt-6 grid gap-6 md:grid-cols-3">
-              {steps.map((s) => (
-                <div key={s.n} className="space-y-2">
-                  <div className="font-mono text-xs text-muted-foreground">
-                    {s.n}
+            <div className="mt-8 grid gap-x-8 gap-y-10 sm:grid-cols-2 lg:grid-cols-4">
+              {features.map((f) => (
+                <div key={f.title} className="space-y-3">
+                  <div
+                    className={`flex size-8 items-center justify-center rounded-lg ${f.tone}`}
+                  >
+                    <f.icon aria-hidden size={16} strokeWidth={2} />
                   </div>
-                  <div className="text-sm font-medium">{s.title}</div>
-                  <p className="text-sm leading-6 text-muted-foreground">
-                    {s.body}
-                  </p>
+                  <div className="space-y-1">
+                    <h3 className="text-sm font-medium">{f.title}</h3>
+                    <p className="text-sm leading-6 text-muted-foreground">
+                      {f.desc}
+                    </p>
+                  </div>
                 </div>
               ))}
             </div>
