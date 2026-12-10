@@ -93,20 +93,10 @@ function CommentBranch({
     { taskId, parentCommentId },
     { initialNumItems: parentCommentId ? 10 : 20 }
   )
-  const isRoot = !parentCommentId
   if (status === "LoadingFirstPage") {
-    return isRoot ? (
-      <Spinner
-        aria-label="Loading comments"
-        className="size-4 text-muted-foreground"
-      />
-    ) : null
+    return null
   }
-  if (results.length === 0) {
-    return isRoot ? (
-      <p className="text-sm text-muted-foreground">No comments yet.</p>
-    ) : null
-  }
+  if (results.length === 0) return null
   return (
     <div className={cn("grid gap-2", depth > 0 && "mt-2 border-l pl-3")}>
       {results.map((comment) => (
@@ -561,14 +551,17 @@ function CommentComposer({
                 Cancel
               </Button>
             ) : null}
-            <Button
-              disabled={busy || !body.trim()}
-              onClick={() => void submit()}
-              size="sm"
-              type="button"
-            >
-              <Send /> {busy ? "Saving…" : "Post"}
-            </Button>
+            {body.trim() ? (
+              <Button
+                disabled={busy}
+                onClick={() => void submit()}
+                size="sm"
+                type="button"
+                variant="secondary"
+              >
+                <Send /> {busy ? "Saving…" : "Post"}
+              </Button>
+            ) : null}
           </div>
         </div>
       </PopoverAnchor>

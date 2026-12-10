@@ -1,22 +1,7 @@
 import { usePaginatedQuery } from "convex/react"
+import { useQuery } from "convex-helpers/react/cache"
 import type { FunctionReturnType } from "convex/server"
-import {
-  ArrowRight,
-  AtSign,
-  CalendarClock,
-  History,
-  LogOut,
-  Pencil,
-  Plus,
-  Play,
-  Reply,
-  RotateCcw,
-  Trash2,
-  UserCheck,
-  UserMinus,
-  UserPlus,
-  type LucideIcon,
-} from "lucide-react"
+import { History } from "lucide-react"
 import { createFileRoute, Link } from "@tanstack/react-router"
 
 import { api } from "@neram/convex/api"
@@ -32,25 +17,6 @@ export const Route = createFileRoute("/_app/w/$organizationSlug/activity")({
 })
 
 type ActivityItem = FunctionReturnType<typeof api.activity.list>["page"][number]
-
-const typeIcon: Record<ActivityItem["type"], LucideIcon> = {
-  "task.created": Plus,
-  "task.moved": ArrowRight,
-  "task.assigned": UserCheck,
-  "task.deleted": Trash2,
-  "project.updated": Pencil,
-  "member.joined": UserPlus,
-  "member.left": LogOut,
-  "member.removed": UserMinus,
-  "comment.mentioned": AtSign,
-  "comment.replied": Reply,
-  "sprint.started": Play,
-  "sprint.ended": History,
-  "sprint.duration_changed": CalendarClock,
-  "sprint.rolled_over": RotateCcw,
-  "sprint.early_closed": RotateCcw,
-  "sprint.cadence_changed": CalendarClock,
-}
 
 /** A short past-tense phrase describing what the actor did. */
 function describe(item: ActivityItem): string {
@@ -97,26 +63,28 @@ function describe(item: ActivityItem): string {
   }
 }
 
-const relativeUnits: Array<[Intl.RelativeTimeFormatUnit, number]> = [
-  ["year", 31_536_000_000],
-  ["month", 2_592_000_000],
-  ["week", 604_800_000],
-  ["day", 86_400_000],
-  ["hour", 3_600_000],
-  ["minute", 60_000],
-  ["second", 1_000],
-]
+const dayKey = (timestamp: number) => new Date(timestamp).toDateString()
 
-function relativeTime(timestamp: number): string {
-  const diff = timestamp - Date.now()
-  const abs = Math.abs(diff)
-  const rtf = new Intl.RelativeTimeFormat(undefined, { numeric: "auto" })
-  for (const [unit, ms] of relativeUnits) {
-    if (abs >= ms || unit === "second") {
-      return rtf.format(Math.round(diff / ms), unit)
-    }
-  }
-  return "just now"
+/** "Today", "Yesterday", then "Dec 3" (with the year once it differs). */
+function dayLabel(timestamp: number): string {
+  const date = new Date(timestamp)
+  const today = new Date()
+  const yesterday = new Date(today)
+  yesterday.setDate(today.getDate() - 1)
+  if (date.toDateString() === today.toDateString()) return "Today"
+  if (date.toDateString() === yesterday.toDateString()) return "Yesterday"
+  return date.toLocaleDateString(undefined, {
+    month: "short",
+    day: "numeric",
+    year: date.getFullYear() === today.getFullYear() ? undefined : "numeric",
+  })
+}
+
+function timeLabel(timestamp: number): string {
+  return new Date(timestamp).toLocaleTimeString(undefined, {
+    hour: "numeric",
+    minute: "2-digit",
+  })
 }
 
 function activityContext(item: ActivityItem) {
@@ -129,6 +97,7 @@ function activityContext(item: ActivityItem) {
 
 function ActivityPage() {
   const { organizationSlug } = Route.useParams()
+  const me = useQuery(api.users.me)
   const { results, status, loadMore } = usePaginatedQuery(
     api.activity.list,
     {},
@@ -144,9 +113,14 @@ function ActivityPage() {
         <EmptyState />
       ) : (
         <div className="grid gap-2">
-          <ul className="divide-y divide-border">
-            {results.map((item) => {
-              const Icon = typeIcon[item.type] ?? History
+          <ul>
+            {results.map((item, index) => {
+              const previous = results[index - 1]
+              const newDay =
+                !previous ||
+                dayKey(previous.createdAt) !== dayKey(item.createdAt)
+              const actor =
+                me && item.actorUserId === me.userId ? "You" : item.actorName
               const taskId = "taskId" in item ? item.taskId : undefined
               const commentId = "commentId" in item ? item.commentId : undefined
               const commentExcerpt =
@@ -154,16 +128,13 @@ function ActivityPage() {
               const row = (
                 <div
                   className={cn(
-                    "-mx-2 flex items-start gap-3 rounded-lg px-2 py-3",
+                    "-mx-2 flex items-start gap-3 rounded-lg px-2 py-2",
                     taskId && "transition-colors hover:bg-muted/40"
                   )}
                 >
-                  <span className="mt-0.5 grid size-8 shrink-0 place-items-center rounded-full bg-muted text-muted-foreground">
-                    <Icon className="size-4" />
-                  </span>
                   <div className="min-w-0 space-y-0.5">
                     <p className="text-sm">
-                      <span className="font-medium">{item.actorName}</span>{" "}
+                      <span className="font-medium">{actor}</span>{" "}
                       {describe(item)}
                     </p>
                     {commentExcerpt ? (
@@ -172,13 +143,23 @@ function ActivityPage() {
                       </p>
                     ) : null}
                     <p className="truncate text-sm text-muted-foreground">
-                      {activityContext(item)} · {relativeTime(item.createdAt)}
+                      {activityContext(item)} · {timeLabel(item.createdAt)}
                     </p>
                   </div>
                 </div>
               )
               return (
                 <li key={item._id}>
+                  {newDay ? (
+                    <h2
+                      className={cn(
+                        "pb-1 text-xs font-medium text-muted-foreground",
+                        index > 0 && "pt-5"
+                      )}
+                    >
+                      {dayLabel(item.createdAt)}
+                    </h2>
+                  ) : null}
                   {taskId && item.projectId ? (
                     <Link
                       to="/w/$organizationSlug/projects/$projectId"

@@ -4,7 +4,6 @@ import { Plus } from "lucide-react"
 
 import type { Id } from "@neram/convex/data-model"
 import { cn } from "@/lib/utils"
-import { Badge } from "@/components/ui/badge"
 import { Button } from "@/components/ui/button"
 import { DialogTrigger } from "@/components/ui/dialog"
 
@@ -16,6 +15,8 @@ import {
 } from "./board-shared"
 import { TaskCard } from "./task-card"
 import { NewTaskDialog } from "./new-task-dialog"
+
+const DONE_PREVIEW = 5
 
 export function KanbanBoard({
   tasks,
@@ -45,6 +46,7 @@ export function KanbanBoard({
   const [draggingId, setDraggingId] = useState<Id<"tasks"> | null>(null)
   const [overColumn, setOverColumn] = useState<Status | null>(null)
   const [overIndex, setOverIndex] = useState<number | null>(null)
+  const [showAllDone, setShowAllDone] = useState(false)
 
   const visibleColumns = visibleStatuses
     ? columns.filter((column) => visibleStatuses.includes(column.key))
@@ -62,12 +64,21 @@ export function KanbanBoard({
           .filter((task) => task.status === column.key)
           .sort((a, b) => a.position - b.position)
         const isOver = overColumn === column.key
+        // A long Done column buries the rest of the board, so it shows the
+        // first few cards until someone asks for the rest.
+        const hiddenCount =
+          column.key === "done" && !showAllDone
+            ? Math.max(0, columnTasks.length - DONE_PREVIEW)
+            : 0
+        const shownTasks = hiddenCount
+          ? columnTasks.slice(0, DONE_PREVIEW)
+          : columnTasks
         return (
           <section
             aria-label={`${column.label} column`}
             className={cn(
-              "flex min-h-40 flex-col gap-3 rounded-[min(var(--radius-4xl),24px)] bg-muted/40 p-3 transition-colors lg:min-h-72",
-              isOver && "bg-muted ring-2 ring-primary/40"
+              "group/column flex min-h-40 flex-col gap-3 rounded-xl bg-muted/40 p-2.5 transition-colors lg:min-h-72",
+              isOver && "bg-muted ring-1 ring-border"
             )}
             data-testid={`column-${column.key}`}
             key={column.key}
@@ -109,10 +120,12 @@ export function KanbanBoard({
                 <column.icon className="size-4 text-muted-foreground" />
                 {column.label}
               </h2>
-              <Badge variant="secondary">{columnTasks.length}</Badge>
+              <span className="text-xs text-muted-foreground tabular-nums">
+                {columnTasks.length}
+              </span>
             </div>
             <div className="flex flex-1 flex-col gap-2">
-              {columnTasks.map((task, index) => (
+              {shownTasks.map((task, index) => (
                 <Fragment key={task._id}>
                   {isOver && overIndex === index ? <DropIndicator /> : null}
                   <TaskCard
@@ -134,20 +147,25 @@ export function KanbanBoard({
                   />
                 </Fragment>
               ))}
-              {isOver && overIndex === columnTasks.length ? (
+              {isOver && overIndex === shownTasks.length ? (
                 <DropIndicator />
               ) : null}
-              {columnTasks.length === 0 ? (
-                <p className="rounded-2xl border border-dashed px-3 py-6 text-center text-sm text-muted-foreground">
-                  Nothing here yet.
-                </p>
+              {hiddenCount ? (
+                <Button
+                  className="w-full justify-start text-muted-foreground hover:text-foreground"
+                  onClick={() => setShowAllDone(true)}
+                  size="sm"
+                  variant="ghost"
+                >
+                  Show {hiddenCount} more
+                </Button>
               ) : null}
               <NewTaskDialog
                 projectId={projectId}
                 trigger={
                   <DialogTrigger asChild>
                     <Button
-                      className="w-full justify-start gap-1.5 text-muted-foreground hover:text-foreground"
+                      className="w-full justify-start gap-1.5 text-muted-foreground hover:text-foreground focus-visible:opacity-100 md:opacity-0 md:group-hover/column:opacity-100"
                       size="sm"
                       variant="ghost"
                     >
@@ -164,7 +182,7 @@ export function KanbanBoard({
                   event.preventDefault()
                   event.dataTransfer.dropEffect = "move"
                   setOverColumn(column.key)
-                  setOverIndex(columnTasks.length)
+                  setOverIndex(shownTasks.length)
                 }}
               />
             </div>

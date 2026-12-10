@@ -1,6 +1,6 @@
 import { useMutation, useQuery } from "convex/react"
 import { differenceInCalendarDays } from "date-fns"
-import { ListPlus, Play } from "lucide-react"
+import { ListPlus } from "lucide-react"
 import { useState } from "react"
 import { toast } from "sonner"
 
@@ -101,7 +101,7 @@ export function CurrentSprint() {
             role="progressbar"
           >
             <div
-              className="h-full rounded-full bg-primary transition-[width] duration-300"
+              className="h-full rounded-full bg-foreground/70 transition-[width] duration-300"
               style={{ width: `${progress}%` }}
             />
           </div>
@@ -111,10 +111,10 @@ export function CurrentSprint() {
         </div>
       </header>
       {openTasks.length === 0 ? (
-        <div className="grid place-items-center gap-3 rounded-lg border border-dashed p-10 text-center">
+        <div className="grid place-items-center gap-3 rounded-xl border border-dashed p-10 text-center">
           <p className="text-sm text-muted-foreground">
             {current.tasks.length === 0
-              ? "Choose a few Backlog tasks to focus on."
+              ? "Pick a few tasks to focus on."
               : "Everything in this Sprint is complete."}
           </p>
           <BacklogSheet />
@@ -143,15 +143,12 @@ function EmptySprint() {
   return (
     <div className="grid min-h-[55vh] place-items-center rounded-xl border border-dashed p-8 text-center">
       <div className="grid max-w-sm justify-items-center gap-3">
-        <span className="grid size-11 place-items-center rounded-full bg-primary/10 text-primary">
-          <Play className="size-5" />
-        </span>
         <h2 className="font-heading text-xl font-medium">
           Choose what matters now
         </h2>
         <p className="text-sm leading-6 text-muted-foreground">
-          Start an optional Sprint with an empty focus list. Your projects and
-          Backlog keep working even when no Sprint is active.
+          Pick a few tasks to focus on for the next week or two. Your projects
+          work the same with or without a Sprint.
         </p>
         <StartSprintDialog trigger={<Button>Start a Sprint</Button>} />
       </div>
@@ -163,8 +160,8 @@ function BacklogSheet() {
   return (
     <Sheet>
       <SheetTrigger asChild>
-        <Button size="sm">
-          <ListPlus /> Add from Backlog
+        <Button size="sm" variant="outline">
+          <ListPlus /> Add tasks
         </Button>
       </SheetTrigger>
       <SheetContent className="w-full gap-0 sm:max-w-xl">

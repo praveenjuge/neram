@@ -9,7 +9,7 @@ import { Authenticated, AuthLoading, Unauthenticated } from "convex/react"
 import type { FunctionReturnType } from "convex/server"
 import {
   Activity,
-  LayoutDashboard,
+  Archive,
   ListTodo,
   IterationCcw,
   MoreHorizontal,
@@ -22,8 +22,7 @@ import { Button } from "@/components/ui/button"
 import { NewProjectDialog } from "@/components/project-dialogs/new-project-dialog"
 import { DialogTrigger } from "@/components/ui/dialog"
 import { Spinner } from "@/components/ui/spinner"
-import { UserMenu } from "@/components/user-menu"
-import { WorkspaceSwitcher } from "@/components/workspace-switcher"
+import { WorkspaceMenu } from "@/components/workspace-menu"
 import {
   Sidebar,
   SidebarContent,
@@ -144,17 +143,14 @@ function AppSidebar() {
   const activeProjectId = params.projectId
   const { pathname } = useLocation()
   const organizationSlug = params.organizationSlug ?? ""
-  const dashboardHref = workspaceHref(organizationSlug)
+  const archivedHref = workspaceHref(organizationSlug, "/archived")
 
   return (
     <Sidebar collapsible="icon">
       <SidebarHeader>
         <SidebarMenu>
           <SidebarMenuItem>
-            <div className="flex w-full items-center gap-2 group-data-[collapsible=icon]:flex-col group-data-[collapsible=icon]:gap-1">
-              <WorkspaceSwitcher />
-              <UserMenu />
-            </div>
+            <WorkspaceMenu />
           </SidebarMenuItem>
         </SidebarMenu>
       </SidebarHeader>
@@ -162,24 +158,6 @@ function AppSidebar() {
         <SidebarGroup>
           <SidebarGroupContent>
             <SidebarMenu>
-              <SidebarMenuItem>
-                <SidebarMenuButton
-                  asChild
-                  isActive={
-                    pathname === dashboardHref ||
-                    pathname === workspaceHref(organizationSlug, "/archived")
-                  }
-                  tooltip="Projects"
-                >
-                  <Link
-                    to="/w/$organizationSlug/dashboard"
-                    params={{ organizationSlug }}
-                  >
-                    <LayoutDashboard />
-                    <span>Projects</span>
-                  </Link>
-                </SidebarMenuButton>
-              </SidebarMenuItem>
               <SidebarMenuItem>
                 <SidebarMenuButton
                   asChild
@@ -261,14 +239,50 @@ function AppSidebar() {
                   </SidebarMenuItem>
                 </>
               ) : (
-                projects.map((project) => (
-                  <ProjectMenuItem
-                    isActive={project._id === activeProjectId}
-                    key={project._id}
-                    organizationSlug={organizationSlug}
-                    project={project}
-                  />
-                ))
+                <>
+                  {projects.map((project) => (
+                    <ProjectMenuItem
+                      isActive={project._id === activeProjectId}
+                      key={project._id}
+                      organizationSlug={organizationSlug}
+                      project={project}
+                    />
+                  ))}
+                  {projects.length === 0 ? (
+                    <SidebarMenuItem>
+                      <NewProjectDialog
+                        trigger={
+                          <DialogTrigger asChild>
+                            <SidebarMenuButton
+                              className="text-sidebar-foreground/70"
+                              data-testid="new-project-trigger"
+                              tooltip="New project"
+                            >
+                              <Plus />
+                              <span>New project</span>
+                            </SidebarMenuButton>
+                          </DialogTrigger>
+                        }
+                      />
+                    </SidebarMenuItem>
+                  ) : null}
+                  <SidebarMenuItem>
+                    <SidebarMenuButton
+                      asChild
+                      className="text-sidebar-foreground/70"
+                      isActive={pathname === archivedHref}
+                      tooltip="Archived"
+                    >
+                      <Link
+                        to="/w/$organizationSlug/archived"
+                        params={{ organizationSlug }}
+                      >
+                        <Archive />
+                        <span>Archived</span>
+                      </Link>
+                    </SidebarMenuButton>
+                  </SidebarMenuItem>
+                </>
               )}
             </SidebarMenu>
           </SidebarGroupContent>

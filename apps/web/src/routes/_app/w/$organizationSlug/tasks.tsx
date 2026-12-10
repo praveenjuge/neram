@@ -15,7 +15,6 @@ import { KanbanBoard } from "@/components/project-board/kanban-board"
 import { incompleteSubtasksToast } from "@/components/project-board/incomplete-subtasks-toast"
 import { AddTaskButton } from "@/components/project-board/new-task-dialog"
 import { TaskDialog } from "@/components/project-board/task-dialog"
-import { Badge } from "@/components/ui/badge"
 import { Button } from "@/components/ui/button"
 import { BoardSkeleton } from "@/components/route-skeleton"
 import { parseDueDate } from "@/lib/dates"
@@ -83,6 +82,11 @@ const assigneeViews: { value: AssigneeView; label: string }[] = [
   { value: "all", label: "All" },
 ]
 
+// Quiet chips: the active one is plain foreground on muted, never the accent.
+const chipClass = "h-7 rounded-full px-2.5 text-xs transition select-none"
+const chipActive = "bg-muted font-medium text-foreground"
+const chipIdle = "text-muted-foreground hover:bg-muted/60 hover:text-foreground"
+
 function FilterChip({
   active,
   children,
@@ -93,18 +97,14 @@ function FilterChip({
   onClick: () => void
 }) {
   return (
-    <Badge
-      asChild
-      className={cn(
-        "h-7 cursor-pointer px-2.5 text-xs select-none",
-        !active && "bg-background hover:bg-muted"
-      )}
-      variant={active ? "default" : "outline"}
+    <button
+      aria-pressed={active}
+      className={cn(chipClass, active ? chipActive : chipIdle)}
+      onClick={onClick}
+      type="button"
     >
-      <button aria-pressed={active} onClick={onClick} type="button">
-        {children}
-      </button>
-    </Badge>
+      {children}
+    </button>
   )
 }
 
@@ -311,20 +311,18 @@ function TasksPage() {
             <AddTaskButton />
           </div>
         </div>
-        <div className="flex flex-wrap items-center gap-2">
+        <div className="flex flex-wrap items-center gap-1">
           <div
             aria-label="Assignee"
-            className="inline-flex h-7 items-center rounded-full border bg-background p-0.5"
+            className="inline-flex items-center gap-1"
             role="radiogroup"
           >
             {assigneeViews.map((view) => (
               <button
                 aria-checked={assigneeView === view.value}
                 className={cn(
-                  "h-full rounded-full px-2.5 text-xs transition",
-                  assigneeView === view.value
-                    ? "bg-primary text-primary-foreground"
-                    : "text-muted-foreground hover:text-foreground"
+                  chipClass,
+                  assigneeView === view.value ? chipActive : chipIdle
                 )}
                 key={view.value}
                 onClick={() => setAssigneeView(view.value)}

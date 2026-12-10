@@ -31,7 +31,6 @@ import {
   SelectTrigger,
   SelectValue,
 } from "@/components/ui/select"
-import { Separator } from "@/components/ui/separator"
 import { Spinner } from "@/components/ui/spinner"
 import { Textarea } from "@/components/ui/textarea"
 import { dataFromError, messageFromError } from "@/lib/errors"
@@ -106,11 +105,9 @@ function TaskView({
   }
   return (
     <div className="grid lg:grid-cols-[minmax(0,3fr)_minmax(15rem,1fr)]">
-      <main className="grid content-start gap-4 p-4 text-sm">
+      <main className="grid content-start gap-6 p-5 text-sm">
         <InlineFields task={task} />
-        <Separator />
         <TaskSubtasks taskId={task._id} />
-        <Separator />
         <TaskComments targetCommentId={commentId} taskId={task._id} />
       </main>
       <TaskMetadata
@@ -216,7 +213,7 @@ function InlineFields({ task }: { task: TaskDetail }) {
       <Input
         aria-label="Task title"
         // Below lg the close button sits over the title's right edge.
-        className="w-[calc(100%-2.5rem)] font-heading font-medium lg:w-full"
+        className="-mx-2 h-auto w-[calc(100%-2rem)] rounded-lg bg-transparent px-2 py-1 font-heading text-lg font-medium hover:bg-muted/40 focus-visible:border-transparent focus-visible:bg-muted/40 focus-visible:ring-0 md:text-lg lg:w-[calc(100%+1rem)]"
         maxLength={120}
         onBlur={() => {
           setEditingTitle(false)
@@ -241,7 +238,7 @@ function InlineFields({ task }: { task: TaskDetail }) {
       {conflictActions("title")}
       <Textarea
         aria-label="Task description"
-        className="min-h-24"
+        className="-mx-2 min-h-20 w-[calc(100%+1rem)] rounded-lg bg-transparent px-2 hover:bg-muted/40 focus-visible:border-transparent focus-visible:bg-muted/40 focus-visible:ring-0"
         maxLength={2000}
         onBlur={() => {
           setEditingDescription(false)

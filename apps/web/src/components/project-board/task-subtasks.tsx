@@ -1,6 +1,6 @@
 import { useQuery } from "convex-helpers/react/cache"
 import { useMutation } from "convex/react"
-import { Plus, Trash2 } from "lucide-react"
+import { Trash2 } from "lucide-react"
 import { useState } from "react"
 import { toast } from "sonner"
 
@@ -9,7 +9,6 @@ import type { Id } from "@neram/convex/data-model"
 import { Button } from "@/components/ui/button"
 import { Checkbox } from "@/components/ui/checkbox"
 import { Input } from "@/components/ui/input"
-import { Spinner } from "@/components/ui/spinner"
 import { messageFromError } from "@/lib/errors"
 import { cn } from "@/lib/utils"
 
@@ -31,38 +30,27 @@ export function TaskSubtasks({ taskId }: { taskId: Id<"tasks"> }) {
 
   return (
     <section className="grid gap-2" data-testid="task-subtasks">
-      <div className="flex gap-2">
-        <Input
-          aria-label="New subtask title"
-          maxLength={200}
-          onChange={(event) => setTitle(event.target.value)}
-          onKeyDown={(event) => {
-            if (event.key === "Enter") {
-              event.preventDefault()
-              void add()
-            }
-          }}
-          placeholder="Add a subtask"
-          value={title}
-        />
-        <Button disabled={!title.trim()} onClick={() => void add()} size="sm">
-          <Plus /> Add
-        </Button>
-      </div>
+      <Input
+        aria-label="New subtask title"
+        maxLength={200}
+        onChange={(event) => setTitle(event.target.value)}
+        onKeyDown={(event) => {
+          if (event.key === "Enter") {
+            event.preventDefault()
+            void add()
+          }
+        }}
+        enterKeyHint="done"
+        placeholder="Add a subtask"
+        value={title}
+      />
       {rows?.length ? (
         <ul className="grid">
           {rows.map((row) => (
             <SubtaskRow key={row._id} row={row} />
           ))}
         </ul>
-      ) : rows ? (
-        <p className="px-1 text-sm text-muted-foreground">No subtasks yet.</p>
-      ) : (
-        <Spinner
-          aria-label="Loading subtasks"
-          className="size-4 text-muted-foreground"
-        />
-      )}
+      ) : null}
     </section>
   )
 }

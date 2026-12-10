@@ -52,7 +52,7 @@ export function StartSprintDialog({ trigger }: { trigger: ReactNode }) {
         <DialogHeader>
           <DialogTitle>Start a Sprint</DialogTitle>
           <DialogDescription>
-            Begin with an empty focus list, then choose work from Backlog.
+            Start empty, then pick the tasks to focus on.
           </DialogDescription>
         </DialogHeader>
         <div className="grid gap-4">

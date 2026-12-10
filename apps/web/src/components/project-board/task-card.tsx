@@ -31,7 +31,7 @@ export function TaskCard({
       <Card
         aria-label={`Open ${task.title}`}
         className={cn(
-          "cursor-grab gap-2 transition-opacity outline-none focus-visible:ring-3 focus-visible:ring-ring/30 active:cursor-grabbing",
+          "cursor-grab gap-2 rounded-lg shadow-none transition-opacity outline-none focus-visible:ring-3 focus-visible:ring-ring/30 active:cursor-grabbing",
           isDragging && "opacity-50"
         )}
         data-testid="task-card"

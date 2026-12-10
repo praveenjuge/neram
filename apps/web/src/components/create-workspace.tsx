@@ -87,7 +87,7 @@ export function WorkspaceMark({ name }: { name: string }) {
   return (
     <span
       aria-hidden
-      className="grid size-6 shrink-0 place-items-center rounded-lg bg-primary text-xs font-semibold text-primary-foreground"
+      className="grid size-6 shrink-0 place-items-center rounded-md bg-foreground text-xs font-semibold text-background"
     >
       {name.trim().charAt(0).toUpperCase() || "?"}
     </span>

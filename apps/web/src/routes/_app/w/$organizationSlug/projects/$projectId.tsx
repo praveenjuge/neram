@@ -2,7 +2,7 @@ import { useEffect, useState } from "react"
 
 import { useQuery } from "convex-helpers/react/cache"
 import { useMutation } from "convex/react"
-import { ArrowLeft, MoreHorizontal } from "lucide-react"
+import { ArrowLeft } from "lucide-react"
 import { toast } from "sonner"
 
 import {
@@ -27,7 +27,6 @@ import {
 import { KanbanBoard } from "@/components/project-board/kanban-board"
 import { incompleteSubtasksToast } from "@/components/project-board/incomplete-subtasks-toast"
 import { AddTaskButton } from "@/components/project-board/new-task-dialog"
-import { ProjectActions } from "@/components/project-actions"
 import { getProjectColorText } from "@/lib/project-colors"
 import { ProjectIcon } from "@/lib/project-icons"
 import { TaskDialog } from "@/components/project-board/task-dialog"
@@ -150,11 +149,8 @@ function ProjectPage() {
     return (
       <section className="mx-auto grid w-full max-w-7xl grid-cols-1 gap-4 p-5">
         <Button asChild className="w-fit" size="sm" variant="ghost">
-          <Link
-            to="/w/$organizationSlug/dashboard"
-            params={{ organizationSlug }}
-          >
-            <ArrowLeft /> Back to projects
+          <Link to="/w/$organizationSlug/sprints" params={{ organizationSlug }}>
+            <ArrowLeft /> Back to Sprint
           </Link>
         </Button>
         <Card className="items-center gap-2 border border-dashed py-12 text-center shadow-none ring-0">
@@ -180,18 +176,6 @@ function ProjectPage() {
           <h1 className="truncate font-heading text-lg font-medium">
             {project.name}
           </h1>
-          <ProjectActions
-            project={project}
-            trigger={
-              <Button
-                aria-label={`${project.name} actions`}
-                size="icon-sm"
-                variant="ghost"
-              >
-                <MoreHorizontal />
-              </Button>
-            }
-          />
         </div>
         <AddTaskButton projectId={projectIdArg} />
       </div>
