@@ -3,7 +3,7 @@ import { expect, test } from "vitest"
 
 import { api, internal } from "./_generated/api"
 import type { Id } from "./_generated/dataModel"
-import { organizationFixture } from "../test-utils/organization"
+import { organizationFixture, signInAs } from "../test-utils/organization"
 
 const modules = import.meta.glob("./**/*.ts")
 
@@ -375,11 +375,7 @@ test("comment pages honour endCursor so clients can pin page bounds", async () =
 
 test("outsiders cannot read or mutate task children", async () => {
   const { t, alice } = await organizationFixture(modules)
-  const charlie = t.withIdentity({
-    name: "Charlie",
-    subject: "charlie",
-    tokenIdentifier: "charlie",
-  })
+  const charlie = await signInAs(t, { key: "charlie", name: "Charlie" })
   const projectId = await alice.mutation(api.projects.create, {
     name: "Roadmap",
   })

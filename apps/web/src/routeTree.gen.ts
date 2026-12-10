@@ -19,7 +19,6 @@ import { Route as McpRouteImport } from './routes/mcp'
 import { Route as SitemapDotxmlRouteImport } from './routes/sitemap[.]xml'
 import { Route as DotwellKnownAppleAppSiteAssociationRouteImport } from './routes/[.]well-known/apple-app-site-association'
 import { Route as DotwellKnownNeramAgentDotjsonRouteImport } from './routes/[.]well-known/neram-agent[.]json'
-import { Route as DotwellKnownOauthProtectedResourceRouteImport } from './routes/[.]well-known/oauth-protected-resource'
 import { Route as AppDeviceRouteImport } from './routes/_app/device'
 import { Route as AppForgotPasswordRouteImport } from './routes/_app/forgot-password'
 import { Route as AppInviteRouteImport } from './routes/_app/invite'
@@ -90,12 +89,6 @@ const DotwellKnownNeramAgentDotjsonRoute =
   DotwellKnownNeramAgentDotjsonRouteImport.update({
     id: '/.well-known/neram-agent.json',
     path: '/.well-known/neram-agent.json',
-    getParentRoute: () => rootRouteImport,
-  } as any)
-const DotwellKnownOauthProtectedResourceRoute =
-  DotwellKnownOauthProtectedResourceRouteImport.update({
-    id: '/.well-known/oauth-protected-resource',
-    path: '/.well-known/oauth-protected-resource',
     getParentRoute: () => rootRouteImport,
   } as any)
 const AppDeviceRoute = AppDeviceRouteImport.update({
@@ -217,7 +210,6 @@ export interface FileRoutesByFullPath {
   '/sitemap.xml': typeof SitemapDotxmlRoute
   '/.well-known/apple-app-site-association': typeof DotwellKnownAppleAppSiteAssociationRoute
   '/.well-known/neram-agent.json': typeof DotwellKnownNeramAgentDotjsonRoute
-  '/.well-known/oauth-protected-resource': typeof DotwellKnownOauthProtectedResourceRoute
   '/device': typeof AppDeviceRoute
   '/forgot-password': typeof AppForgotPasswordRoute
   '/invite': typeof AppInviteRoute
@@ -249,7 +241,6 @@ export interface FileRoutesByTo {
   '/sitemap.xml': typeof SitemapDotxmlRoute
   '/.well-known/apple-app-site-association': typeof DotwellKnownAppleAppSiteAssociationRoute
   '/.well-known/neram-agent.json': typeof DotwellKnownNeramAgentDotjsonRoute
-  '/.well-known/oauth-protected-resource': typeof DotwellKnownOauthProtectedResourceRoute
   '/device': typeof AppDeviceRoute
   '/forgot-password': typeof AppForgotPasswordRoute
   '/invite': typeof AppInviteRoute
@@ -283,7 +274,6 @@ export interface FileRoutesById {
   '/sitemap.xml': typeof SitemapDotxmlRoute
   '/.well-known/apple-app-site-association': typeof DotwellKnownAppleAppSiteAssociationRoute
   '/.well-known/neram-agent.json': typeof DotwellKnownNeramAgentDotjsonRoute
-  '/.well-known/oauth-protected-resource': typeof DotwellKnownOauthProtectedResourceRoute
   '/_app/device': typeof AppDeviceRoute
   '/_app/forgot-password': typeof AppForgotPasswordRoute
   '/_app/invite': typeof AppInviteRoute
@@ -317,7 +307,6 @@ export interface FileRouteTypes {
     | '/sitemap.xml'
     | '/.well-known/apple-app-site-association'
     | '/.well-known/neram-agent.json'
-    | '/.well-known/oauth-protected-resource'
     | '/device'
     | '/forgot-password'
     | '/invite'
@@ -349,7 +338,6 @@ export interface FileRouteTypes {
     | '/sitemap.xml'
     | '/.well-known/apple-app-site-association'
     | '/.well-known/neram-agent.json'
-    | '/.well-known/oauth-protected-resource'
     | '/device'
     | '/forgot-password'
     | '/invite'
@@ -382,7 +370,6 @@ export interface FileRouteTypes {
     | '/sitemap.xml'
     | '/.well-known/apple-app-site-association'
     | '/.well-known/neram-agent.json'
-    | '/.well-known/oauth-protected-resource'
     | '/_app/device'
     | '/_app/forgot-password'
     | '/_app/invite'
@@ -416,7 +403,6 @@ export interface RootRouteChildren {
   SitemapDotxmlRoute: typeof SitemapDotxmlRoute
   DotwellKnownAppleAppSiteAssociationRoute: typeof DotwellKnownAppleAppSiteAssociationRoute
   DotwellKnownNeramAgentDotjsonRoute: typeof DotwellKnownNeramAgentDotjsonRoute
-  DotwellKnownOauthProtectedResourceRoute: typeof DotwellKnownOauthProtectedResourceRoute
   ApiAgentConfigRoute: typeof ApiAgentConfigRoute
   DocsSplatRoute: typeof DocsSplatRoute
   DocsChar123Char125DotmdRoute: typeof DocsChar123Char125DotmdRoute
@@ -492,13 +478,6 @@ declare module '@tanstack/react-router' {
       path: '/.well-known/neram-agent.json'
       fullPath: '/.well-known/neram-agent.json'
       preLoaderRoute: typeof DotwellKnownNeramAgentDotjsonRouteImport
-      parentRoute: typeof rootRouteImport
-    }
-    '/.well-known/oauth-protected-resource': {
-      id: '/.well-known/oauth-protected-resource'
-      path: '/.well-known/oauth-protected-resource'
-      fullPath: '/.well-known/oauth-protected-resource'
-      preLoaderRoute: typeof DotwellKnownOauthProtectedResourceRouteImport
       parentRoute: typeof rootRouteImport
     }
     '/_app/device': {
@@ -711,8 +690,6 @@ const rootRouteChildren: RootRouteChildren = {
   DotwellKnownAppleAppSiteAssociationRoute:
     DotwellKnownAppleAppSiteAssociationRoute,
   DotwellKnownNeramAgentDotjsonRoute: DotwellKnownNeramAgentDotjsonRoute,
-  DotwellKnownOauthProtectedResourceRoute:
-    DotwellKnownOauthProtectedResourceRoute,
   ApiAgentConfigRoute: ApiAgentConfigRoute,
   DocsSplatRoute: DocsSplatRoute,
   DocsChar123Char125DotmdRoute: DocsChar123Char125DotmdRoute,

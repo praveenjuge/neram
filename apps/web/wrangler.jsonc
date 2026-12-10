@@ -18,10 +18,7 @@
   "assets": { "html_handling": "drop-trailing-slash" },
   // Public values, readable by the server routes at runtime through
   // process.env. Browser values are VITE_* build-time variables instead.
-  // CLERK_SECRET_KEY is a secret: `wrangler secret put CLERK_SECRET_KEY`.
   "vars": {
-    "NERAM_CLERK_FRONTEND_API_URL": "https://clerk.neram.praveenjuge.com",
-    "NERAM_CLERK_OAUTH_CLIENT_ID": "7vDCd9pdomLBiS7j",
     "NERAM_CONVEX_URL": "https://impartial-clam-554.convex.cloud",
   },
 }

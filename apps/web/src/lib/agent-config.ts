@@ -1,7 +1,6 @@
 // Public config the `neram` CLI reads before `neram login`. Served at both
 // /api/agent-config and /.well-known/neram-agent.json (the URL the CLI uses).
-// The CLI signs in with a device code and needs only `convexUrl`; the Clerk
-// fields stay for CLIs older than 0.5, which still sign in through Clerk.
+// The CLI signs in with a device code, so it needs only `convexUrl`.
 const corsHeaders = {
   "access-control-allow-origin": "*",
 }
@@ -18,14 +17,9 @@ export function agentConfigOptions() {
 
 export function agentConfigGet() {
   const body = {
-    clerkFrontendApiUrl: envValue(
-      process.env.NERAM_CLERK_FRONTEND_API_URL ??
-        process.env.CLERK_FRONTEND_API_URL
-    ),
     convexUrl: envValue(
       process.env.NERAM_CONVEX_URL ?? import.meta.env.VITE_CONVEX_URL
     ),
-    oauthClientId: envValue(process.env.NERAM_CLERK_OAUTH_CLIENT_ID),
   }
 
   if (!body.convexUrl) {

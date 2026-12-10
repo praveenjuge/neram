@@ -32,7 +32,6 @@ test("collects every bounded Organization member page", async () => {
     {
       query,
       mutation: vi.fn(),
-      action: vi.fn(),
     }
   )
 

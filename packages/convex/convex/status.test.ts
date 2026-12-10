@@ -1,15 +1,19 @@
 /// <reference types="vite/client" />
-import { convexTest } from "convex-test"
 import { expect, test } from "vitest"
 
-import { api, internal } from "./_generated/api"
-import schema from "./schema"
+import {
+  addMember,
+  addWorkspace,
+  signInAs,
+  testConvex,
+} from "../test-utils/organization"
+import { api } from "./_generated/api"
 
 const modules = import.meta.glob("./**/*.ts")
 
 async function setup() {
-  const t = convexTest(schema, modules)
-  await t.mutation(internal.organizations.upsertOrganization, {
+  const t = testConvex(modules)
+  await addWorkspace(t, {
     organizationId: "org_acme",
     slug: "acme",
     name: "Acme",
@@ -18,37 +22,30 @@ async function setup() {
     ["alice", "org:admin", "Alice"],
     ["bob", "org:member", "Bob"],
   ] as const) {
-    await t.mutation(internal.organizations.upsertMember, {
+    await addMember(t, {
       organizationId: "org_acme",
-      membershipId: `mem_${userId}`,
       userId,
       role,
       displayName,
     })
   }
-  const alice = t.withIdentity({
+  const alice = await signInAs(t, {
+    key: "alice",
     name: "Alice",
     email: "alice@example.com",
-    subject: "alice",
-    tokenIdentifier: "alice",
-    org_id: "org_acme",
-    org_slug: "acme",
-    org_role: "org:admin",
+    organizationId: "org_acme",
   })
-  const bob = t.withIdentity({
+  const bob = await signInAs(t, {
+    key: "bob",
     name: "Bob",
     email: "bob@example.com",
-    subject: "bob",
-    tokenIdentifier: "bob",
-    org_id: "org_acme",
-    org_slug: "acme",
-    org_role: "org:member",
+    organizationId: "org_acme",
   })
   return { t, alice, bob }
 }
 
 test("status requires authentication", async () => {
-  const t = convexTest(schema, modules)
+  const t = testConvex(modules)
   await expect(t.query(api.agent.status, {})).rejects.toThrow()
 })
 

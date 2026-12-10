@@ -159,8 +159,8 @@ export default defineSchema({
     .index("by_organization_id", ["organizationId"])
     .index("by_slug", ["slug"]),
 
-  // Clerk is authoritative. This projection exists for reactive member lists
-  // and transaction-time authorization, including denial of stale sessions.
+  // Workspace membership, checked on every call, so a removed member loses
+  // access at once.
   organizationMembers: defineTable({
     organizationId: v.string(),
     membershipId: v.string(),
@@ -303,10 +303,11 @@ export default defineSchema({
     createdAt: v.number(),
   }).index("by_organization_and_created_at", ["organizationId", "createdAt"]),
 
-  // App users of Convex Auth. A user imported from Clerk keeps its Clerk user
-  // id in `legacyClerkUserId`, and that id stays the user's key everywhere
-  // Neram stores one (members, assignees, comments, activity), so no stored
-  // data has to be rewritten. New users are keyed by their document id.
+  // App users of Convex Auth. A user imported from Clerk, Neram's former auth
+  // provider, keeps its old user id in `legacyClerkUserId`, and that id stays
+  // the user's key everywhere Neram stores one (members, assignees, comments,
+  // activity), so no stored data has to be rewritten. New users are keyed by
+  // their document id.
   users: defineTable({
     name: v.optional(v.string()),
     // A copy of the primary verified address of the email component.
@@ -319,8 +320,8 @@ export default defineSchema({
     updatedAt: v.number(),
   }).index("by_legacy_clerk_user_id", ["legacyClerkUserId"]),
 
-  // The workspace each Convex Auth session works in. A Clerk token carried
-  // its Organization; a Convex Auth token names only the session.
+  // The workspace each session works in: an access token names only its
+  // session.
   sessionWorkspaces: defineTable({
     sessionId: v.string(),
     userId: v.id("users"),
@@ -374,7 +375,7 @@ export default defineSchema({
     .index("by_organization_and_email", ["organizationId", "email"])
     .index("by_token_hash", ["tokenHash"]),
 
-  // Users exported from Clerk, waiting for their first Convex Auth sign-in.
+  // Users imported from Clerk, waiting for their first sign-in since the move.
   // Signing in with a verified address equal to `email` links the user to
   // `clerkUserId`, which stays their key; the row is then deleted.
   clerkImports: defineTable({
@@ -384,9 +385,7 @@ export default defineSchema({
     name: v.optional(v.string()),
     clerkCreatedAt: v.optional(v.number()),
     updatedAt: v.number(),
-  })
-    .index("by_clerk_user_id", ["clerkUserId"])
-    .index("by_email", ["email"]),
+  }).index("by_email", ["email"]),
 
   organizationJobs: defineTable({
     organizationId: v.string(),
@@ -400,6 +399,7 @@ export default defineSchema({
     targetUserId: v.optional(v.string()),
     cursor: v.optional(v.string()),
     confirmationSlug: v.optional(v.string()),
+    // Set on deletions Clerk started, before Clerk was removed.
     externalDeletion: v.optional(v.boolean()),
     error: v.optional(v.string()),
     createdAt: v.number(),

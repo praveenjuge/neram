@@ -86,34 +86,37 @@ async function signUp(t: T, email: string, password: string) {
   return { tokens: done.tokens, as: signedIn(t, done.tokens) }
 }
 
-const EXPORT_HEADER =
-  "id,first_name,last_name,username,primary_email_address,primary_phone_number," +
-  "verified_email_addresses,unverified_email_addresses,verified_phone_numbers," +
-  "unverified_phone_numbers,totp_secret,password_digest,password_hasher,created_at"
-
-/** Clerk's export, with a member of an existing Clerk workspace. */
-async function stageClerkExport(t: T, rows: string[]) {
-  await t.mutation(internal.organizations.upsertOrganization, {
-    organizationId: "org_acme",
-    slug: "acme",
-    name: "Acme",
-  })
-  await t.mutation(internal.organizations.upsertMember, {
-    organizationId: "org_acme",
-    membershipId: "mem_alice",
-    userId: "user_alice",
-    role: "org:admin",
-    displayName: "Alice",
-    email: "alice@example.com",
-  })
-  return await t.mutation(internal.clerkImport.stage, {
-    csv: [EXPORT_HEADER, ...rows, ""].join("\n"),
+/** A user imported from Clerk, a member of an existing workspace. */
+async function addImportedUser(t: T) {
+  await t.run(async (ctx) => {
+    const now = Date.now()
+    await ctx.db.insert("organizations", {
+      organizationId: "org_acme",
+      slug: "acme",
+      name: "Acme",
+      state: "active",
+      createdAt: now,
+      updatedAt: now,
+    })
+    await ctx.db.insert("organizationMembers", {
+      organizationId: "org_acme",
+      membershipId: "mem_alice",
+      userId: "user_alice",
+      role: "org:admin",
+      displayName: "Alice",
+      email: "alice@example.com",
+      createdAt: now,
+      updatedAt: now,
+    })
+    await ctx.db.insert("clerkImports", {
+      clerkUserId: "user_alice",
+      email: "alice@example.com",
+      name: "Alice Liddell",
+      clerkCreatedAt: Date.parse("2026-06-21T17:00:16Z"),
+      updatedAt: now,
+    })
   })
 }
-
-const ALICE_ROW =
-  "user_alice,Alice,Liddell,,Alice@Example.com,,Alice@Example.com,,,,," +
-  "$2a$10$abcdefghijklmnopqrstuuabcdefghijklmnopqrstuvwxyz01234,bcrypt,2026-06-21T17:00:16Z"
 
 test("a Convex Auth session gets a workspace and keeps it across sessions", async () => {
   const t = setup()
@@ -143,33 +146,6 @@ test("a Convex Auth session gets a workspace and keeps it across sessions", asyn
     {}
   )
   expect(second.organization.slug).toBe("acme")
-})
-
-test("Clerk tokens keep their Organization claim", async () => {
-  const t = setup()
-  await t.mutation(internal.organizations.upsertOrganization, {
-    organizationId: "org_acme",
-    slug: "acme",
-    name: "Acme",
-  })
-  await t.mutation(internal.organizations.upsertMember, {
-    organizationId: "org_acme",
-    membershipId: "mem_1",
-    userId: "user_1",
-    role: "org:member",
-    displayName: "Ada",
-  })
-  const clerk = t.withIdentity({
-    subject: "user_1",
-    issuer: "https://clerk.example.com",
-    org_id: "org_acme",
-  })
-  const current = await clerk.query(api.organizations.current, {})
-  expect(current.membership.userId).toBe("user_1")
-  // Workspace management here is for Convex Auth sessions only.
-  await expect(
-    clerk.mutation(api.workspaces.create, { name: "Other" })
-  ).rejects.toThrow(/Sign in again/)
 })
 
 test("an invitation needs the invited address", async () => {
@@ -207,34 +183,10 @@ test("an invitation needs the invited address", async () => {
   ).rejects.toThrow(/no longer valid/)
 })
 
-test("Clerk's export is staged once per user", async () => {
-  const t = setup()
-  const result = await stageClerkExport(t, [
-    ALICE_ROW,
-    "user_bob,,,,bob@example.com,,,bob@example.com,,,,,,2026-06-22T08:14:35Z",
-    "not_a_user,,,,x@example.com,,x@example.com,,,,,,,",
-  ])
-  expect(result.staged).toBe(1)
-  expect(result.skipped).toEqual([
-    "user_bob: primary address not verified",
-    "not_a_user",
-  ])
-  const rows = await t.run(
-    async (ctx) => await ctx.db.query("clerkImports").collect()
-  )
-  expect(rows).toMatchObject([
-    {
-      clerkUserId: "user_alice",
-      email: "alice@example.com",
-      name: "Alice Liddell",
-    },
-  ])
-})
-
-test("a magic-link sign-in links the Clerk user and keeps their workspace", async () => {
+test("a magic-link sign-in links the imported user and keeps their workspace", async () => {
   vi.useFakeTimers()
   const t = setup()
-  await stageClerkExport(t, [ALICE_ROW])
+  await addImportedUser(t)
   const sent = await t.mutation(api.auth.sendEmailMagicLink, {
     email: "alice@example.com",
   })
@@ -252,17 +204,15 @@ test("a magic-link sign-in links the Clerk user and keeps their workspace", asyn
   const current = await alice.query(api.organizations.current, {})
   expect(current.organization.organizationId).toBe("org_acme")
   expect(current.membership.role).toBe("org:admin")
-
-  // Linked users are skipped when a newer export is staged.
-  const again = await t.mutation(internal.clerkImport.stage, {
-    csv: [EXPORT_HEADER, ALICE_ROW].join("\n"),
-  })
-  expect(again).toMatchObject({ staged: 0, alreadyLinked: 1 })
+  const rows = await t.run(
+    async (ctx) => await ctx.db.query("clerkImports").collect()
+  )
+  expect(rows).toHaveLength(0)
 })
 
-test("signing up with a new password links the Clerk user", async () => {
+test("signing up with a new password links the imported user", async () => {
   const t = setup()
-  await stageClerkExport(t, [ALICE_ROW])
+  await addImportedUser(t)
   const alice = await signUp(t, "alice@example.com", "a brand new passphrase")
   const me = await alice.as.query(api.users.me, {})
   expect(me?.userKey).toBe("user_alice")

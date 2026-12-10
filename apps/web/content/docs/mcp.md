@@ -46,7 +46,7 @@ curl -s https://neram.praveenjuge.com/mcp \
   -H "Authorization: Bearer $(npx neram token)"
 ```
 
-Send an access token from `neram token` in `Authorization: Bearer <token>`. Tokens last about a minute, so fetch one per request or batch. The endpoint returns `401` without a bearer token (with `WWW-Authenticate: Bearer resource_metadata=".../.well-known/oauth-protected-resource", scope="..."` per RFC 9728); that is the expected unauthenticated smoke-test result. `GET /mcp` is an unauthenticated discovery probe. Public client config is at `/.well-known/neram-agent.json`; protected-resource metadata at `/.well-known/oauth-protected-resource`.
+Send an access token from `neram token` in `Authorization: Bearer <token>`. Tokens last about a minute, so fetch one per request or batch. The endpoint returns `401` with `WWW-Authenticate: Bearer` without a valid token; that is the expected unauthenticated smoke-test result. `GET /mcp` is an unauthenticated discovery probe. Public client config is at `/.well-known/neram-agent.json`.
 
 ## Resources
 

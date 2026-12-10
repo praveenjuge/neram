@@ -13,8 +13,8 @@ import { organizationRole } from "./schema"
 import { randomToken, sha256 } from "./tokens"
 import { displayName, syncEmail, userKey } from "./users"
 
-// Workspaces for Convex Auth users. Clerk sessions keep managing their
-// Organizations through Clerk until every client has moved over.
+// Workspaces: creating them, choosing the active one, invitations, and
+// membership.
 
 const MEMBERSHIP_LIMIT = 100
 const PENDING_INVITATION_LIMIT = 100
@@ -22,20 +22,6 @@ const INVITATION_TTL_MS = 7 * 24 * 60 * 60 * 1000
 
 function fail(code: string, message: string): never {
   throw new ConvexError({ code, message })
-}
-
-type ConvexAuthCaller = Caller & {
-  convexAuth: NonNullable<Caller["convexAuth"]>
-}
-
-async function convexAuthCaller(
-  ctx: QueryCtx | MutationCtx
-): Promise<ConvexAuthCaller> {
-  const who = await caller(ctx)
-  if (!who.convexAuth) {
-    fail("CONVEX_AUTH_REQUIRED", "Sign in again to manage workspaces here.")
-  }
-  return who as ConvexAuthCaller
 }
 
 function validEmail(email: string) {
@@ -85,12 +71,8 @@ export async function membershipOf(
 }
 
 /** Make the workspace the session's active one, and the user's default. */
-async function activate(
-  ctx: MutationCtx,
-  who: ConvexAuthCaller,
-  organizationId: string
-) {
-  const { user, sessionId } = who.convexAuth
+async function activate(ctx: MutationCtx, who: Caller, organizationId: string) {
+  const { user, sessionId } = who
   const now = Date.now()
   const existing = await ctx.db
     .query("sessionWorkspaces")
@@ -177,7 +159,7 @@ export const setActive = mutation({
   args: { organizationId: v.string() },
   returns: v.null(),
   handler: async (ctx, args) => {
-    const who = await convexAuthCaller(ctx)
+    const who = await caller(ctx)
     const organization = await ctx.db
       .query("organizations")
       .withIndex("by_organization_id", (q) =>
@@ -200,7 +182,7 @@ export const create = mutation({
   args: { name: v.string() },
   returns: v.object({ organizationId: v.string(), slug: v.string() }),
   handler: async (ctx, args) => {
-    const who = await convexAuthCaller(ctx)
+    const who = await caller(ctx)
     const name = args.name.trim()
     if (name.length < 1 || name.length > 80) {
       fail("INVALID_NAME", "Use 1 to 80 characters.")
@@ -212,11 +194,11 @@ export const create = mutation({
     if (owned.length >= MEMBERSHIP_LIMIT) {
       fail("LIMIT_REACHED", "You belong to too many workspaces.")
     }
-    const user = await syncEmail(ctx, who.convexAuth.user)
+    const user = await syncEmail(ctx, who.user)
     const slug = await uniqueSlug(ctx, name)
     const now = Date.now()
     // The document id is unique and never starts with `org_`, so it can't
-    // collide with an organization imported from Clerk.
+    // collide with an organization imported from Clerk, which all do.
     const id = await ctx.db.insert("organizations", {
       organizationId: "",
       slug,
@@ -419,7 +401,7 @@ export const acceptInvitation = mutation({
   args: { token: v.string() },
   returns: v.object({ organizationId: v.string(), slug: v.string() }),
   handler: async (ctx, args) => {
-    const who = await convexAuthCaller(ctx)
+    const who = await caller(ctx)
     const row = await invitationByToken(ctx, args.token)
     if (!row || row.status !== "pending" || row.expiresAt <= Date.now()) {
       fail("INVALID_INVITATION", "This invitation is no longer valid.")
@@ -431,7 +413,7 @@ export const acceptInvitation = mutation({
     // The invitation is for an address, so only its verified owner can use it.
     const emails = await ctx.runQuery(
       components.authEmail.verifiedEmails.getEmails,
-      { userId: who.convexAuth.user._id }
+      { userId: who.user._id }
     )
     if (!emails.some((entry) => normalizeEmail(entry.email) === row.email)) {
       fail(
@@ -439,7 +421,7 @@ export const acceptInvitation = mutation({
         `Sign in as ${row.email} to accept this invitation.`
       )
     }
-    const user = await syncEmail(ctx, who.convexAuth.user)
+    const user = await syncEmail(ctx, who.user)
     await addMember(ctx, row.organizationId, user, row.role)
     await ctx.db.patch(row._id, { status: "accepted", updatedAt: Date.now() })
     await activate(ctx, who, row.organizationId)
@@ -517,20 +499,17 @@ export const leave = mutation({
     }
     // The last member to leave deletes the workspace.
     await removeMembership(ctx, organizationId, access.actor.userId)
-    const who = await caller(ctx)
-    if (who.convexAuth) {
-      const { user, sessionId } = who.convexAuth
-      const chosen = await ctx.db
-        .query("sessionWorkspaces")
-        .withIndex("by_session", (q) => q.eq("sessionId", sessionId))
-        .unique()
-      if (chosen) await ctx.db.delete(chosen._id)
-      if (user.lastOrganizationId === organizationId) {
-        await ctx.db.patch(user._id, {
-          lastOrganizationId: undefined,
-          updatedAt: Date.now(),
-        })
-      }
+    const { user, sessionId } = await caller(ctx)
+    const chosen = await ctx.db
+      .query("sessionWorkspaces")
+      .withIndex("by_session", (q) => q.eq("sessionId", sessionId))
+      .unique()
+    if (chosen) await ctx.db.delete(chosen._id)
+    if (user.lastOrganizationId === organizationId) {
+      await ctx.db.patch(user._id, {
+        lastOrganizationId: undefined,
+        updatedAt: Date.now(),
+      })
     }
     return null
   },

@@ -10,11 +10,7 @@ import { join } from "node:path"
 
 import { afterEach, expect, test, vi } from "vitest"
 
-import {
-  isConvexAuthToken,
-  requireOrganizationClaims,
-  requireWorkspaceToken,
-} from "../src/session.js"
+import { isConvexAuthToken, requireWorkspaceToken } from "../src/session.js"
 
 // readSession() falls back to ~/.config/neram/credentials.json when the OS
 // keyring is unavailable; force that path so tests are deterministic and never
@@ -49,31 +45,7 @@ const convexAuthToken = (exp: number) =>
     exp,
   })
 
-test("Clerk OAuth tokens still require the selected Organization id", () => {
-  expect(
-    requireOrganizationClaims(
-      token({
-        sub: "user_1",
-        org_id: "org_1",
-        org_slug: "acme",
-        org_role: "org:member",
-      })
-    )
-  ).toMatchObject({
-    org_id: "org_1",
-  })
-  for (const payload of [
-    { sub: "user_1" },
-    { sub: "user_1", org_id: null },
-    { sub: "user_1", org_id: "" },
-  ]) {
-    expect(() => requireOrganizationClaims(token(payload))).toThrow(
-      "Choose a Neram workspace"
-    )
-  }
-})
-
-test("Convex Auth tokens pass without Organization claims", () => {
+test("only Neram access tokens are accepted", () => {
   const accessToken = convexAuthToken(1)
   expect(isConvexAuthToken(accessToken)).toBe(true)
   expect(requireWorkspaceToken(accessToken)).toMatchObject({
@@ -84,7 +56,7 @@ test("Convex Auth tokens pass without Organization claims", () => {
   ).toBe(false)
   expect(() =>
     requireWorkspaceToken(token({ iss: "https://clerk.example", sub: "u" }))
-  ).toThrow("Choose a Neram workspace")
+  ).toThrow("Not a Neram access token")
 })
 
 async function withFakeHome(fn: (home: string) => Promise<void>) {

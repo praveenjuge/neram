@@ -4,12 +4,13 @@
 // POSTs initialize + tools/list + one read-only tools/call against the
 // Streamable HTTP endpoint and asserts HTTP 200 at each step.
 //
-// Auth: a short-lived Clerk id_token via NERAM_ID_TOKEN (never commit one).
+// Auth: a Neram access token from `neram token` via NERAM_ID_TOKEN (never
+// commit one; it lives for a minute).
 // Without NERAM_ID_TOKEN the script skips cleanly (exit 0) so local runs
 // and CI jobs without the secret never fail.
 //
 // Usage:
-//   NERAM_ID_TOKEN=<short-lived id_token> node scripts/live-hosted-handshake.mjs
+//   NERAM_ID_TOKEN=$(neram token) node scripts/live-hosted-handshake.mjs
 //   NERAM_MCP_URL=https://neram.praveenjuge.com/mcp NERAM_ID_TOKEN=... node scripts/live-hosted-handshake.mjs
 const url = process.env.NERAM_MCP_URL ?? "https://neram.praveenjuge.com/mcp"
 const token = process.env.NERAM_ID_TOKEN
@@ -85,13 +86,18 @@ function parseBody(text) {
 
 function assertOk(label, { id, status, text }, check) {
   if (status !== 200) {
-    throw new Error(`${label}: expected HTTP 200, got ${status}: ${text.slice(0, 300)}`)
+    throw new Error(
+      `${label}: expected HTTP 200, got ${status}: ${text.slice(0, 300)}`
+    )
   }
   const payload = parseBody(text)
   if (payload.jsonrpc !== "2.0" || payload.id !== id) {
-    throw new Error(`${label}: not a matching JSON-RPC response: ${text.slice(0, 300)}`)
+    throw new Error(
+      `${label}: not a matching JSON-RPC response: ${text.slice(0, 300)}`
+    )
   }
-  if (payload.error) throw new Error(`${label}: error: ${JSON.stringify(payload.error)}`)
+  if (payload.error)
+    throw new Error(`${label}: error: ${JSON.stringify(payload.error)}`)
   check?.(payload.result)
   console.log(`ok: ${label} (http 200, id ${id})`)
   return payload.result
@@ -119,7 +125,9 @@ const tools = await rpc("tools/list")
 assertOk("tools/list", tools, (result) => {
   const names = (result.tools ?? []).map((t) => t.name)
   if (!names.includes("workspace_status")) {
-    throw new Error(`tools/list missing workspace_status (got ${names.length} tools)`)
+    throw new Error(
+      `tools/list missing workspace_status (got ${names.length} tools)`
+    )
   }
   console.log(`  tools: ${names.length} advertised`)
 })
@@ -131,7 +139,9 @@ const call = await rpc("tools/call", {
 })
 assertOk("tools/call workspace_status", call, (result) => {
   if (result?.isError) {
-    throw new Error(`workspace_status isError: ${JSON.stringify(result).slice(0, 300)}`)
+    throw new Error(
+      `workspace_status isError: ${JSON.stringify(result).slice(0, 300)}`
+    )
   }
 })
 

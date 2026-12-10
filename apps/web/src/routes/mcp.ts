@@ -11,13 +11,9 @@ const corsHeaders = {
   "access-control-expose-headers": "mcp-method, mcp-name",
 }
 
-const RESOURCE_METADATA_URL =
-  "https://neram.praveenjuge.com/.well-known/oauth-protected-resource"
-
 function unauthorized(code: string, message: string, scope?: string) {
   const challenge =
-    `Bearer realm="Neram MCP", resource_metadata="${RESOURCE_METADATA_URL}"` +
-    (scope ? `, scope="${scope}"` : "")
+    `Bearer realm="Neram MCP"` + (scope ? `, scope="${scope}"` : "")
   return { challenge, payload: { error: { code, message } } }
 }
 
@@ -59,8 +55,7 @@ function GET() {
       authorization: {
         type: "bearer",
         token:
-          "Neram access token (Convex Auth), or a Clerk OAuth id_token from CLIs before 0.5",
-        resourceMetadata: RESOURCE_METADATA_URL,
+          "Neram access token: run `neram token`, or use `neram mcp` over stdio",
       },
       tools: "POST tools/list after discovery",
     },
@@ -87,15 +82,12 @@ async function POST({ request }: { request: Request }) {
   try {
     requireWorkspaceToken(token)
   } catch (error) {
-    const invalid =
-      error instanceof Error && "code" in error && error.code === "AUTH_FAILED"
-    const { challenge, payload } = invalid
-      ? unauthorized("AUTH_FAILED", "The bearer token is not a valid JWT.")
-      : unauthorized(
-          "ORGANIZATION_REQUIRED",
-          "Choose a Neram workspace and authorize MCP again.",
-          "workspace:read"
-        )
+    const { challenge, payload } = unauthorized(
+      "AUTH_FAILED",
+      error instanceof Error
+        ? error.message
+        : "The bearer token is not a Neram access token."
+    )
     return Response.json(payload, {
       headers: {
         ...corsHeaders,
@@ -105,7 +97,8 @@ async function POST({ request }: { request: Request }) {
     })
   }
 
-  const convexUrl = process.env.NERAM_CONVEX_URL ?? import.meta.env.VITE_CONVEX_URL
+  const convexUrl =
+    process.env.NERAM_CONVEX_URL ?? import.meta.env.VITE_CONVEX_URL
   if (!convexUrl) {
     return Response.json(
       {

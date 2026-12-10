@@ -1,16 +1,16 @@
 # Neram
 
-Neram is a project and task workspace built with Clerk, Convex, TanStack Start
-on Cloudflare Workers, and native SwiftUI.
-Clerk Organizations are the canonical tenant. Projects hold all work, while an
-optional Sprint gives the workspace one shared focus list across projects.
+Neram is a project and task workspace built with Convex (and Convex Auth),
+TanStack Start on Cloudflare Workers, and native SwiftUI.
+Workspaces are the tenant. Projects hold all work, while an optional Sprint
+gives the workspace one shared focus list across projects.
 
 ## Structure
 
 ```text
 apps/
   web/            TanStack Start, React, and shadcn/ui on Cloudflare Workers —
-                  serves the public site (landing + /docs via Fumadocs) and
+                  serves the public site (landing + /docs) and
                   the app at /w
   apple/          Native SwiftUI app for iPhone, iPad, and Mac (iOS/macOS 26+)
 packages/
@@ -28,9 +28,11 @@ bun install --frozen-lockfile
 Create local env files from the examples:
 
 - `apps/web/.env.local` contains browser-safe `VITE_*` values.
-- `apps/web/.dev.vars` contains Worker runtime values for local dev, including
-  the dev `CLERK_SECRET_KEY` (see `.dev.vars.example`).
-- `packages/convex/.env.local` contains Convex and Clerk configuration.
+- `apps/web/.dev.vars` contains Worker runtime values for local dev (see
+  `.dev.vars.example`).
+- `packages/convex/.env.local` names the Convex deployment. Sign-in emails need
+  `SITE_URL`, `CLOUDFLARE_ACCOUNT_ID`, `CLOUDFLARE_EMAIL_API_TOKEN` and
+  `EMAIL_FROM` set on the deployment (`npx convex env set`).
 
 Start development:
 
@@ -57,11 +59,10 @@ prerendered into static assets at build time. The Worker handles `/w`, `/mcp`,
 
 Configuration lives in three places:
 
-- Workers Builds build variables: `VITE_CLERK_PUBLISHABLE_KEY` (public) and
-  `CONVEX_DEPLOY_KEY` (secret). `VITE_CONVEX_URL` comes from `convex deploy`.
+- Workers Builds build variable `CONVEX_DEPLOY_KEY` (secret). `VITE_CONVEX_URL`
+  comes from `convex deploy`.
 - `apps/web/wrangler.jsonc` — public Worker runtime values (`vars`).
-- The Worker secret `CLERK_SECRET_KEY`
-  (`bunx wrangler secret put CLERK_SECRET_KEY` from `apps/web`).
+- The Convex deployment's environment variables, for sign-in emails (above).
 
 For a local production build (`bun run build`), put `VITE_*` values in
 `apps/web/.env.production.local`.

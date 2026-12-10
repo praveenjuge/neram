@@ -12,12 +12,7 @@ import { AgentError, createConvexApi, type NeramApi } from "./agent.js"
 import type { RevocationResult } from "./format.js"
 import { claims } from "./session.js"
 
-export {
-  claims,
-  isConvexAuthToken,
-  requireOrganizationClaims,
-  requireWorkspaceToken,
-} from "./session.js"
+export { claims, isConvexAuthToken, requireWorkspaceToken } from "./session.js"
 
 const appDir = () => join(homedir(), ".config", "neram")
 const credentialsFile = () => join(appDir(), "credentials.json")
@@ -97,8 +92,8 @@ async function writeConfig(config: PublicConfig) {
 }
 
 /**
- * The stored session, or null. Sessions from CLIs before 0.5 (Clerk) read as
- * null, so the next command asks for `neram login`.
+ * The stored session, or null. Sessions from CLIs before 0.5 read as null, so
+ * the next command asks for `neram login`.
  */
 async function readCredentialsFile() {
   try {

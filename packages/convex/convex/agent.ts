@@ -6,7 +6,7 @@ import { accessibleProjects } from "./projects"
 
 /**
  * Canonical, server-authoritative workspace status for the CLI and MCP. Returns
- * the caller's identity (from the verified Clerk token, or the Convex Auth user) plus
+ * the signed-in user plus
  * workspace totals derived from the projects they can see. Totals reuse the
  * denormalized per-project counters, so this stays a bounded read with no extra
  * per-task scans. Assigned-open counts are intentionally omitted for now.
@@ -39,9 +39,7 @@ export const status = query({
       openTasks += counts.todoCount + counts.inProgressCount
     }
     return {
-      identity: who.convexAuth
-        ? { name: who.convexAuth.user.name, email: who.convexAuth.user.email }
-        : { name: who.tokenName, email: who.email },
+      identity: { name: who.user.name, email: who.user.email },
       organization: {
         organizationId: access.organization.organizationId,
         slug: access.organization.slug,

@@ -119,7 +119,7 @@ type Call = <T>(fn: unknown, args: Record<string, unknown>) => Promise<T>
 
 export function createPlanningApi(
   api: Record<string, Record<string, unknown>>,
-  calls: { query: Call; mutation: Call; action: Call }
+  calls: { query: Call; mutation: Call }
 ): PlanningApi {
   return {
     currentWorkspace: () => calls.query(api.organizations.current, {}),

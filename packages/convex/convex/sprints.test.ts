@@ -1,16 +1,21 @@
 /// <reference types="vite/client" />
-import { convexTest } from "convex-test"
 import { expect, test } from "vitest"
 
+import {
+  addMember,
+  addWorkspace,
+  signInAs,
+  testConvex,
+  type TestConvex,
+} from "../test-utils/organization"
 import { api, internal } from "./_generated/api"
 import type { Id } from "./_generated/dataModel"
-import schema from "./schema"
 
 const modules = import.meta.glob("./**/*.ts")
 const page = { paginationOpts: { numItems: 100, cursor: null } }
 
 async function addOrganization(
-  t: ReturnType<typeof convexTest<typeof schema extends never ? never : never>>,
+  t: TestConvex,
   organizationId: string,
   slug: string,
   users: Array<{
@@ -19,15 +24,10 @@ async function addOrganization(
     name: string
   }>
 ) {
-  await t.mutation(internal.organizations.upsertOrganization, {
-    organizationId,
-    slug,
-    name: `${slug} Workspace`,
-  })
+  await addWorkspace(t, { organizationId, slug, name: `${slug} Workspace` })
   for (const user of users) {
-    await t.mutation(internal.organizations.upsertMember, {
+    await addMember(t, {
       organizationId,
-      membershipId: `mem_${organizationId}_${user.userId}`,
       userId: user.userId,
       role: user.role,
       displayName: user.name,
@@ -35,26 +35,8 @@ async function addOrganization(
   }
 }
 
-function identity(
-  t: ReturnType<typeof convexTest>,
-  userId: string,
-  name: string,
-  organizationId: string,
-  slug: string,
-  role: "org:admin" | "org:member"
-) {
-  return t.withIdentity({
-    subject: userId,
-    tokenIdentifier: `https://clerk.test|${userId}`,
-    name,
-    org_id: organizationId,
-    org_slug: slug,
-    org_role: role,
-  })
-}
-
 async function setup() {
-  const t = convexTest(schema, modules)
+  const t = testConvex(modules)
   await addOrganization(t, "org_alpha", "alpha", [
     { userId: "user_alice", role: "org:admin", name: "Alice" },
     { userId: "user_bob", role: "org:member", name: "Bob" },
@@ -64,16 +46,21 @@ async function setup() {
   ])
   return {
     t,
-    alice: identity(
-      t,
-      "user_alice",
-      "Alice",
-      "org_alpha",
-      "alpha",
-      "org:admin"
-    ),
-    bob: identity(t, "user_bob", "Bob", "org_alpha", "alpha", "org:member"),
-    carol: identity(t, "user_carol", "Carol", "org_beta", "beta", "org:admin"),
+    alice: await signInAs(t, {
+      key: "user_alice",
+      name: "Alice",
+      organizationId: "org_alpha",
+    }),
+    bob: await signInAs(t, {
+      key: "user_bob",
+      name: "Bob",
+      organizationId: "org_alpha",
+    }),
+    carol: await signInAs(t, {
+      key: "user_carol",
+      name: "Carol",
+      organizationId: "org_beta",
+    }),
   }
 }
 

@@ -1,16 +1,21 @@
 /// <reference types="vite/client" />
-import { convexTest } from "convex-test"
 import { expect, test } from "vitest"
 
 import { api, internal } from "./_generated/api"
 import type { Doc } from "./_generated/dataModel"
-import schema from "./schema"
+import {
+  addMember,
+  addWorkspace,
+  signInAs,
+  testConvex,
+} from "../test-utils/organization"
+import type { TestConvex } from "../test-utils/organization"
 
 const modules = import.meta.glob("./**/*.ts")
 
 /** Stand-in for the removed `organizationJobs.running` debug query. */
 async function runningJob(
-  t: ReturnType<typeof convexTest>,
+  t: TestConvex,
   kind: "member_cleanup" | "workspace_deletion"
 ) {
   const jobs = await t.run(async (ctx) => {
@@ -26,8 +31,8 @@ async function runningJob(
 }
 
 async function setup() {
-  const t = convexTest(schema, modules)
-  await t.mutation(internal.organizations.upsertOrganization, {
+  const t = testConvex(modules)
+  await addWorkspace(t, {
     organizationId: "org_acme",
     slug: "acme",
     name: "Acme",
@@ -36,49 +41,36 @@ async function setup() {
     { userId: "user_admin", role: "org:admin" as const, displayName: "Ada" },
     { userId: "user_member", role: "org:member" as const, displayName: "Bob" },
   ]) {
-    await t.mutation(internal.organizations.upsertMember, {
-      organizationId: "org_acme",
-      membershipId: `mem_${member.userId}`,
-      ...member,
+    await addMember(t, { organizationId: "org_acme", ...member })
+  }
+  const admin = await signInAs(t, {
+    key: "user_admin",
+    name: "Ada",
+    organizationId: "org_acme",
+  })
+  const member = await signInAs(t, {
+    key: "user_member",
+    name: "Bob",
+    organizationId: "org_acme",
+  })
+  return { t, admin, member }
+}
+
+async function drainDeletion(t: TestConvex) {
+  for (let attempt = 0; attempt < 30; attempt += 1) {
+    const job = await runningJob(t, "workspace_deletion")
+    if (!job) return
+    await t.mutation(internal.organizationJobs.purgeWorkspace, {
+      jobId: job._id,
     })
   }
-  const admin = t.withIdentity({
-    subject: "user_admin",
-    tokenIdentifier: "https://clerk.test|user_admin",
-    name: "Ada",
-    org_id: "org_acme",
-    org_slug: "acme",
-    org_role: "org:admin",
-  })
-  const member = t.withIdentity({
-    subject: "user_member",
-    tokenIdentifier: "https://clerk.test|user_member",
-    name: "Bob",
-    org_id: "org_acme",
-    org_slug: "acme",
-    org_role: "org:member",
-  })
-  const spoofedAdmin = t.withIdentity({
-    subject: "user_member",
-    tokenIdentifier: "https://clerk.test|user_member",
-    name: "Bob",
-    org_id: "org_acme",
-    org_role: "org:admin",
-  })
-  return { t, admin, member, spoofedAdmin }
+  throw new Error("The deletion didn't finish")
 }
 
 test("workspace deletion requires an admin and exact tenant confirmation", async () => {
-  const { admin, member, spoofedAdmin } = await setup()
+  const { admin, member } = await setup()
   await expect(
     member.mutation(api.organizations.beginDeletion, {
-      organizationId: "org_acme",
-      slug: "acme",
-      confirm: true,
-    })
-  ).rejects.toThrow('"code":"FORBIDDEN"')
-  await expect(
-    spoofedAdmin.mutation(api.organizations.beginDeletion, {
       organizationId: "org_acme",
       slug: "acme",
       confirm: true,
@@ -105,11 +97,16 @@ test("projected members paginate beyond 500 without truncation", async () => {
       displayName: `Member ${number}`,
     }
   })
-  for (let index = 0; index < additional.length; index += 100) {
-    await t.mutation(internal.organizations.upsertMembers, {
-      members: additional.slice(index, index + 100),
-    })
-  }
+  await t.run(async (ctx) => {
+    const now = Date.now()
+    for (const member of additional) {
+      await ctx.db.insert("organizationMembers", {
+        ...member,
+        createdAt: now,
+        updatedAt: now,
+      })
+    }
+  })
 
   const first = await admin.query(api.organizations.members, {
     paginationOpts: { cursor: null, numItems: 500 },
@@ -167,10 +164,7 @@ test("member removal unassigns open work and preserves completed attribution", a
     status: "done",
   })
 
-  await t.mutation(internal.organizations.removeMemberProjection, {
-    organizationId: "org_acme",
-    userId: "user_member",
-  })
+  await admin.mutation(api.workspaces.removeMember, { userId: "user_member" })
   const job = await runningJob(t, "member_cleanup")
   expect(job).not.toBeNull()
   await t.mutation(internal.organizationJobs.cleanupMember, { jobId: job!._id })
@@ -185,7 +179,7 @@ test("member removal unassigns open work and preserves completed attribution", a
   })
 })
 
-test("coordinated external deletion drains task children before the Organization", async () => {
+test("workspace deletion drains task children before the workspace", async () => {
   const { t, admin } = await setup()
   const projectId = await admin.mutation(api.projects.create, {
     name: "Product",
@@ -201,23 +195,12 @@ test("coordinated external deletion drains task children before the Organization
     mentions: [],
   })
 
-  await t.mutation(internal.organizations.handleExternalDeletion, {
+  await admin.mutation(api.organizations.beginDeletion, {
     organizationId: "org_acme",
+    slug: "acme",
+    confirm: true,
   })
-  for (let attempt = 0; attempt < 30; attempt += 1) {
-    const job = await runningJob(t, "workspace_deletion")
-    if (!job) break
-    if (job.phase === "clerk") {
-      await t.mutation(internal.organizationJobs.finishWorkspaceDeletion, {
-        jobId: job._id,
-        organizationId: "org_acme",
-      })
-      break
-    }
-    await t.mutation(internal.organizationJobs.purgeWorkspace, {
-      jobId: job._id,
-    })
-  }
+  await drainDeletion(t)
   // The tasks phase drains children via the shared scheduled purger; drive it.
   await t.mutation(internal.tasks.purgeTaskData, { taskId })
 
@@ -239,89 +222,39 @@ test("coordinated external deletion drains task children before the Organization
   })
 })
 
-test("deleted users leave every workspace and orphaned workspaces start deletion", async () => {
-  const { t } = await setup()
-  await t.mutation(internal.organizations.upsertOrganization, {
-    organizationId: "org_solo",
-    slug: "solo",
-    name: "Solo",
-  })
-  await t.mutation(internal.organizations.upsertMember, {
-    organizationId: "org_solo",
-    membershipId: "mem_solo_user_member",
-    userId: "user_member",
-    role: "org:admin",
-    displayName: "Bob",
-  })
-
-  await t.mutation(internal.organizations.removeUser, {
-    userId: "user_member",
-  })
-
-  const state = await t.run(async (ctx) => ({
-    memberships: await ctx.db
-      .query("organizationMembers")
-      .withIndex("by_user", (q) => q.eq("userId", "user_member"))
-      .take(10),
-    organizations: await ctx.db.query("organizations").take(10),
-    jobs: await ctx.db.query("organizationJobs").take(10),
-  }))
-  expect(state.memberships).toEqual([])
-  expect(
-    state.organizations.map(({ organizationId, state }) => ({
-      organizationId,
-      state,
-    }))
-  ).toEqual(
-    expect.arrayContaining([
-      { organizationId: "org_acme", state: "active" },
-      { organizationId: "org_solo", state: "deleting" },
-    ])
-  )
-  const jobs = state.jobs.map(({ organizationId, kind, externalDeletion }) => ({
-    organizationId,
-    kind,
-    externalDeletion,
-  }))
-  expect(jobs).toHaveLength(3)
-  expect(jobs).toEqual(
-    expect.arrayContaining([
-      {
-        organizationId: "org_acme",
-        kind: "member_cleanup",
-        externalDeletion: undefined,
-      },
-      {
-        organizationId: "org_solo",
-        kind: "member_cleanup",
-        externalDeletion: undefined,
-      },
-      // Clerk keeps an empty organization, so Neram deletes it there last.
-      {
-        organizationId: "org_solo",
-        kind: "workspace_deletion",
-        externalDeletion: undefined,
-      },
-    ])
-  )
-})
-
-test("removing the last membership starts workspace deletion", async () => {
-  const { t } = await setup()
-  await t.mutation(internal.organizations.removeMemberProjection, {
-    organizationId: "org_acme",
-    userId: "user_member",
-  })
+test("the last member to leave starts workspace deletion", async () => {
+  const { t, admin, member } = await setup()
+  await member.mutation(api.workspaces.leave, {})
+  expect(await runningJob(t, "member_cleanup")).not.toBeNull()
   expect(await runningJob(t, "workspace_deletion")).toBeNull()
 
-  await t.mutation(internal.organizations.removeMemberProjection, {
-    organizationId: "org_acme",
-    userId: "user_admin",
-  })
+  await admin.mutation(api.workspaces.leave, {})
   expect(await runningJob(t, "workspace_deletion")).toMatchObject({
     phase: "organizationActivity",
   })
+  await drainDeletion(t)
   expect(
-    (await runningJob(t, "workspace_deletion"))?.externalDeletion
-  ).toBeUndefined()
+    await t.run(async (ctx) => await ctx.db.query("organizations").take(10))
+  ).toEqual([])
+})
+
+test("a deletion that was waiting on Clerk finishes", async () => {
+  const { t } = await setup()
+  const jobId = await t.run(async (ctx) => {
+    const now = Date.now()
+    return await ctx.db.insert("organizationJobs", {
+      organizationId: "org_acme",
+      kind: "workspace_deletion",
+      status: "running",
+      phase: "clerk",
+      createdAt: now,
+      updatedAt: now,
+    })
+  })
+  await t.mutation(internal.organizationJobs.purgeWorkspace, { jobId })
+  const state = await t.run(async (ctx) => ({
+    organizations: await ctx.db.query("organizations").take(10),
+    jobs: await ctx.db.query("organizationJobs").take(10),
+  }))
+  expect(state).toEqual({ organizations: [], jobs: [] })
 })

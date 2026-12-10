@@ -12,19 +12,6 @@ export function claims(idToken: string) {
   }
 }
 
-export function requireOrganizationClaims(idToken: string) {
-  const user = claims(idToken)
-  if (typeof user.org_id !== "string" || user.org_id.length === 0) {
-    throw new AgentError(
-      "ORGANIZATION_REQUIRED",
-      "Choose a Neram workspace during authorization."
-    )
-  }
-  return user as Record<string, unknown> & {
-    org_id: string
-  }
-}
-
 /** Convex Auth access tokens are issued by `<deployment>/components/auth`. */
 export function isConvexAuthToken(token: string) {
   const issuer = claims(token).iss
@@ -35,11 +22,15 @@ export function isConvexAuthToken(token: string) {
 }
 
 /**
- * Check a bearer token before sending it to Convex. A Neram access token
- * carries its workspace in the session, which Convex checks; a Clerk
- * id_token (from CLIs before 0.5) must name its Organization.
+ * Check a bearer token before sending it to Convex: it must be a Neram access
+ * token. Its session carries the workspace, which Convex checks.
  */
 export function requireWorkspaceToken(token: string) {
-  if (isConvexAuthToken(token)) return claims(token)
-  return requireOrganizationClaims(token)
+  if (!isConvexAuthToken(token)) {
+    throw new AgentError(
+      "AUTH_FAILED",
+      "Not a Neram access token. Run `neram token` for one."
+    )
+  }
+  return claims(token)
 }

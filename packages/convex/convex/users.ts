@@ -2,7 +2,7 @@ import { getAuthUserId } from "@convex-dev/auth/server"
 import { ConvexError, v } from "convex/values"
 
 import { components } from "./_generated/api"
-import { claimImport } from "./clerkImport"
+import { claimImport } from "./importedUsers"
 import type { Doc, Id } from "./_generated/dataModel"
 import { internalMutation, mutation, query } from "./_generated/server"
 import type { MutationCtx, QueryCtx } from "./_generated/server"
@@ -14,8 +14,9 @@ const methodName = v.union(
 const method = v.object({ name: methodName, profile: v.object({}) })
 
 /**
- * The key Neram stores for a user wherever it records one: the Clerk user id
- * of a user imported from Clerk, else the user's document id.
+ * The key Neram stores for a user wherever it records one: the id a user
+ * imported from Neram's former auth provider (Clerk) already had, else the
+ * user's document id.
  */
 export function userKey(user: Doc<"users">) {
   return user.legacyClerkUserId ?? user._id
@@ -41,22 +42,14 @@ export async function syncEmail(ctx: MutationCtx, user: Doc<"users">) {
   return { ...user, email }
 }
 
-/** The signed-in Convex Auth user, or null. Clerk tokens give null. */
+/** The signed-in user and their session, or null. */
 export async function currentUser(ctx: QueryCtx) {
   const identity = await ctx.auth.getUserIdentity()
-  if (!identity || !isConvexAuthIssuer(identity.issuer)) return null
+  if (!identity) return null
   const userId = await getAuthUserId(ctx)
   if (userId === null) return null
   const user = await ctx.db.get(userId)
   return user ? { user, sessionId: identity.subject } : null
-}
-
-/**
- * Convex Auth access tokens are issued by the auth component, at
- * `<deployment>/components/auth`; Clerk tokens by the Clerk frontend API.
- */
-export function isConvexAuthIssuer(issuer: string) {
-  return issuer.replace(/\/+$/, "").endsWith("/components/auth")
 }
 
 export const createUser = internalMutation({
@@ -78,7 +71,7 @@ export const onSignIn = internalMutation({
       components.authEmail.verifiedEmails.getEmails,
       { userId: user._id }
     )
-    // A user moving from Clerk is linked here, at their first sign-in.
+    // An imported user is linked to their old key here, at their first sign-in.
     const linked = await claimImport(
       ctx,
       user,

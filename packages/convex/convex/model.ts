@@ -2,7 +2,7 @@ import { ConvexError } from "convex/values"
 
 import type { Doc, Id } from "./_generated/dataModel"
 import type { MutationCtx, QueryCtx } from "./_generated/server"
-import { currentUser, displayName, isConvexAuthIssuer, userKey } from "./users"
+import { currentUser, displayName, userKey } from "./users"
 
 export type Actor = {
   subject: string
@@ -10,11 +10,6 @@ export type Actor = {
   name: string
   email?: string
   organizationId: string
-}
-
-function stringClaim(identity: object, key: string) {
-  const value = (identity as Record<string, unknown>)[key]
-  return typeof value === "string" && value.length > 0 ? value : undefined
 }
 
 function unauthenticated(): never {
@@ -35,34 +30,19 @@ export type Caller = {
   /** The user's key: the id Neram stores for them. */
   userId: string
   name: string
-  /** The name claim of a Clerk token, as the token has it. */
-  tokenName?: string
   email?: string
   /** The active workspace, if the caller has one. */
   organizationId?: string
-  /** Set for Convex Auth callers. */
-  convexAuth?: { user: Doc<"users">; sessionId: string }
+  user: Doc<"users">
+  sessionId: string
 }
 
 /**
- * The authenticated caller, from a Clerk token or a Convex Auth token.
- *
- * A Clerk token carries its active Organization. A Convex Auth token names
- * only its session, so the workspace is the one chosen for that session, or
- * else the one the user chose last.
+ * The signed-in user. An access token names only its session, so the
+ * workspace is the one chosen for that session, or else the one the user
+ * chose last.
  */
 export async function caller(ctx: QueryCtx | MutationCtx): Promise<Caller> {
-  const identity = await ctx.auth.getUserIdentity()
-  if (!identity) unauthenticated()
-  if (!isConvexAuthIssuer(identity.issuer)) {
-    return {
-      userId: identity.subject,
-      name: identity.name ?? identity.email ?? "Someone",
-      tokenName: identity.name,
-      email: identity.email,
-      organizationId: stringClaim(identity, "org_id"),
-    }
-  }
   const current = await currentUser(ctx)
   if (!current) unauthenticated()
   const { user, sessionId } = current
@@ -75,7 +55,8 @@ export async function caller(ctx: QueryCtx | MutationCtx): Promise<Caller> {
     name: displayName(user),
     email: user.email,
     organizationId: chosen?.organizationId ?? user.lastOrganizationId,
-    convexAuth: current,
+    user,
+    sessionId,
   }
 }
 
@@ -102,8 +83,8 @@ export type OrganizationAccess = {
 
 /**
  * Resolve the active workspace and the caller's membership in it. The
- * membership row is required even when a Clerk token still has an
- * Organization claim, so a removed member loses access immediately.
+ * membership row is checked on every call, so a removed member loses access
+ * immediately.
  */
 export async function requireOrganization(
   ctx: QueryCtx | MutationCtx
@@ -156,8 +137,8 @@ export async function requireOrganizationAdmin(ctx: QueryCtx | MutationCtx) {
 }
 
 /**
- * Resolve a task assignee from a Clerk user id, validating they're in the
- * Organization. Returns the canonical id plus the
+ * Resolve a task assignee from a user key, validating they're in the
+ * workspace. Returns the canonical id plus the
  * authoritative display name to denormalize onto the task. Throws if the
  * user isn't part of the Organization so a task can't be assigned to a stranger.
  */

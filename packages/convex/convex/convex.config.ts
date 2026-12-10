@@ -6,11 +6,6 @@ import { v } from "convex/values"
 
 const app = defineApp({
   env: {
-    // Clerk, until every client has moved to Convex Auth.
-    CLERK_FRONTEND_API_URL: v.optional(v.string()),
-    CLERK_SECRET_KEY: v.optional(v.string()),
-    CLERK_WEBHOOK_SIGNING_SECRET: v.optional(v.string()),
-    NERAM_CLERK_OAUTH_CLIENT_ID: v.optional(v.string()),
     // Convex Auth: the site the emailed sign-in links open.
     SITE_URL: v.optional(v.string()),
     // Cloudflare Email Sending (REST API).

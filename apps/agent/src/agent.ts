@@ -270,18 +270,8 @@ export function createConvexApi(
     await auth()
     return client.mutation(fn as typeof api.tasks.create, args) as Promise<T>
   }
-  async function action<T>(
-    fn: unknown,
-    args: Record<string, unknown>
-  ): Promise<T> {
-    await auth()
-    return client.action(
-      fn as typeof api.organizationActions.create,
-      args
-    ) as Promise<T>
-  }
   return {
-    ...createPlanningApi(api, { query, mutation, action }),
+    ...createPlanningApi(api, { query, mutation }),
     projects: () => query<Project[]>(api.projects.list, {}),
     tasks: (projectId) => query<Task[]>(api.tasks.list, { projectId }),
     task: (taskId) => query<Task | null>(api.tasks.get, { taskId }),

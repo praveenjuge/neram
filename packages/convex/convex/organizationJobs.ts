@@ -7,11 +7,6 @@ import type { MutationCtx } from "./_generated/server"
 
 const BATCH_SIZE = 100
 
-/** Clerk organization ids start with `org_`; Convex-created ones never do. */
-export function isClerkOrganizationId(organizationId: string) {
-  return organizationId.startsWith("org_")
-}
-
 export const cleanupMember = internalMutation({
   args: { jobId: v.id("organizationJobs") },
   returns: v.null(),
@@ -192,29 +187,11 @@ export const purgeWorkspace = internalMutation({
       for (const row of rows)
         if (row._id !== job._id) await ctx.db.delete(row._id)
       if (rows.length === BATCH_SIZE) return await reschedule(ctx, job._id)
-      await ctx.db.patch(job._id, { phase: "clerk", updatedAt: Date.now() })
-      // Workspaces created in Convex have no Clerk organization to delete.
-      if (job.externalDeletion || !isClerkOrganizationId(job.organizationId)) {
-        await ctx.scheduler.runAfter(
-          0,
-          internal.organizationJobs.finishWorkspaceDeletion,
-          {
-            jobId: job._id,
-            organizationId: job.organizationId,
-          }
-        )
-        return null
-      }
-      await ctx.scheduler.runAfter(
-        0,
-        internal.organizationActions.deleteClerkOrganization,
-        {
-          jobId: job._id,
-          organizationId: job.organizationId,
-        }
-      )
+      await finish(ctx, job._id, job.organizationId)
       return null
     }
+    // A deletion that was waiting on Clerk before Clerk was removed.
+    if (job.phase === "clerk") await finish(ctx, job._id, job.organizationId)
     return null
   },
 })
@@ -226,34 +203,17 @@ async function reschedule(ctx: MutationCtx, jobId: Id<"organizationJobs">) {
   return null
 }
 
-export const finishWorkspaceDeletion = internalMutation({
-  args: { jobId: v.id("organizationJobs"), organizationId: v.string() },
-  returns: v.null(),
-  handler: async (ctx, args) => {
-    const organization = await ctx.db
-      .query("organizations")
-      .withIndex("by_organization_id", (q) =>
-        q.eq("organizationId", args.organizationId)
-      )
-      .unique()
-    if (organization) await ctx.db.delete(organization._id)
-    const job = await ctx.db.get(args.jobId)
-    if (job) await ctx.db.delete(job._id)
-    return null
-  },
-})
-
-export const failWorkspaceDeletion = internalMutation({
-  args: { jobId: v.id("organizationJobs"), error: v.string() },
-  returns: v.null(),
-  handler: async (ctx, args) => {
-    const job = await ctx.db.get(args.jobId)
-    if (job)
-      await ctx.db.patch(job._id, {
-        status: "failed",
-        error: args.error,
-        updatedAt: Date.now(),
-      })
-    return null
-  },
-})
+async function finish(
+  ctx: MutationCtx,
+  jobId: Id<"organizationJobs">,
+  organizationId: string
+) {
+  const organization = await ctx.db
+    .query("organizations")
+    .withIndex("by_organization_id", (q) =>
+      q.eq("organizationId", organizationId)
+    )
+    .unique()
+  if (organization) await ctx.db.delete(organization._id)
+  await ctx.db.delete(jobId)
+}
