@@ -1,4 +1,4 @@
-import { CheckIcon } from "lucide-react"
+import { CheckIcon } from "vadivam-react"
 import * as React from "react"
 import { Checkbox as CheckboxPrimitive } from "radix-ui"
 

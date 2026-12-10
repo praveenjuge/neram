@@ -7,14 +7,14 @@ import {
   FolderPlus,
   Keyboard,
   ListTodo,
-  type LucideIcon,
+  type VadivamIcon,
   IterationCcw,
   Moon,
   Plus,
   Search,
   Settings,
   SquareCheck,
-} from "lucide-react"
+} from "vadivam-react"
 import { useTheme } from "next-themes"
 import {
   lazy,
@@ -45,7 +45,7 @@ type Command = {
   group: string
   label: string
   hint?: string
-  icon: LucideIcon | ((props: { className?: string }) => ReactNode)
+  icon: VadivamIcon | ((props: { className?: string }) => ReactNode)
   keywords?: string
   run: () => void
 }

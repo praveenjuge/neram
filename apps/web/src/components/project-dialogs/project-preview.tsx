@@ -1,4 +1,4 @@
-import { Shuffle } from "lucide-react"
+import { Shuffle } from "vadivam-react"
 
 import {
   getProjectColorLabel,

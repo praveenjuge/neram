@@ -1,6 +1,6 @@
 import type { FunctionReturnType } from "convex/server"
-import type { LucideIcon } from "lucide-react"
-import { Circle, CircleCheck, CircleDot } from "lucide-react"
+import type { VadivamIcon } from "vadivam-react"
+import { Circle, CircleCheck, CircleDot } from "vadivam-react"
 
 import { api } from "@neram/convex/api"
 import type { Id } from "@neram/convex/data-model"
@@ -10,11 +10,12 @@ const statuses = ["todo", "inProgress", "done"] as const
 export type Status = (typeof statuses)[number]
 
 /** Single source of truth for how each status reads everywhere (columns, cards, selects). */
-export const statusMeta: Record<Status, { label: string; icon: LucideIcon }> = {
-  todo: { label: "Todo", icon: Circle },
-  inProgress: { label: "In Progress", icon: CircleDot },
-  done: { label: "Done", icon: CircleCheck },
-}
+export const statusMeta: Record<Status, { label: string; icon: VadivamIcon }> =
+  {
+    todo: { label: "Todo", icon: Circle },
+    inProgress: { label: "In Progress", icon: CircleDot },
+    done: { label: "Done", icon: CircleCheck },
+  }
 
 export const columns = statuses.map((key) => ({
   key,

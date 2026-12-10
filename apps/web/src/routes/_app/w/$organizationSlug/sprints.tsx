@@ -1,6 +1,11 @@
 import { createFileRoute } from "@tanstack/react-router"
 import { useQuery } from "@/lib/query"
-import { CalendarClock, History, MoreHorizontal, Square } from "lucide-react"
+import {
+  CalendarClock,
+  RotateCcwClock as History,
+  Ellipsis as MoreHorizontal,
+  Square,
+} from "vadivam-react"
 import { useState } from "react"
 
 import { api } from "@neram/convex/api"

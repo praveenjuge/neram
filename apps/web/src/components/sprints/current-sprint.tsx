@@ -1,6 +1,6 @@
 import { useMutation } from "convex/react"
 import { useQuery } from "@/lib/query"
-import { ListPlus } from "lucide-react"
+import { ListPlus } from "vadivam-react"
 import { useState } from "react"
 import { toast } from "sonner"
 import { calendarDaysBetween } from "@/lib/dates"

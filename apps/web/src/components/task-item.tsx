@@ -1,4 +1,4 @@
-import { CalendarClock } from "lucide-react"
+import { CalendarClock } from "vadivam-react"
 
 import { formatDueDate } from "@/lib/dates"
 import { getProjectColorText } from "@/lib/project-colors"

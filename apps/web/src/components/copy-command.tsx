@@ -1,5 +1,5 @@
 import { useState } from "react"
-import { Check, Copy } from "lucide-react"
+import { Check, Copy } from "vadivam-react"
 
 export function CopyCommand({ command }: { command: string }) {
   const [copied, setCopied] = useState(false)

@@ -2,7 +2,7 @@ import { createFileRoute, useNavigate } from "@tanstack/react-router"
 import { useMutation } from "convex/react"
 import { useQuery } from "@/lib/query"
 import type { FunctionReturnType } from "convex/server"
-import { Send, Trash2, X } from "lucide-react"
+import { Send, Trash as Trash2, X } from "vadivam-react"
 import { type FormEvent, type ReactNode, useState } from "react"
 import { toast } from "sonner"
 

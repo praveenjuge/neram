@@ -2,7 +2,7 @@ import { useEffect, useState } from "react"
 
 import { useQuery } from "@/lib/query"
 import { useMutation } from "convex/react"
-import { ArrowLeft } from "lucide-react"
+import { ArrowLeft } from "vadivam-react"
 import { toast } from "sonner"
 
 import {

@@ -5,10 +5,16 @@ import {
   Check,
   ChevronDown,
   ChevronUp,
-  MoreHorizontal,
-  Trash2,
-} from "lucide-react"
+<<<<<<< HEAD
+  Ellipsis as MoreHorizontal,
+  Trash as Trash2,
+} from "vadivam-react"
 import type { ReactNode } from "react"
+=======
+  Ellipsis as MoreHorizontal,
+  Trash as Trash2,
+} from "vadivam-react"
+>>>>>>> origin/main
 import { useRef, useState } from "react"
 import { toast } from "sonner"
 

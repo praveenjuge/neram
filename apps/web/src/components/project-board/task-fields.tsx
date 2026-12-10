@@ -1,5 +1,5 @@
 import { useQuery } from "@/lib/query"
-import { CalendarIcon, UserRound, X } from "lucide-react"
+import { CalendarIcon, UserRound, X } from "vadivam-react"
 import type { ComponentProps, ReactNode } from "react"
 import { useState } from "react"
 
@@ -31,7 +31,7 @@ import {
   SelectValue,
 } from "@/components/ui/select"
 import { UserAvatar } from "@/components/user-avatar"
-import { XIcon } from "lucide-react"
+import { XIcon } from "vadivam-react"
 
 import { columns, type Status } from "./board-shared"
 

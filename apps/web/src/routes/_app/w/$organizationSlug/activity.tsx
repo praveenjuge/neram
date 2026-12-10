@@ -4,7 +4,7 @@ import {
   ArrowRight,
   AtSign,
   CalendarClock,
-  History,
+  RotateCcwClock as History,
   LogOut,
   Pencil,
   Play,
@@ -12,12 +12,12 @@ import {
   Reply,
   RotateCcw,
   Square,
-  Trash2,
+  Trash as Trash2,
   UserCheck,
   UserMinus,
   UserPlus,
-  type LucideIcon,
-} from "lucide-react"
+  type VadivamIcon,
+} from "vadivam-react"
 import { createFileRoute, Link } from "@tanstack/react-router"
 import type { ReactNode } from "react"
 
@@ -40,7 +40,7 @@ export const Route = createFileRoute("/_app/w/$organizationSlug/activity")({
 
 type ActivityItem = FunctionReturnType<typeof api.activity.list>["page"][number]
 
-const typeIcon: Partial<Record<ActivityItem["type"], LucideIcon>> = {
+const typeIcon: Partial<Record<ActivityItem["type"], VadivamIcon>> = {
   "task.created": Plus,
   "task.moved": ArrowRight,
   "task.assigned": UserCheck,
@@ -60,7 +60,7 @@ const typeIcon: Partial<Record<ActivityItem["type"], LucideIcon>> = {
 }
 
 /** Moves show the status they landed in, so Done reads as done. */
-function iconFor(item: ActivityItem): LucideIcon {
+function iconFor(item: ActivityItem): VadivamIcon {
   if (item.type === "task.moved") {
     const status = statusMeta[item.toStatus as Status]
     if (status) return status.icon

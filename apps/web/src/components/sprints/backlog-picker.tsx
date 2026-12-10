@@ -1,6 +1,6 @@
 import { useMutation } from "convex/react"
 import { useQuery } from "@/lib/query"
-import { Search } from "lucide-react"
+import { Search } from "vadivam-react"
 import { useMemo, useState } from "react"
 
 import { api } from "@neram/convex/api"

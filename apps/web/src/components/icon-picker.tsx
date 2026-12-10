@@ -1,4 +1,4 @@
-import { Search } from "lucide-react"
+import { Search } from "vadivam-react"
 import { useMemo, useState } from "react"
 
 import {

@@ -1,6 +1,6 @@
 import { useMutation } from "convex/react"
 import { useQuery } from "@/lib/query"
-import { CalendarClock } from "lucide-react"
+import { CalendarClock } from "vadivam-react"
 import { useState } from "react"
 
 import { api } from "@neram/convex/api"

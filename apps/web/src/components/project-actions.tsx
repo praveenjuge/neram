@@ -1,5 +1,5 @@
 import type { Id } from "@neram/convex/data-model"
-import { Archive, Pencil, Plus } from "lucide-react"
+import { Archive, Pencil, Plus } from "vadivam-react"
 import { lazy, type ReactNode, Suspense, useState } from "react"
 
 import {

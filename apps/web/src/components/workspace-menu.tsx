@@ -11,7 +11,7 @@ import {
   Plus,
   Settings,
   Sun,
-} from "lucide-react"
+} from "vadivam-react"
 import { useState } from "react"
 
 import { api } from "@neram/convex/api"

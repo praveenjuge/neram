@@ -9,7 +9,7 @@ import {
   Award,
   Beaker,
   Bell,
-  Bike,
+  PersonCycling as Bike,
   Binary,
   Bird,
   BookOpen,
@@ -76,10 +76,10 @@ import {
   LayoutGrid,
   Leaf,
   Lightbulb,
-  LineChart,
+  ChartLine as LineChart,
   ListChecks,
   Lock,
-  type LucideIcon,
+  type VadivamIcon,
   Mail,
   Map,
   MapPin,
@@ -90,7 +90,7 @@ import {
   Mic,
   Moon,
   Mountain,
-  Music,
+  EighthNotes as Music,
   NotebookPen,
   Package,
   Paintbrush,
@@ -114,7 +114,7 @@ import {
   Shield,
   ShoppingBag,
   ShoppingCart,
-  Smile,
+  FaceSlightlySmiling as Smile,
   Snowflake,
   Sparkles,
   Sprout,
@@ -142,20 +142,20 @@ import {
   Wine,
   Wrench,
   Zap,
-} from "lucide-react"
+} from "vadivam-react"
 
 import type { ProjectIconName } from "@/lib/project-icon-names"
 
 /**
  * Curated set of icons a user can pick for a project.
  * Keys are stable string identifiers persisted in the database; values are the
- * matching lucide components rendered in the UI.
+ * matching Vadivam components rendered in the UI.
  *
  * Grouped loosely by theme so the picker reads as related clusters when
  * scanned top to bottom. Keys are kebab-case and double as search terms
  * (hyphens are treated as spaces) in the icon picker.
  */
-export const PROJECT_ICONS: Record<ProjectIconName, LucideIcon> = {
+export const PROJECT_ICONS: Record<ProjectIconName, VadivamIcon> = {
   // Boards & planning
   "folder-kanban": FolderKanban,
   "list-checks": ListChecks,
@@ -316,4 +316,3 @@ export const PROJECT_ICONS: Record<ProjectIconName, LucideIcon> = {
   "paw-print": PawPrint,
   beaker: Beaker,
 }
-

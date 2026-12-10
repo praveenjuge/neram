@@ -1,6 +1,6 @@
 import { useQuery } from "@/lib/query"
 import { useMutation } from "convex/react"
-import { Plus, Trash2 } from "lucide-react"
+import { Plus, Trash as Trash2 } from "vadivam-react"
 import { useState } from "react"
 import { toast } from "sonner"
 
