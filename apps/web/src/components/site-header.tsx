@@ -3,23 +3,26 @@ import { Moon, Sun } from "lucide-react"
 
 import { Logo } from "@/components/logo"
 import { useTheme } from "@/components/theme-provider"
+import { Button } from "@/components/ui/button"
 
 function ThemeButton() {
   const { setTheme } = useTheme()
   return (
-    <button
+    <Button
       aria-label="Toggle theme"
-      className="inline-flex size-8 items-center justify-center rounded-full text-muted-foreground transition hover:bg-muted hover:text-foreground"
+      className="rounded-full text-muted-foreground"
       onClick={() =>
         setTheme(
           document.documentElement.classList.contains("dark") ? "light" : "dark"
         )
       }
+      size="icon"
       type="button"
+      variant="ghost"
     >
-      <Sun className="size-4 dark:hidden" />
-      <Moon className="hidden size-4 dark:block" />
-    </button>
+      <Sun className="dark:hidden" />
+      <Moon className="hidden dark:block" />
+    </Button>
   )
 }
 
@@ -27,7 +30,7 @@ function ThemeButton() {
 export function SiteHeader({ themeToggle = false }: { themeToggle?: boolean }) {
   return (
     <header className="sticky top-0 z-40 border-b bg-background/80 backdrop-blur">
-      <div className="flex h-14 items-center gap-6 px-4">
+      <div className="mx-auto flex h-14 max-w-6xl items-center gap-6 px-5">
         <Link aria-label="Neram home" to="/">
           <Logo />
         </Link>
@@ -51,12 +54,9 @@ export function SiteHeader({ themeToggle = false }: { themeToggle?: boolean }) {
         </nav>
         <div className="ml-auto flex items-center gap-2">
           {themeToggle ? <ThemeButton /> : null}
-          <a
-            className="inline-flex h-8 items-center rounded-full bg-foreground px-4 text-sm font-medium text-background transition hover:opacity-90"
-            href="/sign-in"
-          >
-            Sign in
-          </a>
+          <Button asChild className="rounded-full px-4">
+            <a href="/sign-in">Sign in</a>
+          </Button>
         </div>
       </div>
     </header>

@@ -1,7 +1,7 @@
 import { createFileRoute, Link, useNavigate } from "@tanstack/react-router"
 import { useMutation } from "convex/react"
 import { useQuery } from "convex-helpers/react/cache"
-import { CircleCheck, CircleX, Terminal } from "lucide-react"
+import { CircleCheck, CircleX } from "lucide-react"
 import { type FormEvent, useEffect, useState } from "react"
 
 import { api } from "@neram/convex/api"
@@ -245,45 +245,48 @@ function ApproveRequest({
       title={`Sign in to ${clientName}?`}
     >
       {returnToApp ? null : (
-        <div className="flex items-center gap-3 rounded-2xl bg-muted px-4 py-3">
-          <Terminal className="size-5 text-muted-foreground" />
-          <span className="font-mono text-lg tracking-widest">{userCode}</span>
+        <div className="rounded-2xl bg-muted px-4 py-3 text-center font-mono text-lg tracking-widest">
+          {userCode}
         </div>
       )}
-      <div className="grid gap-2">
-        <Label htmlFor="device-workspace">Workspace</Label>
-        <Select onValueChange={setChosen} value={organizationId}>
-          <SelectTrigger className="w-full" id="device-workspace">
-            <SelectValue />
-          </SelectTrigger>
-          <SelectContent>
-            {workspaces.map((workspace) => (
-              <SelectItem
-                key={workspace.organizationId}
-                value={workspace.organizationId}
-              >
-                {workspace.name}
-              </SelectItem>
-            ))}
-          </SelectContent>
-        </Select>
-        <p className="text-xs text-muted-foreground">
-          {returnToApp
-            ? "The app opens here. You can switch workspaces in the app."
-            : "The CLI and your agents work here. Switch later with `neram workspace switch`."}
-        </p>
-      </div>
+      {workspaces.length > 1 ? (
+        <div className="grid gap-2">
+          <Label htmlFor="device-workspace">Workspace</Label>
+          <Select onValueChange={setChosen} value={organizationId}>
+            <SelectTrigger className="w-full" id="device-workspace">
+              <SelectValue />
+            </SelectTrigger>
+            <SelectContent>
+              {workspaces.map((workspace) => (
+                <SelectItem
+                  key={workspace.organizationId}
+                  value={workspace.organizationId}
+                >
+                  {workspace.name}
+                </SelectItem>
+              ))}
+            </SelectContent>
+          </Select>
+          <p className="text-xs text-muted-foreground">
+            {returnToApp
+              ? "The app opens here. You can switch workspaces in the app."
+              : "The CLI and your agents work here. Switch later with `neram workspace switch`."}
+          </p>
+        </div>
+      ) : null}
       <FormError message={error} />
-      <Button disabled={working} onClick={() => void run("approved")}>
-        Approve
-      </Button>
-      <Button
-        disabled={working}
-        onClick={() => void run("denied")}
-        variant="ghost"
-      >
-        Deny
-      </Button>
+      <div className="grid grid-cols-2 gap-2">
+        <Button
+          disabled={working}
+          onClick={() => void run("denied")}
+          variant="outline"
+        >
+          Deny
+        </Button>
+        <Button disabled={working} onClick={() => void run("approved")}>
+          Approve
+        </Button>
+      </div>
     </AuthCard>
   )
 }

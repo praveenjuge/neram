@@ -57,10 +57,7 @@ function NewPasswordForm({
   }
 
   return (
-    <AuthCard
-      description="Choose a password with at least 10 characters."
-      title="Set a new password"
-    >
+    <AuthCard title="Set a new password">
       <form className="grid gap-4" onSubmit={onSubmit}>
         <div className="grid gap-2">
           <Label htmlFor="new-password">New password</Label>
@@ -70,6 +67,7 @@ function NewPasswordForm({
             id="new-password"
             minLength={10}
             onChange={(event) => setPassword(event.target.value)}
+            placeholder="At least 10 characters"
             required
             type="password"
             value={password}

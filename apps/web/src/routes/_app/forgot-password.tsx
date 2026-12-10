@@ -45,7 +45,6 @@ function ForgotPasswordPage() {
 
   return (
     <AuthCard
-      description="We’ll email you a link to set a new password."
       footer={
         <Link
           className="text-foreground underline-offset-4 hover:underline"

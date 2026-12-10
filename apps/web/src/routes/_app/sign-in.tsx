@@ -1,7 +1,6 @@
 import { useSendEmailMagicLink } from "@convex-dev/auth/methods/email-magic-link/react"
 import { useSignInWithEmailPassword } from "@convex-dev/auth/methods/email-password/react"
 import { createFileRoute, Link } from "@tanstack/react-router"
-import { Mail } from "lucide-react"
 import { type FormEvent, useState } from "react"
 
 import { api } from "@neram/convex/api"
@@ -68,7 +67,6 @@ function SignInPage() {
 
   return (
     <AuthCard
-      description="Used Neram before? Email yourself a sign-in link. Your workspaces are waiting."
       footer={
         <>
           New to Neram?{" "}
@@ -116,23 +114,18 @@ function SignInPage() {
             type="password"
             value={password}
           />
+          <button
+            className="justify-self-start text-xs text-muted-foreground underline-offset-4 hover:text-foreground hover:underline disabled:opacity-50"
+            disabled={sending}
+            onClick={() => void onMagicLink()}
+            type="button"
+          >
+            {sending ? "Sending…" : "Email me a link instead"}
+          </button>
         </div>
         <FormError message={error} />
         <Button disabled={pending || !email.trim() || !password} type="submit">
           {pending ? "Signing in…" : "Sign in"}
-        </Button>
-        <div className="flex items-center gap-3 text-xs text-muted-foreground">
-          <span className="h-px flex-1 bg-border" />
-          or
-          <span className="h-px flex-1 bg-border" />
-        </div>
-        <Button
-          disabled={sending}
-          onClick={() => void onMagicLink()}
-          type="button"
-          variant="outline"
-        >
-          <Mail /> {sending ? "Sending…" : "Email me a sign-in link"}
         </Button>
       </form>
     </AuthCard>

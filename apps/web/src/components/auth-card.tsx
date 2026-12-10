@@ -1,10 +1,8 @@
 import { Link, useNavigate } from "@tanstack/react-router"
 import { useConvexAuth } from "convex/react"
-import { MailCheck } from "lucide-react"
 import { type ReactNode, useEffect, useEffectEvent, useRef } from "react"
 
 import { Logo } from "@/components/logo"
-import { Button } from "@/components/ui/button"
 import { Spinner } from "@/components/ui/spinner"
 
 /** The centered card every sign-in page uses. */
@@ -79,13 +77,17 @@ export function CheckEmail({
           Open it in this browser to continue.
         </>
       }
+      footer={
+        <button
+          className="text-foreground underline-offset-4 hover:underline"
+          onClick={onBack}
+          type="button"
+        >
+          Use a different email
+        </button>
+      }
       title="Check your email"
-    >
-      <MailCheck className="size-8 text-muted-foreground" />
-      <Button onClick={onBack} type="button" variant="outline">
-        Use a different email
-      </Button>
-    </AuthCard>
+    />
   )
 }
 

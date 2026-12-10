@@ -46,28 +46,6 @@ export function forgetAfterAuth() {
   }
 }
 
-const PENDING_NAME_KEY = "neram.pendingName"
-
-/** The name typed at sign-up, saved once the address is verified. */
-export function rememberPendingName(name: string) {
-  try {
-    if (name.trim()) localStorage.setItem(PENDING_NAME_KEY, name.trim())
-    else localStorage.removeItem(PENDING_NAME_KEY)
-  } catch {
-    // The name can still be set from the account menu.
-  }
-}
-
-export function takePendingName(): string | null {
-  try {
-    const name = localStorage.getItem(PENDING_NAME_KEY)
-    localStorage.removeItem(PENDING_NAME_KEY)
-    return name
-  } catch {
-    return null
-  }
-}
-
 type AuthUserError = {
   error: string
   retryAfterMs?: number

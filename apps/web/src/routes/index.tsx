@@ -1,14 +1,6 @@
-import {
-  History,
-  IterationCcw,
-  Kanban,
-  Plug,
-  Terminal,
-  Users,
-} from "lucide-react"
-import { createFileRoute, Link } from "@tanstack/react-router"
+import { IterationCcw, Kanban, Terminal, Users } from "lucide-react"
+import { createFileRoute } from "@tanstack/react-router"
 
-import { CodeBlock } from "@/components/code-block"
 import { CopyCommand } from "@/components/copy-command"
 import { SiteFooter } from "@/components/site-footer"
 import { SiteHeader } from "@/components/site-header"
@@ -39,20 +31,12 @@ export const Route = createFileRoute("/")({
 })
 
 const mcpOneLiner = "npx neram login && npx neram mcp"
-const heroSnippet = `npx neram daily --json
-npx neram task add --project "Website" --title "Ship pricing" --json
-npx neram sprint plan --task-id TASK_ID`
 
 const features = [
   {
     icon: IterationCcw,
     title: "One focus across projects",
-    desc: "Projects hold all work. An optional Sprint shows only what the team is focusing on now.",
-  },
-  {
-    icon: Plug,
-    title: "Same tools, two transports",
-    desc: "Local stdio for dev, hosted HTTP with a bearer token for CI. Stable error codes either way.",
+    desc: "Projects hold all work. An optional Sprint shows what matters now, and unfinished work returns to Backlog.",
   },
   {
     icon: Terminal,
@@ -68,11 +52,6 @@ const features = [
     icon: Users,
     title: "Workspaces",
     desc: "A workspace is the tenant. Invite by email, set admin or member roles, switch in one click.",
-  },
-  {
-    icon: History,
-    title: "Simple Sprint memory",
-    desc: "History keeps the committed and completed counts; unfinished work returns to Backlog.",
   },
 ]
 
@@ -111,54 +90,32 @@ function HomePage() {
   return (
     <>
       <SiteHeader />
-      <main className="relative overflow-hidden">
-        <div
-          aria-hidden="true"
-          className="pointer-events-none absolute inset-0 -z-10 opacity-[0.025] dark:opacity-[0.04]"
-          style={{
-            backgroundImage:
-              "radial-gradient(circle at 1px 1px, currentColor 1px, transparent 0)",
-            backgroundSize: "32px 32px",
-          }}
-        />
-
+      <main>
         {/* Hero */}
-        <section className="mx-auto max-w-6xl px-5 pt-10 pb-8 md:pt-14 md:pb-10">
-          <div className="mx-auto flex max-w-[680px] flex-col items-center text-center">
-            <div className="inline-flex items-center gap-1.5 rounded-full border border-border bg-muted/30 px-2.5 py-1 text-[11px] tracking-wide text-muted-foreground">
-              <span className="size-1.5 rounded-full bg-foreground" />
-              MIT · Free hosted
-            </div>
-
-            <h1 className="mt-3.5 font-display text-[34px] leading-[0.92] font-medium tracking-[-0.035em] md:text-[52px]">
+        <section className="mx-auto max-w-6xl px-5 pt-12 pb-10 md:pt-16">
+          <div className="mx-auto flex max-w-2xl flex-col items-center text-center">
+            <h1 className="font-display text-4xl leading-none font-medium tracking-tight md:text-5xl">
               Work that stays
               <br />
-              <span className="font-light tracking-[-0.04em] text-muted-foreground/80">
+              <span className="font-light text-muted-foreground">
                 where agents can find it.
               </span>
             </h1>
 
-            <p className="mt-3.5 max-w-[48ch] text-[15px] leading-7 text-muted-foreground/90">
-              Neram keeps projects calm and durable, with one optional Sprint for
-              what matters now and the same context for people and agents.
+            <p className="mt-4 max-w-[48ch] text-base leading-7 text-muted-foreground">
+              Neram keeps projects calm and durable, with one optional Sprint
+              for what matters now and the same context for people and agents.
             </p>
 
-            <div className="mt-6 w-full max-w-[420px]">
+            <div className="mt-6 w-full max-w-md">
               <CopyCommand command={mcpOneLiner} />
             </div>
-          </div>
-
-          <div className="mx-auto mt-8 w-full max-w-[560px]">
-            <CodeBlock code={heroSnippet} lang="bash" />
-            <p className="mt-2.5 text-center text-xs text-muted-foreground/70">
-              Copy, run, and your agent has the same Sprint context you do.
-            </p>
           </div>
         </section>
 
         {/* Features */}
-        <section className="mx-auto max-w-6xl px-5 py-7">
-          <div className="grid gap-x-8 gap-y-7 border-t pt-7 md:grid-cols-3">
+        <section className="mx-auto max-w-6xl px-5 py-8">
+          <div className="grid gap-x-8 gap-y-6 border-t pt-8 md:grid-cols-2">
             {features.map((f) => (
               <div key={f.title} className="flex gap-3">
                 <f.icon
@@ -166,7 +123,9 @@ function HomePage() {
                   size={16}
                 />
                 <div className="space-y-1">
-                  <h3 className="text-sm font-medium leading-none">{f.title}</h3>
+                  <h3 className="text-sm leading-none font-medium">
+                    {f.title}
+                  </h3>
                   <p className="text-sm leading-6 text-muted-foreground">
                     {f.desc}
                   </p>
@@ -177,49 +136,23 @@ function HomePage() {
         </section>
 
         {/* How it works */}
-        <section className="mx-auto max-w-6xl px-5 py-7">
-          <div className="border-t pt-7">
-            <h2 className="text-xs font-medium uppercase tracking-widest text-muted-foreground">
+        <section className="mx-auto max-w-6xl px-5 pt-8 pb-12">
+          <div className="border-t pt-8">
+            <h2 className="text-xs font-medium tracking-widest text-muted-foreground uppercase">
               How it works
             </h2>
-            <div className="mt-5 grid gap-6 md:grid-cols-3">
+            <div className="mt-6 grid gap-6 md:grid-cols-3">
               {steps.map((s) => (
                 <div key={s.n} className="space-y-2">
                   <div className="font-mono text-xs text-muted-foreground">
                     {s.n}
                   </div>
                   <div className="text-sm font-medium">{s.title}</div>
-                  <p className="text-sm leading-6 text-muted-foreground">{s.body}</p>
+                  <p className="text-sm leading-6 text-muted-foreground">
+                    {s.body}
+                  </p>
                 </div>
               ))}
-            </div>
-          </div>
-        </section>
-
-        <section className="mx-auto max-w-6xl px-5 pb-10">
-          <div className="flex flex-wrap items-center justify-between gap-4 border-t pt-6">
-            <div className="space-y-1">
-              <div className="text-sm font-medium">
-                Quiet commitments, now with an agent handle.
-              </div>
-              <div className="text-sm text-muted-foreground">
-                Start with docs, or peek at the GitHub.
-              </div>
-            </div>
-            <div className="flex gap-2">
-              <Link
-                className="inline-flex h-8 items-center rounded-full bg-foreground px-3 text-sm font-medium text-background transition hover:opacity-90"
-                to="/docs/$"
-                params={{ _splat: "" }}
-              >
-                Read docs
-              </Link>
-              <a
-                className="inline-flex h-8 items-center rounded-full border border-border px-3 text-sm transition hover:bg-muted"
-                href="/sign-in"
-              >
-                Sign in
-              </a>
             </div>
           </div>
         </section>
