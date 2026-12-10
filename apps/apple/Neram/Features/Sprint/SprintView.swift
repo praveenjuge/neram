@@ -2,7 +2,7 @@ import NeramKit
 import SwiftUI
 
 /// The optional Sprint: one shared focus list across projects.
-struct FocusView: View {
+struct SprintView: View {
   @Environment(AppSession.self) private var session
   @State private var current = LiveQuery(Queries.currentSprint)
   @State private var workspace = LiveQuery(Queries.currentOrganization)
@@ -38,7 +38,7 @@ struct FocusView: View {
         }
       }
     }
-    .navigationTitle("Focus")
+    .navigationTitle("Sprint")
     .toolbar {
       AccountToolbar()
       ToolbarItem(placement: .primaryAction) {

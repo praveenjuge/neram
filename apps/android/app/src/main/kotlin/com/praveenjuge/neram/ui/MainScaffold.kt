@@ -40,18 +40,18 @@ import androidx.navigation3.ui.NavDisplay
 import com.praveenjuge.neram.data.DeepLink
 import com.praveenjuge.neram.ui.activity.ActivityScreen
 import com.praveenjuge.neram.ui.common.LocalIsConnected
-import com.praveenjuge.neram.ui.focus.FocusScreen
 import com.praveenjuge.neram.ui.home.HomeScreen
 import com.praveenjuge.neram.ui.navigation.Route
 import com.praveenjuge.neram.ui.projects.ArchivedProjectsScreen
 import com.praveenjuge.neram.ui.projects.ProjectScreen
+import com.praveenjuge.neram.ui.sprint.SprintScreen
 import com.praveenjuge.neram.ui.tasks.MyTasksScreen
 import com.praveenjuge.neram.ui.tasks.TaskScreen
 
 private enum class Section(val label: String, val icon: ImageVector, val root: Route) {
     Home("Home", Icons.Outlined.Home, Route.Home),
     Tasks("My Tasks", Icons.AutoMirrored.Outlined.List, Route.MyTasks),
-    Focus("Focus", Icons.Outlined.CenterFocusStrong, Route.Focus),
+    Sprint("Sprint", Icons.Outlined.CenterFocusStrong, Route.Sprint),
     Activity("Activity", Icons.Outlined.History, Route.Activity),
 }
 
@@ -140,7 +140,7 @@ private fun TabContent(stack: NavBackStack<NavKey>) {
                     )
                 }
                 entry<Route.MyTasks> { MyTasksScreen(onOpenTask = { stack.add(Route.Task(it)) }) }
-                entry<Route.Focus> { FocusScreen(onOpenTask = { stack.add(Route.Task(it)) }) }
+                entry<Route.Sprint> { SprintScreen(onOpenTask = { stack.add(Route.Task(it)) }) }
                 entry<Route.Activity> {
                     ActivityScreen(
                         onOpenTask = { task, comment -> stack.add(Route.Task(task, comment)) }
@@ -169,7 +169,7 @@ private fun DeepLink.Destination.screens(): Pair<Section, List<Route>> =
             Section.Home to listOfNotNull(Route.Project(id), task?.let { Route.Task(it, comment) })
         is DeepLink.Destination.Tasks ->
             Section.Tasks to listOfNotNull(task?.let { Route.Task(it) })
-        DeepLink.Destination.Sprints -> Section.Focus to emptyList()
+        DeepLink.Destination.Sprints -> Section.Sprint to emptyList()
         DeepLink.Destination.Activity -> Section.Activity to emptyList()
         DeepLink.Destination.Archived -> Section.Home to listOf(Route.Archived)
     }

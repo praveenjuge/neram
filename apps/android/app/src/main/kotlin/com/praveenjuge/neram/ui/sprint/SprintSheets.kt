@@ -1,4 +1,4 @@
-package com.praveenjuge.neram.ui.focus
+package com.praveenjuge.neram.ui.sprint
 
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
@@ -121,7 +121,7 @@ private fun DurationChoice(selected: SprintDuration?, onSelect: (SprintDuration)
 
 @Composable
 fun StartSprintSheet(
-    viewModel: FocusViewModel,
+    viewModel: SprintViewModel,
     /** The workspace's saved duration, or null while it loads. */
     defaultDuration: SprintDuration?,
     isConnected: Boolean,
@@ -165,7 +165,7 @@ fun StartSprintSheet(
 
 @Composable
 fun SprintGoalSheet(
-    viewModel: FocusViewModel,
+    viewModel: SprintViewModel,
     goal: String,
     isConnected: Boolean,
     onDismiss: () -> Unit,
@@ -203,7 +203,7 @@ fun SprintGoalSheet(
 
 @Composable
 fun SprintDurationSheet(
-    viewModel: FocusViewModel,
+    viewModel: SprintViewModel,
     current: SprintDuration,
     isConnected: Boolean,
     onDismiss: () -> Unit,
@@ -239,7 +239,7 @@ fun SprintDurationSheet(
 
 /** "Add focused work": pick Backlog tasks, grouped by project. */
 @Composable
-fun BacklogSheet(viewModel: FocusViewModel, isConnected: Boolean, onDismiss: () -> Unit) {
+fun BacklogSheet(viewModel: SprintViewModel, isConnected: Boolean, onDismiss: () -> Unit) {
     val backlog by viewModel.backlog.state.collectAsStateWithLifecycle()
     var search by rememberSaveable { mutableStateOf("") }
     var selected by remember { mutableStateOf(emptySet<DocumentId>()) }
@@ -337,7 +337,7 @@ private fun grouped(tasks: List<TaskItem>, search: String): List<Pair<String, Li
 
 /** Completed work in the current Sprint, then closed Sprints. */
 @Composable
-fun SprintHistorySheet(viewModel: FocusViewModel, current: CurrentSprint?, onDismiss: () -> Unit) {
+fun SprintHistorySheet(viewModel: SprintViewModel, current: CurrentSprint?, onDismiss: () -> Unit) {
     LaunchedEffect(Unit) { viewModel.runHistory() }
     val history by viewModel.history.state.collectAsStateWithLifecycle()
     val completed =

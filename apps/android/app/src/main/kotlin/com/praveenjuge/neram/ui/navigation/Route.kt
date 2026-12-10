@@ -10,7 +10,7 @@ sealed interface Route : NavKey {
 
     @Serializable data object MyTasks : Route
 
-    @Serializable data object Focus : Route
+    @Serializable data object Sprint : Route
 
     @Serializable data object Activity : Route
 

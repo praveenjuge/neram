@@ -1,4 +1,4 @@
-package com.praveenjuge.neram.ui.focus
+package com.praveenjuge.neram.ui.sprint
 
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
@@ -67,7 +67,7 @@ import javax.inject.Inject
 import kotlinx.coroutines.launch
 
 @HiltViewModel
-class FocusViewModel @Inject constructor(private val client: NeramClient) : ViewModel() {
+class SprintViewModel @Inject constructor(private val client: NeramClient) : ViewModel() {
     val current = LiveQuery(viewModelScope) { client.observe(Queries.currentSprint) }
     val workspace = LiveQuery(viewModelScope) { client.observe(Queries.currentOrganization) }
     // Subscribed only while the Backlog picker shows it.
@@ -91,7 +91,7 @@ class FocusViewModel @Inject constructor(private val client: NeramClient) : View
     }
 }
 
-private enum class FocusSheet {
+private enum class Sheet {
     Start,
     Goal,
     Duration,
@@ -102,9 +102,9 @@ private enum class FocusSheet {
 
 /** The optional Sprint: one shared focus list across projects. */
 @Composable
-fun FocusScreen(
+fun SprintScreen(
     onOpenTask: (DocumentId) -> Unit,
-    viewModel: FocusViewModel = hiltViewModel(LocalWorkspaceViewModelStoreOwner.current),
+    viewModel: SprintViewModel = hiltViewModel(LocalWorkspaceViewModelStoreOwner.current),
 ) {
     val current by viewModel.current.state.collectAsStateWithLifecycle()
     val workspace by viewModel.workspace.state.collectAsStateWithLifecycle()
@@ -127,11 +127,11 @@ fun FocusScreen(
             viewModel.workspace.retry()
         }
     }
-    var sheet by remember { mutableStateOf<FocusSheet?>(null) }
+    var sheet by remember { mutableStateOf<Sheet?>(null) }
     var confirmingEnd by remember { mutableStateOf(false) }
 
     TopLevelScreen(
-        "Focus",
+        "Sprint",
         actions = {
             Box {
                 var menu by remember { mutableStateOf(false) }
@@ -144,7 +144,7 @@ fun FocusScreen(
                         leadingIcon = { Icon(Icons.Outlined.History, null) },
                         onClick = {
                             menu = false
-                            sheet = FocusSheet.History
+                            sheet = Sheet.History
                         },
                     )
                     DropdownMenuItem(
@@ -154,7 +154,7 @@ fun FocusScreen(
                         enabled = defaultDuration != null || workspaceFailed,
                         onClick = {
                             menu = false
-                            if (defaultDuration != null) sheet = FocusSheet.Duration
+                            if (defaultDuration != null) sheet = Sheet.Duration
                             else viewModel.workspace.retry()
                         },
                     )
@@ -164,7 +164,7 @@ fun FocusScreen(
     ) { padding ->
         LiveContent(current, padding, viewModel.current::retry) { value ->
             if (value == null) {
-                NoSprint(padding, isConnected) { sheet = FocusSheet.Start }
+                NoSprint(padding, isConnected) { sheet = Sheet.Start }
             } else {
                 ActiveSprint(
                     value,
@@ -180,17 +180,16 @@ fun FocusScreen(
     }
 
     when (sheet) {
-        FocusSheet.Start ->
-            StartSprintSheet(viewModel, defaultDuration, isConnected) { sheet = null }
-        FocusSheet.Goal ->
+        Sheet.Start -> StartSprintSheet(viewModel, defaultDuration, isConnected) { sheet = null }
+        Sheet.Goal ->
             SprintGoalSheet(viewModel, sprint?.sprint?.goal ?: "", isConnected) { sheet = null }
-        FocusSheet.Duration ->
+        Sheet.Duration ->
             defaultDuration?.let {
                 SprintDurationSheet(viewModel, it, isConnected) { sheet = null }
             }
-        FocusSheet.Backlog -> BacklogSheet(viewModel, isConnected) { sheet = null }
-        FocusSheet.History -> SprintHistorySheet(viewModel, sprint) { sheet = null }
-        FocusSheet.NewTask -> NewTaskSheet(null, isConnected, onDismiss = { sheet = null })
+        Sheet.Backlog -> BacklogSheet(viewModel, isConnected) { sheet = null }
+        Sheet.History -> SprintHistorySheet(viewModel, sprint) { sheet = null }
+        Sheet.NewTask -> NewTaskSheet(null, isConnected, onDismiss = { sheet = null })
         null -> {}
     }
     if (confirmingEnd && sprint != null) {
@@ -231,11 +230,11 @@ private fun NoSprint(padding: PaddingValues, enabled: Boolean, onStart: () -> Un
 @Composable
 private fun ActiveSprint(
     current: CurrentSprint,
-    viewModel: FocusViewModel,
+    viewModel: SprintViewModel,
     padding: PaddingValues,
     enabled: Boolean,
     onOpenTask: (DocumentId) -> Unit,
-    onSheet: (FocusSheet) -> Unit,
+    onSheet: (Sheet) -> Unit,
     onEnd: () -> Unit,
 ) {
     val tasks = viewModel.moves.apply(current.tasks)
@@ -274,7 +273,7 @@ private fun SprintHeader(
     done: Int,
     total: Int,
     enabled: Boolean,
-    onSheet: (FocusSheet) -> Unit,
+    onSheet: (Sheet) -> Unit,
     onEnd: () -> Unit,
 ) {
     val sprint = current.sprint
@@ -284,7 +283,7 @@ private fun SprintHeader(
             style = MaterialTheme.typography.bodyMedium,
             color = MaterialTheme.colorScheme.onSurfaceVariant,
         )
-        Column(Modifier.fillMaxWidth().clickable(enabled = enabled) { onSheet(FocusSheet.Goal) }) {
+        Column(Modifier.fillMaxWidth().clickable(enabled = enabled) { onSheet(Sheet.Goal) }) {
             Text(
                 "Goal",
                 style = MaterialTheme.typography.labelMedium,
@@ -308,10 +307,10 @@ private fun SprintHeader(
             horizontalArrangement = Arrangement.spacedBy(8.dp),
             verticalArrangement = Arrangement.spacedBy(8.dp),
         ) {
-            OutlinedButton(onClick = { onSheet(FocusSheet.NewTask) }, enabled = enabled) {
+            OutlinedButton(onClick = { onSheet(Sheet.NewTask) }, enabled = enabled) {
                 Text("Add Task")
             }
-            OutlinedButton(onClick = { onSheet(FocusSheet.Backlog) }, enabled = enabled) {
+            OutlinedButton(onClick = { onSheet(Sheet.Backlog) }, enabled = enabled) {
                 Text("Add from Backlog")
             }
             TextButton(

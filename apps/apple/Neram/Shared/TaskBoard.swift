@@ -3,7 +3,7 @@ import SwiftUI
 
 /// A task board. Phones show one status at a time with drag-to-reorder and
 /// swipe moves; wider layouts show kanban columns with drag and drop.
-/// Positions are per project, so boards that mix projects (My Tasks, Focus)
+/// Positions are per project, so boards that mix projects (My Tasks, Sprint)
 /// order each task among its own project's tasks, as on the web.
 struct TaskBoard<Header: View>: View {
   let tasks: [TaskItem]

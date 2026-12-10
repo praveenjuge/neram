@@ -114,7 +114,7 @@ private fun SignIn(viewModel: RootViewModel, message: String?) {
     CenteredColumn {
         Text("Neram", style = MaterialTheme.typography.displaySmall)
         Text(
-            "Projects and tasks for your workspace. Sign in or create an account in your browser.",
+            "Plan projects and Sprints with your team. Sign in with a link sent to your email.",
             textAlign = TextAlign.Center,
             style = MaterialTheme.typography.bodyLarge,
         )

@@ -37,7 +37,7 @@ struct SignInView: View {
         .controlSize(.large)
         .disabled(action.isRunning)
         .accessibilityIdentifier("signIn")
-      Text("You'll sign in on neram.praveenjuge.com, then come back here.")
+      Text("You'll get a sign-in link by email, then come back here.")
         .font(.footnote)
         .foregroundStyle(.secondary)
     }

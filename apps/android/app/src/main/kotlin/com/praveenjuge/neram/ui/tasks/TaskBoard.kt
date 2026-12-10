@@ -62,7 +62,7 @@ data class RowAction(val label: String, val icon: ImageVector, val onClick: () -
  * A task board. Narrow layouts show one status at a time; wider ones show kanban columns.
  * Long-press a task to drag it to another place, column, or status button, or tap its status icon
  * for a menu of moves plus any [rowActions]. Positions are per project, so boards that mix projects
- * (My Tasks, Focus) order each task among its own project's tasks, as on the web.
+ * (My Tasks, Sprint) order each task among its own project's tasks, as on the web.
  */
 @Composable
 fun TaskBoard(
