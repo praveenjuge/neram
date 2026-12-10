@@ -77,10 +77,14 @@ function ProjectPage() {
     openTaskId && openTaskId === urlTaskId ? (search.comment ?? null) : null
 
   function openTask(taskId: Id<"tasks">) {
+    // Switching tasks inside an open panel (J/K, arrows) replaces the entry,
+    // so closing the panel goes straight back instead of through every task.
+    const switching = openTaskId !== null
     setOpenTaskId(taskId)
     void navigate({
       search: (prev) => ({ ...prev, task: taskId, comment: undefined }),
-      state: (prev) => ({ ...prev, taskModal: true }),
+      state: (prev) => (switching ? prev : { ...prev, taskModal: true }),
+      replace: switching,
       resetScroll: false,
     })
   }
