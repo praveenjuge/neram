@@ -7,6 +7,7 @@ import {
   Inbox,
   Trash as Trash2,
 } from "vadivam-react"
+import { useState } from "react"
 import { toast } from "sonner"
 
 import { api } from "@neram/convex/api"
@@ -17,6 +18,8 @@ import { unarchiveProjectOptimistic } from "@/lib/optimistic"
 import { getProjectColorText } from "@/lib/project-colors"
 import { ProjectIcon } from "@/lib/project-icons"
 import { Button } from "@/components/ui/button"
+import { Checkbox } from "@/components/ui/checkbox"
+import { Input } from "@/components/ui/input"
 import { Card, CardContent } from "@/components/ui/card"
 import { DialogTrigger } from "@/components/ui/dialog"
 import { DashboardSkeleton } from "@/components/route-skeleton"
@@ -44,6 +47,43 @@ function ArchivedPage() {
     {},
     { initialNumItems: PAGE_SIZE }
   )
+  const [search, setSearch] = useState("")
+  const [selected, setSelected] = useState<Set<Id<"projects">>>(new Set())
+  const unarchive = useMutation(api.projects.unarchive).withOptimisticUpdate(
+    unarchiveProjectOptimistic
+  )
+  const query = search.trim().toLowerCase()
+  const shown = query
+    ? results.filter((project) => project.name.toLowerCase().includes(query))
+    : results
+  const selectedShown = shown.filter((project) => selected.has(project._id))
+
+  function toggle(id: Id<"projects">) {
+    setSelected((current) => {
+      const next = new Set(current)
+      if (next.has(id)) next.delete(id)
+      else next.add(id)
+      return next
+    })
+  }
+
+  function restoreSelected() {
+    const projects = selectedShown
+    setSelected(new Set())
+    void Promise.all(
+      projects.map((project) => unarchive({ projectId: project._id }))
+    )
+      .then(() =>
+        toast.success(
+          projects.length === 1
+            ? `Unarchived ${projects[0].name}.`
+            : `Unarchived ${projects.length} projects.`
+        )
+      )
+      .catch((error) =>
+        toast.error(messageFromError(error, "Could not unarchive a project."))
+      )
+  }
 
   return (
     <section className="mx-auto grid w-full max-w-7xl grid-cols-1 gap-5 p-5">
@@ -59,11 +99,45 @@ function ArchivedPage() {
         <EmptyState />
       ) : (
         <div className="grid gap-3">
-          <div className="grid gap-0 divide-y divide-border rounded-lg border">
-            {results.map((project) => (
-              <ArchivedRow key={project._id} project={project} />
-            ))}
+          <div className="flex flex-wrap items-center gap-2">
+            <Input
+              aria-label="Search archived projects"
+              className="max-w-xs"
+              onChange={(event) => setSearch(event.target.value)}
+              placeholder="Search archived projects"
+              value={search}
+            />
+            {selectedShown.length > 0 ? (
+              <>
+                <Button onClick={restoreSelected} size="sm">
+                  <ArchiveRestore /> Unarchive {selectedShown.length}
+                </Button>
+                <Button
+                  onClick={() => setSelected(new Set())}
+                  size="sm"
+                  variant="ghost"
+                >
+                  Clear
+                </Button>
+              </>
+            ) : null}
           </div>
+          {shown.length === 0 ? (
+            <p className="rounded-lg border border-dashed p-6 text-center text-sm text-muted-foreground">
+              No loaded archived project matches “{search.trim()}”.
+            </p>
+          ) : (
+            <div className="grid gap-0 divide-y divide-border rounded-lg border">
+              {shown.map((project) => (
+                <ArchivedRow
+                  key={project._id}
+                  onToggle={() => toggle(project._id)}
+                  project={project}
+                  selected={selected.has(project._id)}
+                />
+              ))}
+            </div>
+          )}
           {status === "CanLoadMore" || status === "LoadingMore" ? (
             <div className="grid place-items-center pt-1">
               <Button
@@ -114,7 +188,15 @@ function UnarchiveButton({ id, name }: { id: Id<"projects">; name: string }) {
   )
 }
 
-function ArchivedRow({ project }: { project: ArchivedProject }) {
+function ArchivedRow({
+  project,
+  selected,
+  onToggle,
+}: {
+  project: ArchivedProject
+  selected: boolean
+  onToggle: () => void
+}) {
   const counts = [
     { label: "Todo", value: project.todoCount },
     { label: "Doing", value: project.inProgressCount },
@@ -124,6 +206,11 @@ function ArchivedRow({ project }: { project: ArchivedProject }) {
   return (
     <div className="flex items-center gap-3 px-4 py-3 transition-colors hover:bg-muted/50">
       <div className="flex min-w-0 flex-1 items-center gap-3">
+        <Checkbox
+          aria-label={`Select ${project.name}`}
+          checked={selected}
+          onCheckedChange={onToggle}
+        />
         <ProjectIcon
           className={cn("size-4 shrink-0", getProjectColorText(project.color))}
           name={project.icon}

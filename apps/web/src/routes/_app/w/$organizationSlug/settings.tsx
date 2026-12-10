@@ -38,6 +38,9 @@ const roleLabels: Record<Role, string> = {
   "org:member": "Member",
 }
 
+/** A section's anchor id, from its title: "Workspace name" -> "workspace-name". */
+const sectionId = (title: string) => title.toLowerCase().replace(/\s+/g, "-")
+
 function Section({
   title,
   description,
@@ -48,7 +51,10 @@ function Section({
   children: ReactNode
 }) {
   return (
-    <section className="grid gap-4 rounded-2xl border p-5">
+    <section
+      className="grid scroll-mt-4 gap-4 rounded-2xl border p-5"
+      id={sectionId(title)}
+    >
       <div className="grid gap-1">
         <h2 className="font-medium">{title}</h2>
         {description ? (
@@ -82,6 +88,29 @@ function SettingsPage() {
             : "See who works in this workspace."}
         </p>
       </div>
+      <nav
+        aria-label="Settings sections"
+        className="flex flex-wrap gap-1 text-sm"
+      >
+        {(isAdmin
+          ? [
+              "Workspace name",
+              "Invite people",
+              "Members",
+              "Leave workspace",
+              "Delete workspace",
+            ]
+          : ["Members", "Leave workspace"]
+        ).map((title) => (
+          <a
+            className="rounded-full px-2.5 py-1 text-muted-foreground transition-colors hover:bg-muted hover:text-foreground"
+            href={`#${sectionId(title)}`}
+            key={title}
+          >
+            {title}
+          </a>
+        ))}
+      </nav>
       {isAdmin ? <RenameWorkspace name={current.organization.name} /> : null}
       {isAdmin ? <InviteMembers /> : null}
       <Members current={current} />
@@ -172,19 +201,53 @@ function InviteMembers() {
   const [working, setWorking] = useState(false)
   const [error, setError] = useState<string | null>(null)
 
+  // Several addresses can go in at once, separated by commas, spaces or
+  // new lines.
+  const addresses = [
+    ...new Set(
+      email
+        .split(/[\s,;]+/)
+        .map((address) => address.trim())
+        .filter(Boolean)
+    ),
+  ]
+
   async function onSubmit(event: FormEvent<HTMLFormElement>) {
     event.preventDefault()
-    const address = email.trim()
     setWorking(true)
     setError(null)
+    const failed: string[] = []
+    const errors: string[] = []
+    for (const address of addresses) {
+      try {
+        await invite({ email: address, role })
+      } catch (reason) {
+        failed.push(address)
+        errors.push(
+          `${address}: ${messageFromError(reason, "Could not send the invitation.")}`
+        )
+      }
+    }
+    const sent = addresses.length - failed.length
+    if (sent > 0) {
+      toast.success(
+        sent === 1 && addresses.length === 1
+          ? `Invitation sent to ${addresses[0]}.`
+          : `${sent} invitation${sent === 1 ? "" : "s"} sent.`
+      )
+    }
+    setEmail(failed.join(", "))
+    setError(errors.length ? errors.join(" ") : null)
+    setWorking(false)
+  }
+
+  async function onResend(address: string, inviteRole: Role) {
     try {
-      await invite({ email: address, role })
-      toast.success(`Invitation sent to ${address}.`)
-      setEmail("")
+      // A new invitation replaces the pending one and sends a fresh email.
+      await invite({ email: address, role: inviteRole })
+      toast.success(`Sent the invitation to ${address} again.`)
     } catch (reason) {
-      setError(messageFromError(reason, "Could not send the invitation."))
-    } finally {
-      setWorking(false)
+      toast.error(messageFromError(reason, "Could not resend the invitation."))
     }
   }
 
@@ -206,15 +269,15 @@ function InviteMembers() {
     >
       <form className="flex flex-wrap items-end gap-3" onSubmit={onSubmit}>
         <div className="grid min-w-56 flex-1 gap-2">
-          <Label htmlFor="invite-email">Email address</Label>
+          <Label htmlFor="invite-email">Email addresses</Label>
           <Input
             autoComplete="off"
             id="invite-email"
             maxLength={254}
             onChange={(event) => setEmail(event.target.value)}
-            placeholder="name@example.com"
+            placeholder="name@example.com, other@example.com"
             required
-            type="email"
+            type="text"
             value={email}
           />
         </div>
@@ -223,8 +286,13 @@ function InviteMembers() {
           onChange={setRole}
           value={role}
         />
-        <Button disabled={working || !email.trim()} type="submit">
-          <Send /> {working ? "Sending…" : "Send invite"}
+        <Button disabled={working || addresses.length === 0} type="submit">
+          <Send />{" "}
+          {working
+            ? "Sending…"
+            : addresses.length > 1
+              ? `Send ${addresses.length} invites`
+              : "Send invite"}
         </Button>
       </form>
       <FormError message={error} />
@@ -241,6 +309,15 @@ function InviteMembers() {
                   {invitation.email}
                 </span>
                 <Badge variant="secondary">{roleLabels[invitation.role]}</Badge>
+                <Button
+                  onClick={() =>
+                    void onResend(invitation.email, invitation.role)
+                  }
+                  size="sm"
+                  variant="ghost"
+                >
+                  Resend
+                </Button>
                 <Button
                   aria-label={`Withdraw the invitation for ${invitation.email}`}
                   onClick={() => void onRevoke(invitation._id)}

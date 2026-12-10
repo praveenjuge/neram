@@ -9,6 +9,7 @@ import type { Id } from "@neram/convex/data-model"
 import { messageFromError } from "@/lib/errors"
 import {
   archiveProjectOptimistic,
+  unarchiveProjectOptimistic,
   updateProjectOptimistic,
 } from "@/lib/optimistic"
 import {
@@ -65,6 +66,9 @@ export function EditProjectDialog({
   const archiveProject = useMutation(api.projects.archive).withOptimisticUpdate(
     archiveProjectOptimistic
   )
+  const unarchiveProject = useMutation(
+    api.projects.unarchive
+  ).withOptimisticUpdate(unarchiveProjectOptimistic)
   const [open, setOpen] = useControlledOpen(openProp, onOpenChange)
   const [nextName, setNextName] = useState(name)
   const [nextIcon, setNextIcon] = useState<ProjectIconName>(
@@ -117,7 +121,19 @@ export function EditProjectDialog({
   function onArchive() {
     // Optimistic archive moves the card out immediately; close and let it run.
     void archiveProject({ projectId: id })
-      .then(() => toast.success(`Archived ${name}.`))
+      .then(() =>
+        toast.success(`Archived ${name}.`, {
+          action: {
+            label: "Undo",
+            onClick: () =>
+              void unarchiveProject({ projectId: id }).catch((error) =>
+                toast.error(
+                  messageFromError(error, "Could not unarchive the project.")
+                )
+              ),
+          },
+        })
+      )
       .catch((error) =>
         toast.error(messageFromError(error, "Could not archive the project."))
       )

@@ -24,6 +24,8 @@ import { TaskCard } from "./task-card"
 import { NewTaskDialog } from "./new-task-dialog"
 
 const DONE_PREVIEW = 5
+/** Columns longer than this render off-screen cards lazily. */
+const LEAN_AFTER = 40
 
 export function KanbanBoard({
   tasks,
@@ -160,6 +162,7 @@ export function KanbanBoard({
                     }
                     onOpen={() => onOpenTask(task._id)}
                     onPointerEnter={() => prefetchTask(task._id)}
+                    lean={shownTasks.length > LEAN_AFTER}
                     action={renderTaskAction?.(task)}
                     showProject={showProject}
                     task={task}
