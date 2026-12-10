@@ -40,7 +40,7 @@ struct MyTasksView: View {
     .toolbar {
       AccountToolbar()
       ToolbarItem(placement: .primaryAction) {
-        Button("New Task", systemImage: "plus") { creating = true }
+        Button("New Task", image: .vadivam("plus")) { creating = true }
           .disabled(!session.isConnected)
       }
     }

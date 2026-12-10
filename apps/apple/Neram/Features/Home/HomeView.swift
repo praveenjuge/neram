@@ -20,7 +20,7 @@ struct HomeView: View {
       LiveContent(live: projects) { projects in
         if projects.isEmpty {
           ContentUnavailableView {
-            Label("No projects yet", systemImage: "folder")
+            Label("No projects yet", largeVadivam: "folder")
           } description: {
             Text("Create your first project to open a kanban board.")
           } actions: {
@@ -34,7 +34,7 @@ struct HomeView: View {
               ProjectRow(project: project)
             }
             .swipeActions {
-              Button("Edit", systemImage: "pencil") { editing = project }
+              Button("Edit", image: .vadivam("pencil")) { editing = project }
             }
             .contextMenu { menu(for: project) }
           }
@@ -45,14 +45,14 @@ struct HomeView: View {
       .toolbar {
         AccountToolbar()
         ToolbarItem(placement: .primaryAction) {
-          Menu("Add", systemImage: "plus") {
-            Button("New Project", systemImage: "folder.badge.plus") { creating = true }
+          Menu("Add", image: .vadivam("plus")) {
+            Button("New Project", image: .vadivam("folder-plus")) { creating = true }
             if isAdmin {
-              Button("Share Projects", systemImage: "person.badge.plus") { inviting = true }
+              Button("Share Projects", image: .vadivam("user-plus")) { inviting = true }
             }
             if isAdmin {
               Divider()
-              Button("Archived Projects", systemImage: "archivebox") { path.append(.archived) }
+              Button("Archived Projects", image: .vadivam("archive")) { path.append(.archived) }
             }
           }
           .disabled(!session.isConnected)
@@ -91,9 +91,9 @@ struct HomeView: View {
   }
 
   @ViewBuilder private func menu(for project: ProjectSummary) -> some View {
-    Button("Edit", systemImage: "pencil") { editing = project }
+    Button("Edit", image: .vadivam("pencil")) { editing = project }
     if project.role == .admin {
-      Button("Archive", systemImage: "archivebox", role: .destructive) { archiving = project }
+      Button("Archive", image: .vadivam("archive"), role: .destructive) { archiving = project }
     }
   }
 }

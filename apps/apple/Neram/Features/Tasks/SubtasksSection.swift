@@ -27,7 +27,7 @@ struct SubtasksSection: View {
       ForEach(rows) { subtask in
         SubtaskRow(subtask: subtask) { call in await run(call) }
           .swipeActions {
-            Button("Delete", systemImage: "trash", role: .destructive) {
+            Button("Delete", image: .vadivam("trash"), role: .destructive) {
               Task { await run(Calls.removeSubtask(subtask.id)) }
             }
           }
@@ -87,7 +87,7 @@ private struct SubtaskRow: View {
       Button {
         Task { await run(Calls.setSubtaskCompleted(subtask.id, !subtask.completed)) }
       } label: {
-        Image(systemName: subtask.completed ? "checkmark.circle.fill" : "circle")
+        VadivamIcon(subtask.completed ? "circle-check" : "circle", solid: subtask.completed)
           .foregroundStyle(subtask.completed ? Color.accentColor : .secondary)
       }
       .buttonStyle(.borderless)

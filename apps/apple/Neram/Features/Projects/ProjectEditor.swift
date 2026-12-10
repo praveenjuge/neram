@@ -89,7 +89,7 @@ struct ProjectEditor: View {
       }
       Spacer()
       if case .create = mode {
-        Button("Shuffle", systemImage: "shuffle", action: shuffle)
+        Button("Shuffle", image: .vadivam("shuffle"), action: shuffle)
           .labelStyle(.iconOnly)
           .buttonStyle(.borderless)
       }
@@ -107,7 +107,7 @@ struct ProjectEditor: View {
             .frame(width: 30, height: 30)
             .overlay {
               if option.key == color {
-                Image(systemName: "checkmark").font(.caption.bold()).foregroundStyle(.white)
+                VadivamIcon("check", size: 14, relativeTo: .caption).foregroundStyle(.white)
               }
             }
         }
@@ -132,7 +132,7 @@ struct ProjectEditor: View {
             Button {
               icon = option.key
             } label: {
-              Image(systemName: option.symbol)
+              VadivamIcon(option.iconName)
                 .frame(width: 36, height: 36)
                 .foregroundStyle(option.key == icon ? Color(ProjectStyle.color(color)) : .primary)
                 .background(

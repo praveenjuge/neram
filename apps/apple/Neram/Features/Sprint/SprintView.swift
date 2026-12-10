@@ -26,7 +26,7 @@ struct SprintView: View {
         activeSprint(current)
       } else {
         ContentUnavailableView {
-          Label("Choose what matters now", systemImage: "scope")
+          Label("Choose what matters now", largeVadivam: "iteration-ccw")
         } description: {
           Text(
             "Start an optional Sprint with an empty focus list. Your projects and Backlog keep working even when no Sprint is active."
@@ -42,9 +42,9 @@ struct SprintView: View {
     .toolbar {
       AccountToolbar()
       ToolbarItem(placement: .primaryAction) {
-        Menu("Sprint", systemImage: "ellipsis") {
-          Button("History", systemImage: "clock.arrow.circlepath") { sheet = .history }
-          Button("Default Duration", systemImage: "calendar") { sheet = .duration }
+        Menu("Sprint", image: .vadivam("ellipsis")) {
+          Button("History", image: .vadivam("rotate-ccw-clock")) { sheet = .history }
+          Button("Default Duration", image: .vadivam("calendar")) { sheet = .duration }
         }
       }
     }
@@ -72,7 +72,7 @@ struct SprintView: View {
       tasks: open, moves: moves, statuses: [.todo, .inProgress], showsProject: true,
       rowActions: { task in
         AnyView(
-          Button("Return to Backlog", systemImage: "arrow.uturn.backward") {
+          Button("Return to Backlog", image: .vadivam("undo-2")) {
             Task {
               await action.run { () async throws(NeramError) in
                 try await session.client.run(Calls.returnToBacklog([task.id]))
@@ -100,10 +100,10 @@ struct SprintView: View {
           Text("\(done) of \(current.tasks.count) completed").font(.caption)
         }
         HStack {
-          Button("Add Task", systemImage: "plus") { sheet = .newTask }
-          Button("Add from Backlog", systemImage: "text.badge.plus") { sheet = .backlog }
+          Button("Add Task", image: .vadivam("plus")) { sheet = .newTask }
+          Button("Add from Backlog", image: .vadivam("list-plus")) { sheet = .backlog }
           Spacer()
-          Button("End Sprint", systemImage: "stop.fill", role: .destructive) {
+          Button("End Sprint", image: .vadivamSolid("square"), role: .destructive) {
             confirmingEnd = true
           }
           // Attached to the button so the popover points at it.

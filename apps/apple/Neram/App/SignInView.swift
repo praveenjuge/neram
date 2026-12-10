@@ -23,7 +23,7 @@ struct SignInView: View {
 
   var body: some View {
     ContentUnavailableView {
-      Label("Neram", systemImage: "checklist")
+      Label("Neram", largeVadivam: "list-todo")
     } description: {
       VStack(spacing: 8) {
         Text("Plan projects and Sprints with your team.")
@@ -70,7 +70,7 @@ struct WaitingForBrowserView: View {
 
   var body: some View {
     ContentUnavailableView {
-      Label("Finish signing in", systemImage: "safari")
+      Label("Finish signing in", largeVadivam: "compass")
     } description: {
       Text("Approve Neram in the browser, then come back here.")
     } actions: {

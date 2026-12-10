@@ -27,7 +27,7 @@ struct InviteView: View {
           Text("Invite someone to this workspace. They can view and work on every project.")
         }
         if let sentTo {
-          Label("Invitation sent to \(sentTo).", systemImage: "checkmark.circle")
+          Label("Invitation sent to \(sentTo).", vadivam: "circle-check")
             .foregroundStyle(.green)
         }
       }

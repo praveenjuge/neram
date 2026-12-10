@@ -86,14 +86,14 @@ struct TaskBoard<Header: View>: View {
       }
       .swipeActions(edge: .leading) {
         ForEach(statuses.filter { $0 != task.status }) { target in
-          Button(target.label, systemImage: target.symbol) { move(task, to: target) }
+          Button(target.label, image: target.icon) { move(task, to: target) }
             .tint(target == .done ? .accentColor : .gray)
         }
       }
       .contextMenu {
-        Menu("Move To", systemImage: "arrow.right.circle") {
+        Menu("Move To", image: .vadivam("arrow-right-left")) {
           ForEach(statuses.filter { $0 != task.status }) { target in
-            Button(target.label, systemImage: target.symbol) { move(task, to: target) }
+            Button(target.label, image: target.icon) { move(task, to: target) }
           }
         }
         rowActions(task)

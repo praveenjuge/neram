@@ -2,13 +2,16 @@ import NeramKit
 import SwiftUI
 
 extension TaskStatus {
-  var symbol: String {
+  /// The Vadivam icon for this status, matching the web board.
+  var iconName: String {
     switch self {
     case .todo: "circle"
-    case .inProgress: "circle.dotted.circle"
-    case .done: "checkmark.circle.fill"
+    case .inProgress: "circle-dot"
+    case .done: "circle-check"
     }
   }
+
+  var icon: ImageResource { self == .done ? .vadivamSolid(iconName) : .vadivam(iconName) }
 }
 
 /// One task line: status, title, due date, project (on cross-project lists),
@@ -19,7 +22,7 @@ struct TaskRow: View {
 
   var body: some View {
     HStack(alignment: .firstTextBaseline, spacing: 10) {
-      Image(systemName: task.status.symbol)
+      VadivamIcon(task.status.iconName, solid: task.status == .done, size: 18)
         .foregroundStyle(task.status == .done ? Color.accentColor : .secondary)
         .accessibilityLabel(task.status.label)
       VStack(alignment: .leading, spacing: 4) {
@@ -41,23 +44,26 @@ struct TaskRow: View {
     if hasMeta {
       HStack(spacing: 10) {
         if let due = task.dueDate {
-          Label(DueDate.display(due), systemImage: "calendar")
+          Label(DueDate.display(due), vadivam: "calendar", size: 13, relativeTo: .caption)
         }
         if showsProject, let project = task.projectName {
           Label {
             Text(project)
           } icon: {
-            Image(systemName: ProjectStyle.icon(task.projectIcon).symbol)
+            VadivamIcon(
+              ProjectStyle.icon(task.projectIcon).iconName, size: 13, relativeTo: .caption)
               .foregroundStyle(Color(ProjectStyle.color(task.projectColor)))
           }
         }
         if task.totalSubtasks > 0 {
           Label(
             "\(Int(task.completedSubtasks))/\(Int(task.totalSubtasks))",
-            systemImage: "checklist")
+            vadivam: "list-checks", size: 13, relativeTo: .caption)
         }
         if task.activeCommentCount > 0 {
-          Label("\(Int(task.activeCommentCount))", systemImage: "bubble.left")
+          Label(
+            "\(Int(task.activeCommentCount))", vadivam: "message-square", size: 13,
+            relativeTo: .caption)
         }
       }
       .font(.caption)

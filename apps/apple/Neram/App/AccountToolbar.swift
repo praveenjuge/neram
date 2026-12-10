@@ -31,16 +31,16 @@ private struct WorkspaceMenu: View {
           account.useWorkspace(workspace.organizationId)
         } label: {
           if workspace.organizationId == account.workspaceId {
-            Label(workspace.name, systemImage: "checkmark")
+            Label(workspace.name, image: .vadivam("check"))
           } else {
             Text(workspace.name)
           }
         }
       }
       Divider()
-      Button("New Workspace…", systemImage: "plus") { creating = true }
+      Button("New Workspace…", image: .vadivam("plus")) { creating = true }
     } label: {
-      Label(current?.name ?? "Workspace", systemImage: "square.stack")
+      Label(current?.name ?? "Workspace", image: .vadivam("square-stack"))
         .labelStyle(.titleAndIcon)
     }
     .task { await workspaces.run(on: session.client) }
@@ -103,14 +103,14 @@ private struct AccountMenu: View {
           Text(me.email ?? "Signed in")
         }
       }
-      Button("Sign Out", systemImage: "rectangle.portrait.and.arrow.right") {
+      Button("Sign Out", image: .vadivam("log-out")) {
         Task { await account.signOut() }
       }
     } label: {
       if let me = me.value ?? nil {
         UserAvatar(name: me.email ?? "?", size: 28)
       } else {
-        Image(systemName: "person.crop.circle")
+        Image(.vadivam("circle-user"))
       }
     }
     .accessibilityLabel("Account")

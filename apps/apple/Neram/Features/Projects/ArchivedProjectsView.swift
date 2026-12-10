@@ -11,15 +11,19 @@ struct ArchivedProjectsView: View {
   var body: some View {
     Group {
       if let error = archived.error, archived.items.isEmpty {
-        ContentUnavailableView(
-          "Couldn't load archived projects", systemImage: "exclamationmark.triangle",
-          description: Text(error.localizedDescription))
+        ContentUnavailableView {
+          Label("Couldn't load archived projects", largeVadivam: "triangle-exclamation-point")
+        } description: {
+          Text(error.localizedDescription)
+        }
       } else if archived.status == .loadingFirstPage {
         ProgressView()
       } else if archived.items.isEmpty {
-        ContentUnavailableView(
-          "No archived projects", systemImage: "archivebox",
-          description: Text("Archive a project from its menu to tuck it away here."))
+        ContentUnavailableView {
+          Label("No archived projects", largeVadivam: "archive")
+        } description: {
+          Text("Archive a project from its menu to tuck it away here.")
+        }
       } else {
         List {
           ForEach(archived.items) { project in
@@ -35,17 +39,17 @@ struct ArchivedProjectsView: View {
               }
             }
             .swipeActions {
-              Button("Delete", systemImage: "trash", role: .destructive) { deleting = project }
-              Button("Unarchive", systemImage: "tray.and.arrow.up") {
+              Button("Delete", image: .vadivam("trash"), role: .destructive) { deleting = project }
+              Button("Unarchive", image: .vadivam("archive-arrow-up")) {
                 Task { await unarchive(project) }
               }
               .tint(.accentColor)
             }
             .contextMenu {
-              Button("Unarchive", systemImage: "tray.and.arrow.up") {
+              Button("Unarchive", image: .vadivam("archive-arrow-up")) {
                 Task { await unarchive(project) }
               }
-              Button("Delete", systemImage: "trash", role: .destructive) { deleting = project }
+              Button("Delete", image: .vadivam("trash"), role: .destructive) { deleting = project }
             }
           }
           PageFooter(query: archived)

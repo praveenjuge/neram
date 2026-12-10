@@ -132,7 +132,7 @@ struct ProjectPicker: View {
         Label {
           Text(project.name)
         } icon: {
-          Image(systemName: ProjectStyle.icon(project.icon).symbol)
+          Image(.vadivam(ProjectStyle.icon(project.icon).iconName))
         }
         .tag(Optional(project.id))
       }
@@ -150,13 +150,13 @@ struct DueDateField: View {
         DatePicker(
           "Due Date", selection: Binding(get: { current }, set: { date = $0 }),
           displayedComponents: .date)
-        Button("Remove Due Date", systemImage: "xmark.circle.fill") { date = nil }
+        Button("Remove Due Date", image: .vadivamSolid("circle-x")) { date = nil }
           .labelStyle(.iconOnly)
           .buttonStyle(.borderless)
           .foregroundStyle(.secondary)
       }
     } else {
-      Button("Add Due Date", systemImage: "calendar") { date = .now }
+      Button("Add Due Date", image: .vadivam("calendar")) { date = .now }
     }
   }
 }

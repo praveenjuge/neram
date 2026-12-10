@@ -52,10 +52,11 @@ struct TaskView: View {
       if let current = value.flatMap({ moves.apply([$0]).first }) {
         form(current)
       } else {
-        ContentUnavailableView(
-          "Task unavailable", systemImage: "questionmark.square.dashed",
-          description: Text(
-            "It was deleted, moved somewhere you cannot access, or the link is invalid."))
+        ContentUnavailableView {
+          Label("Task unavailable", largeVadivam: "square-dashed")
+        } description: {
+          Text("It was deleted, moved somewhere you cannot access, or the link is invalid.")
+        }
       }
     }
     .navigationTitle("Task")
@@ -104,7 +105,7 @@ struct TaskView: View {
         if let conflict = conflicts[field] {
           Section {
             Label(
-              "The \(field.rawValue) changed elsewhere.", systemImage: "exclamationmark.triangle")
+              "The \(field.rawValue) changed elsewhere.", vadivam: "triangle-exclamation-point")
             HStack {
               Button("Use Latest") { conflicts[field] = nil }
               Spacer()
@@ -126,7 +127,7 @@ struct TaskView: View {
         ProjectPicker(selection: projectBinding(task), projects: projects.value ?? [])
         Picker("Status", selection: statusBinding(task)) {
           ForEach(TaskStatus.allCases) { status in
-            Label(status.label, systemImage: status.symbol).tag(status)
+            Label(status.label, image: status.icon).tag(status)
           }
         }
         AssigneePicker(
@@ -144,8 +145,8 @@ struct TaskView: View {
     .disabled(!session.isConnected)
     .toolbar {
       ToolbarItem(placement: .primaryAction) {
-        Menu("More", systemImage: "ellipsis") {
-          Button("Delete Task…", systemImage: "trash", role: .destructive) {
+        Menu("More", image: .vadivam("ellipsis")) {
+          Button("Delete Task…", image: .vadivam("trash"), role: .destructive) {
             confirmingDelete = true
           }
         }

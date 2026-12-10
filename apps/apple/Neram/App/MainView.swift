@@ -13,23 +13,25 @@ struct MainView: View {
 
   var body: some View {
     TabView(selection: $selection) {
-      Tab("Tasks", systemImage: "checklist", value: Section.tasks) {
+      Tab("Tasks", image: "vadivam-list-todo", value: Section.tasks) {
         NavigationStack(path: path(.tasks)) { MyTasksView().appDestinations() }
       }
-      Tab("Sprint", systemImage: "scope", value: Section.sprint) {
+      Tab("Sprint", image: "vadivam-iteration-ccw", value: Section.sprint) {
         NavigationStack(path: path(.sprint)) { SprintView().appDestinations() }
       }
-      Tab("Projects", systemImage: "folder", value: Section.home) {
+      Tab("Projects", image: "vadivam-folder", value: Section.home) {
         HomeView(path: path(.home))
       }
-      Tab("Activity", systemImage: "clock", value: Section.activity) {
+      Tab("Activity", image: "vadivam-activity", value: Section.activity) {
         NavigationStack(path: path(.activity)) { ActivityView().appDestinations() }
       }
     }
     .tabViewStyle(.sidebarAdaptable)
     .safeAreaInset(edge: .top, spacing: 0) {
       if !session.isConnected {
-        Label("Offline. Showing saved data; changes are paused.", systemImage: "wifi.slash")
+        Label(
+          "Offline. Showing saved data; changes are paused.", vadivam: "wifi-off", size: 15,
+          relativeTo: .footnote)
           .font(.footnote)
           .frame(maxWidth: .infinity)
           .padding(.vertical, 6)

@@ -2,7 +2,8 @@ import Foundation
 
 /// Project icons and colors. Keys are the web's stable identifiers stored in
 /// Convex (apps/web/src/lib/project-icons.ts and project-colors.ts); each icon
-/// maps to the closest SF Symbol. Unknown keys fall back to the defaults, as on
+/// maps to the same Vadivam icon the web renders, bundled in the app's asset
+/// catalog as "vadivam-<name>". Unknown keys fall back to the defaults, as on
 /// the web.
 public enum ProjectStyle {
   public static let defaultIcon = "folder-kanban"
@@ -10,7 +11,8 @@ public enum ProjectStyle {
 
   public struct Icon: Hashable, Sendable, Identifiable {
     public let key: String
-    public let symbol: String
+    /// The Vadivam icon name (vadivam.praveenjuge.com), the same glyph the web uses.
+    public let iconName: String
     public var id: String { key }
     /// Search label, matching the web picker: hyphens become spaces.
     public var label: String { key.replacingOccurrences(of: "-", with: " ") }
@@ -25,7 +27,7 @@ public enum ProjectStyle {
   }
 
   /// Picker order matches the web.
-  public static let icons: [Icon] = iconTable.map { Icon(key: $0.0, symbol: $0.1) }
+  public static let icons: [Icon] = iconTable.map { Icon(key: $0.0, iconName: $0.1) }
   public static let colors: [Color] = colorTable.map { Color(key: $0.0, hex: $0.1) }
 
   public static func icon(_ key: String?) -> Icon {
@@ -50,63 +52,58 @@ public enum ProjectStyle {
 
   private static let iconTable: [(String, String)] = [
     // Boards & planning
-    ("folder-kanban", "rectangle.split.3x1"), ("list-checks", "checklist"),
-    ("layout-grid", "square.grid.2x2"), ("check-check", "checkmark.circle"),
-    ("folder", "folder"), ("archive", "archivebox"), ("inbox", "tray"),
-    ("clipboard", "clipboard"), ("clipboard-list", "list.bullet.clipboard"),
-    ("sticky-note", "note.text"), ("notebook-pen", "square.and.pencil"),
-    ("file-text", "doc.text"), ("calendar", "calendar"),
-    ("calendar-days", "calendar.badge.clock"), ("timer", "timer"), ("pin", "pin"),
-    ("tag", "tag"), ("hash", "number"), ("flag", "flag"), ("bookmark", "bookmark"),
-    ("target", "target"), ("briefcase", "briefcase"),
+    ("folder-kanban", "folder-kanban"), ("list-checks", "list-checks"),
+    ("layout-grid", "layout-grid"), ("check-check", "check-check"), ("folder", "folder"),
+    ("archive", "archive"), ("inbox", "inbox"), ("clipboard", "clipboard"),
+    ("clipboard-list", "clipboard-list"), ("sticky-note", "sticky-note"),
+    ("notebook-pen", "notebook-pen"), ("file-text", "file-text"), ("calendar", "calendar"),
+    ("calendar-days", "calendar-days"), ("timer", "timer"), ("pin", "pin"), ("tag", "tag"),
+    ("hash", "hash"), ("flag", "flag"), ("bookmark", "bookmark"), ("target", "target"),
+    ("briefcase", "briefcase"),
     // Goals & energy
-    ("rocket", "paperplane"), ("star", "star"), ("sparkles", "sparkles"), ("zap", "bolt"),
-    ("flame", "flame"), ("trophy", "trophy"), ("medal", "medal"), ("award", "rosette"),
-    ("crown", "crown"), ("gem", "diamond"), ("diamond", "suit.diamond"), ("gift", "gift"),
-    ("heart", "heart"), ("smile", "face.smiling"), ("lightbulb", "lightbulb"),
-    ("compass", "safari"),
+    ("rocket", "rocket"), ("star", "star"), ("sparkles", "sparkles"), ("zap", "zap"),
+    ("flame", "flame"), ("trophy", "trophy"), ("medal", "medal"), ("award", "award"),
+    ("crown", "crown"), ("gem", "gem"), ("diamond", "diamond"), ("gift", "gift"),
+    ("heart", "heart"), ("smile", "face-slightly-smiling"), ("lightbulb", "lightbulb"),
+    ("compass", "compass"),
     // Engineering
-    ("code", "chevron.left.forwardslash.chevron.right"), ("terminal", "terminal"),
-    ("binary", "number.square"), ("git-branch", "arrow.triangle.branch"),
-    ("database", "cylinder.split.1x2"), ("server", "server.rack"), ("cpu", "cpu"),
-    ("component", "square.on.square"), ("layers", "square.3.layers.3d"),
-    ("box", "shippingbox"), ("boxes", "square.stack.3d.up"), ("package", "cube.box"),
-    ("bot", "desktopcomputer"), ("cog", "gearshape"), ("atom", "atom"), ("brain", "brain"),
-    ("bug", "ladybug"), ("activity", "waveform.path.ecg"), ("wrench", "wrench.adjustable"),
-    ("key", "key"), ("lock", "lock"),
+    ("code", "code"), ("terminal", "terminal"), ("binary", "binary"), ("git-branch", "git-branch"),
+    ("database", "database"), ("server", "server"), ("cpu", "cpu"), ("component", "component"),
+    ("layers", "layers"), ("box", "box"), ("boxes", "boxes"), ("package", "package"),
+    ("bot", "bot"), ("cog", "cog"), ("atom", "atom"), ("brain", "brain"), ("bug", "bug"),
+    ("activity", "activity"), ("wrench", "wrench"), ("key", "key"), ("lock", "lock"),
     // Design & media
-    ("pen-tool", "pencil.tip"), ("pencil", "pencil"), ("brush", "paintbrush.pointed"),
-    ("paintbrush", "paintbrush"), ("palette", "paintpalette"), ("shapes", "square.on.circle"),
-    ("ruler", "ruler"), ("scissors", "scissors"), ("image", "photo"), ("camera", "camera"),
-    ("aperture", "camera.aperture"), ("film", "film"), ("video", "video"), ("mic", "mic"),
-    ("music", "music.note"), ("headphones", "headphones"),
+    ("pen-tool", "pen-tool"), ("pencil", "pencil"), ("brush", "brush"),
+    ("paintbrush", "paintbrush"), ("palette", "palette"), ("shapes", "shapes"), ("ruler", "ruler"),
+    ("scissors", "scissors"), ("image", "image"), ("camera", "camera"), ("aperture", "aperture"),
+    ("film", "film"), ("video", "video"), ("mic", "mic"), ("music", "eighth-notes"),
+    ("headphones", "headphones"),
     // Communication & people
-    ("mail", "envelope"), ("message-square", "text.bubble"),
-    ("message-circle", "bubble.left"), ("send", "paperplane.fill"), ("phone", "phone"),
-    ("megaphone", "megaphone"), ("at-sign", "at"), ("bell", "bell"), ("users", "person.2"),
-    ("user", "person"), ("book-open", "book"), ("graduation-cap", "graduationcap"),
+    ("mail", "mail"), ("message-square", "message-square"), ("message-circle", "message-circle"),
+    ("send", "send"), ("phone", "phone"), ("megaphone", "megaphone"), ("at-sign", "at-sign"),
+    ("bell", "bell"), ("users", "users"), ("user", "user"), ("book-open", "book-open"),
+    ("graduation-cap", "graduation-cap"),
     // Places & weather
-    ("globe", "globe"), ("map", "map"), ("map-pin", "mappin.and.ellipse"),
-    ("plane", "airplane"), ("anchor", "ferry"), ("mountain", "mountain.2"), ("tent", "tent"),
-    ("house", "house"), ("cloud", "cloud"), ("sun", "sun.max"), ("moon", "moon"),
-    ("snowflake", "snowflake"), ("wind", "wind"), ("umbrella", "umbrella"),
+    ("globe", "globe"), ("map", "map"), ("map-pin", "map-pin"), ("plane", "plane"),
+    ("anchor", "anchor"), ("mountain", "mountain"), ("tent", "tent"), ("house", "house"),
+    ("cloud", "cloud"), ("sun", "sun"), ("moon", "moon"), ("snowflake", "snowflake"),
+    ("wind", "wind"), ("umbrella", "umbrella"),
     // Commerce
-    ("shopping-cart", "cart"), ("shopping-bag", "bag"), ("credit-card", "creditcard"),
-    ("wallet", "wallet.bifold"), ("dollar-sign", "dollarsign"), ("coins", "centsign.circle"),
-    ("line-chart", "chart.xyaxis.line"), ("ticket", "ticket"), ("truck", "truck.box"),
+    ("shopping-cart", "shopping-cart"), ("shopping-bag", "shopping-bag"),
+    ("credit-card", "credit-card"), ("wallet", "wallet"), ("dollar-sign", "dollar-sign"),
+    ("coins", "coins"), ("line-chart", "chart-line"), ("ticket", "ticket"), ("truck", "truck"),
     // Food & drink
-    ("coffee", "cup.and.saucer"), ("cup-soda", "takeoutbag.and.cup.and.straw"),
-    ("wine", "wineglass"), ("pizza", "fork.knife.circle"), ("cake", "birthday.cake"),
-    ("apple", "applelogo"), ("carrot", "carrot"), ("cherry", "circle.circle"),
-    ("croissant", "moon.haze"), ("ice-cream-cone", "snowflake.circle"),
-    ("salad", "leaf.circle"), ("utensils", "fork.knife"),
+    ("coffee", "coffee"), ("cup-soda", "cup-soda"), ("wine", "wine"), ("pizza", "pizza"),
+    ("cake", "cake"), ("apple", "apple"), ("carrot", "carrot"), ("cherry", "cherry"),
+    ("croissant", "croissant"), ("ice-cream-cone", "ice-cream-cone"), ("salad", "salad"),
+    ("utensils", "utensils"),
     // Play & sport
-    ("dumbbell", "dumbbell"), ("bike", "bicycle"), ("car", "car"),
-    ("gamepad-2", "gamecontroller"), ("puzzle", "puzzlepiece"), ("swords", "figure.fencing"),
-    ("shield", "shield"), ("ghost", "theatermasks"), ("wifi", "wifi"),
+    ("dumbbell", "dumbbell"), ("bike", "person-cycling"), ("car", "car"),
+    ("gamepad-2", "gamepad-2"), ("puzzle", "puzzle"), ("swords", "swords"), ("shield", "shield"),
+    ("ghost", "ghost"), ("wifi", "wifi"),
     // Nature & animals
-    ("leaf", "leaf"), ("sprout", "camera.macro"), ("trees", "tree"), ("feather", "leaf.fill"),
-    ("bird", "bird"), ("cat", "cat"), ("dog", "dog"), ("fish", "fish"), ("rabbit", "hare"),
-    ("paw-print", "pawprint"), ("beaker", "flask"),
+    ("leaf", "leaf"), ("sprout", "sprout"), ("trees", "trees"), ("feather", "feather"),
+    ("bird", "bird"), ("cat", "cat"), ("dog", "dog"), ("fish", "fish"), ("rabbit", "rabbit"),
+    ("paw-print", "paw-print"), ("beaker", "beaker"),
   ]
 }

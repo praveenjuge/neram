@@ -65,7 +65,7 @@ private struct WorkspaceUnavailableView: View {
 
   var body: some View {
     ContentUnavailableView {
-      Label("Couldn't open this workspace", systemImage: "exclamationmark.triangle")
+      Label("Couldn't open this workspace", largeVadivam: "triangle-exclamation-point")
     } description: {
       Text(message)
     } actions: {

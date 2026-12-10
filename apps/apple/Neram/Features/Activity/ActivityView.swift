@@ -34,15 +34,19 @@ struct ActivityView: View {
   var body: some View {
     Group {
       if let error = feed.error, feed.items.isEmpty {
-        ContentUnavailableView(
-          "Couldn't load activity", systemImage: "exclamationmark.triangle",
-          description: Text(error.localizedDescription))
+        ContentUnavailableView {
+          Label("Couldn't load activity", largeVadivam: "triangle-exclamation-point")
+        } description: {
+          Text(error.localizedDescription)
+        }
       } else if feed.status == .loadingFirstPage {
         ProgressView()
       } else if feed.items.isEmpty {
-        ContentUnavailableView(
-          "No activity yet", systemImage: "clock",
-          description: Text("Actions across this workspace will show up here."))
+        ContentUnavailableView {
+          Label("No activity yet", largeVadivam: "activity")
+        } description: {
+          Text("Actions across this workspace will show up here.")
+        }
       } else {
         List {
           ForEach(days) { group in

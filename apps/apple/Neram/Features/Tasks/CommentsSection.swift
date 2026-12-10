@@ -205,12 +205,12 @@ private struct CommentNode: View {
         .lineLimit(1)
       Spacer(minLength: 0)
       if canEdit || canDelete {
-        Menu("Comment Actions", systemImage: "ellipsis") {
+        Menu("Comment Actions", image: .vadivam("ellipsis")) {
           if canEdit {
-            Button("Edit", systemImage: "pencil") { context.perform(.edit(comment)) }
+            Button("Edit", image: .vadivam("pencil")) { context.perform(.edit(comment)) }
           }
           if canDelete {
-            Button("Delete", systemImage: "trash", role: .destructive) {
+            Button("Delete", image: .vadivam("trash"), role: .destructive) {
               confirmingDelete = true
             }
           }
@@ -365,7 +365,7 @@ private struct LoadErrorRow: View {
 
   var body: some View {
     HStack {
-      Label(error.localizedDescription, systemImage: "exclamationmark.triangle")
+      Label(error.localizedDescription, vadivam: "triangle-exclamation-point")
         .foregroundStyle(.secondary)
       Spacer()
       Button("Try Again", action: retry)

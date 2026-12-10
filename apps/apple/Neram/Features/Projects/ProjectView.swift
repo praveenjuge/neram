@@ -27,19 +27,21 @@ struct ProjectView: View {
         .navigationTitle(project.name)
         .toolbar {
           ToolbarItem(placement: .primaryAction) {
-            Menu("Project", systemImage: "ellipsis") {
-              Button("Edit Project", systemImage: "pencil") { editing = project }
+            Menu("Project", image: .vadivam("ellipsis")) {
+              Button("Edit Project", image: .vadivam("pencil")) { editing = project }
             }
           }
           ToolbarItem(placement: .primaryAction) {
-            Button("New Task", systemImage: "plus") { creating = true }
+            Button("New Task", image: .vadivam("plus")) { creating = true }
               .disabled(!session.isConnected)
           }
         }
       } else {
-        ContentUnavailableView(
-          "Project not found", systemImage: "folder.badge.questionmark",
-          description: Text("It may have been removed, or the link is incorrect."))
+        ContentUnavailableView {
+          Label("Project not found", largeVadivam: "folder-search")
+        } description: {
+          Text("It may have been removed, or the link is incorrect.")
+        }
       }
     }
     .sheet(isPresented: $creating) {

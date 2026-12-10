@@ -18,8 +18,10 @@ struct ProjectBadge: View {
 
   var body: some View {
     let tint = Color(ProjectStyle.color(color))
-    Image(systemName: ProjectStyle.icon(icon).symbol)
-      .font(.system(size: size * 0.5, weight: .medium))
+    Image(.vadivam(ProjectStyle.icon(icon).iconName))
+      .resizable()
+      .scaledToFit()
+      .frame(width: size * 0.5, height: size * 0.5)
       .foregroundStyle(tint)
       .frame(width: size, height: size)
       .background(tint.opacity(0.15), in: .rect(cornerRadius: size * 0.28))

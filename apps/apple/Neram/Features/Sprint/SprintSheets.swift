@@ -172,7 +172,7 @@ struct BacklogPickerView: View {
                   Label {
                     Text(task.title)
                   } icon: {
-                    Image(systemName: isSelected ? "checkmark.circle.fill" : "circle")
+                    VadivamIcon(isSelected ? "circle-check" : "circle", solid: isSelected)
                       .foregroundStyle(
                         isSelected ? AnyShapeStyle(.tint) : AnyShapeStyle(.secondary))
                   }
