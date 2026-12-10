@@ -42,7 +42,7 @@ function ArchivedPage() {
   )
 
   return (
-    <section className="mx-auto grid w-full max-w-7xl gap-5 p-5">
+    <section className="mx-auto grid w-full max-w-7xl grid-cols-1 gap-5 p-5">
       <div className="grid gap-1">
         <Link
           className="flex w-fit items-center gap-1 text-sm text-muted-foreground transition hover:text-foreground"

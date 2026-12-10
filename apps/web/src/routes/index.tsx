@@ -94,7 +94,7 @@ function HomePage() {
         {/* Hero */}
         <section className="mx-auto max-w-6xl px-5 pt-12 pb-10 md:pt-16">
           <div className="mx-auto flex max-w-2xl flex-col items-center text-center">
-            <h1 className="font-display text-4xl leading-none font-medium tracking-tight md:text-5xl">
+            <h1 className="font-display text-4xl leading-none font-medium tracking-tight text-balance md:text-5xl">
               Work that stays
               <br />
               <span className="font-light text-muted-foreground">

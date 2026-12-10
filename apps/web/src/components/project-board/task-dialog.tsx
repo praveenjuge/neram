@@ -215,7 +215,8 @@ function InlineFields({ task }: { task: TaskDetail }) {
     <section className="grid gap-2">
       <Input
         aria-label="Task title"
-        className="font-heading font-medium"
+        // Below lg the close button sits over the title's right edge.
+        className="w-[calc(100%-2.5rem)] font-heading font-medium lg:w-full"
         maxLength={120}
         onBlur={() => {
           setEditingTitle(false)
@@ -321,7 +322,8 @@ function TaskMetadata({
   return (
     <aside className="border-t bg-muted/25 p-4 text-sm lg:border-t-0 lg:border-l">
       <div className="grid gap-3 lg:sticky lg:top-0">
-        <div className="grid gap-2">
+        {/* Leave room for the dialog's close button in the top-right corner. */}
+        <div className="grid gap-2 lg:pr-9">
           <Label>Status</Label>
           <Select
             onValueChange={(value) => void changeStatus(value as Status)}

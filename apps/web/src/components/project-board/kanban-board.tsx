@@ -53,7 +53,7 @@ export function KanbanBoard({
   return (
     <div
       className={cn(
-        "grid gap-3",
+        "grid grid-cols-1 gap-3",
         visibleColumns.length === 2 ? "lg:grid-cols-2" : "lg:grid-cols-3"
       )}
     >
@@ -66,7 +66,7 @@ export function KanbanBoard({
           <section
             aria-label={`${column.label} column`}
             className={cn(
-              "flex min-h-72 flex-col gap-3 rounded-[min(var(--radius-4xl),24px)] bg-muted/40 p-3 transition-colors",
+              "flex min-h-40 flex-col gap-3 rounded-[min(var(--radius-4xl),24px)] bg-muted/40 p-3 transition-colors lg:min-h-72",
               isOver && "bg-muted ring-2 ring-primary/40"
             )}
             data-testid={`column-${column.key}`}

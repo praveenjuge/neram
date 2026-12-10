@@ -18,11 +18,11 @@ export const Route = createRootRoute({
     meta: [
       { charSet: "utf-8" },
       { name: "viewport", content: "width=device-width, initial-scale=1" },
-      { title: "Neram — Quiet commitments for teams and agents" },
+      { title: "Neram" },
       {
         name: "description",
         content:
-          "Organization-wide projects and Sprints. Give your coding agent a workspace with CLI and MCP.",
+          "Projects hold all work. One optional Sprint keeps humans and agents focused on what matters now.",
       },
       { name: "theme-color", content: "#8ff044" },
       { property: "og:site_name", content: "Neram" },
@@ -36,8 +36,18 @@ export const Route = createRootRoute({
       { rel: "stylesheet", href: appCss },
       { rel: "manifest", href: "/manifest.webmanifest" },
       { rel: "icon", href: "/pwa-icon.svg", type: "image/svg+xml" },
-      { rel: "icon", href: "/pwa-192.png", sizes: "192x192", type: "image/png" },
-      { rel: "icon", href: "/pwa-512.png", sizes: "512x512", type: "image/png" },
+      {
+        rel: "icon",
+        href: "/pwa-192.png",
+        sizes: "192x192",
+        type: "image/png",
+      },
+      {
+        rel: "icon",
+        href: "/pwa-512.png",
+        sizes: "512x512",
+        type: "image/png",
+      },
       { rel: "apple-touch-icon", href: "/pwa-192.png", sizes: "192x192" },
     ],
   }),

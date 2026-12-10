@@ -75,7 +75,7 @@ export function TaskCard({
             title={task.title}
           />
           {task.totalSubtasks > 0 || task.activeCommentCount > 0 ? (
-            <div className="mt-2 flex items-center gap-3 pl-6 text-xs text-muted-foreground">
+            <div className="mt-1.5 flex items-center gap-3 pl-6.5 text-xs text-muted-foreground">
               {task.totalSubtasks > 0 ? (
                 <span className="flex items-center gap-1">
                   <ListChecks className="size-3.5" />

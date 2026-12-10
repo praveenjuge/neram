@@ -12,10 +12,10 @@ import {
 } from "@/components/project-board/board-shared"
 
 /**
- * A task rendered as a single horizontal line, reused everywhere a task is
- * listed (board cards, Tasks list, etc.). Layout, left to right:
- * status icon → title → due date → project (only when `project` is given,
- * i.e. outside a single-project view) → assignee avatar (only when assigned).
+ * A task as shown on board cards. The title wraps (board columns are narrow),
+ * and the details sit on a second line under it: due date → project (only
+ * when `project` is given, i.e. outside a single-project view) → assignee
+ * avatar (only when assigned).
  */
 export function TaskItem({
   status,
@@ -35,39 +35,46 @@ export function TaskItem({
 }) {
   const meta = statusMeta[status]
   const StatusIcon = meta.icon
+  const hasDetails = Boolean(dueDate || project || assigneeName)
   return (
-    <div className={cn("flex w-full items-center gap-2.5", className)}>
-      <StatusIcon
-        aria-label={meta.label}
-        className="size-4 shrink-0 text-muted-foreground"
-      />
-      <span className="min-w-0 flex-1 truncate text-sm font-medium">
-        {title}
-      </span>
-      {dueDate ? (
-        <span className="flex shrink-0 items-center gap-1 text-xs text-muted-foreground">
-          <CalendarClock className="size-3.5" />
-          {formatDueDate(dueDate)}
-        </span>
-      ) : null}
-      {project ? (
-        <span className="flex min-w-0 shrink items-center gap-1.5 text-xs text-muted-foreground">
-          <ProjectIcon
-            className={cn(
-              "size-3.5 shrink-0",
-              getProjectColorText(project.color)
-            )}
-            name={project.icon}
-          />
-          <span className="max-w-32 truncate">{project.name}</span>
-        </span>
-      ) : null}
-      {assigneeName ? (
-        <UserAvatar
-          className="size-5"
-          name={assigneeName}
-          title={`Assigned to ${assigneeName}`}
+    <div className={cn("grid w-full gap-1.5", className)}>
+      <div className="flex items-start gap-2.5">
+        <StatusIcon
+          aria-label={meta.label}
+          className="mt-0.5 size-4 shrink-0 text-muted-foreground"
         />
+        <span className="line-clamp-3 min-w-0 flex-1 text-sm font-medium break-words">
+          {title}
+        </span>
+      </div>
+      {hasDetails ? (
+        <div className="flex min-w-0 items-center gap-2.5 pl-6.5 text-xs text-muted-foreground">
+          {dueDate ? (
+            <span className="flex shrink-0 items-center gap-1">
+              <CalendarClock className="size-3.5" />
+              {formatDueDate(dueDate)}
+            </span>
+          ) : null}
+          {project ? (
+            <span className="flex min-w-0 items-center gap-1.5">
+              <ProjectIcon
+                className={cn(
+                  "size-3.5 shrink-0",
+                  getProjectColorText(project.color)
+                )}
+                name={project.icon}
+              />
+              <span className="truncate">{project.name}</span>
+            </span>
+          ) : null}
+          {assigneeName ? (
+            <UserAvatar
+              className="ml-auto size-5 shrink-0"
+              name={assigneeName}
+              title={`Assigned to ${assigneeName}`}
+            />
+          ) : null}
+        </div>
       ) : null}
     </div>
   )
