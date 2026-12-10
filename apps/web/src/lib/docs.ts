@@ -15,6 +15,7 @@ const NAV_ORDER = [
   "mcp",
   "concepts",
   "reference",
+  "support",
   "privacy",
   "terms",
 ]

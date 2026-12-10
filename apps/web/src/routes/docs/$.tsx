@@ -5,6 +5,7 @@ import {
   BookOpen,
   BookText,
   FileText,
+  LifeBuoy,
   Lightbulb,
   Lock,
   Plug,
@@ -66,6 +67,7 @@ const NAV_ICONS: Record<string, typeof BookOpen> = {
   mcp: Plug,
   concepts: Lightbulb,
   reference: BookText,
+  support: LifeBuoy,
   privacy: Lock,
   terms: Scale,
 }

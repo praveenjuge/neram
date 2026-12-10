@@ -6,11 +6,42 @@
 #                   Integrations → App Store Connect API)
 #   ASC_KEY_PATH    path to the AuthKey_<id>.p8 file
 #
+# Screenshots need the App Review demo account (the REVIEW_EMAIL and
+# REVIEW_CODE Convex env vars on production):
+#
+#   NERAM_REVIEW_EMAIL, NERAM_REVIEW_CODE
+#
 # Run with `bun run beta` from apps/apple, or the "Apple Release" workflow.
 
 default_platform(:ios)
 
 platform :ios do
+  desc "Take App Store screenshots on iPhone and iPad simulators (see Snapfile)"
+  lane :screenshots do
+    capture_screenshots(
+      launch_arguments: [
+        "-NeramReviewEmail #{ENV.fetch("NERAM_REVIEW_EMAIL")} " \
+          "-NeramReviewCode #{ENV.fetch("NERAM_REVIEW_CODE")}"
+      ]
+    )
+  end
+
+  desc "Upload the screenshots in fastlane/screenshots to App Store Connect"
+  lane :upload_screenshots do
+    api_key = app_store_connect_api_key(
+      key_id: ENV.fetch("ASC_KEY_ID"),
+      issuer_id: ENV.fetch("ASC_ISSUER_ID"),
+      key_filepath: File.expand_path(ENV.fetch("ASC_KEY_PATH"))
+    )
+    upload_to_app_store(
+      api_key: api_key,
+      skip_binary_upload: true,
+      skip_metadata: true,
+      overwrite_screenshots: true,
+      force: true
+    )
+  end
+
   desc "Build the iOS app and upload it to TestFlight for internal testers"
   lane :beta do
     key_id = ENV.fetch("ASC_KEY_ID")

@@ -106,16 +106,9 @@ public final class Account {
         return endSignIn("Couldn't finish signing in. Try again.")
       }
       do {
-        guard let me = try await http.query("users:me", token: accessToken, as: Me?.self) else {
+        guard try await adopt(accessToken: accessToken, refreshToken: refreshToken) else {
           return endSignIn("Couldn't finish signing in. Try again.")
         }
-        let current = try? await http.query(
-          "organizations:current", token: accessToken, as: CurrentWorkspace.self)
-        save(
-          StoredAuth(
-            session: StoredSession(
-              accessToken: accessToken, refreshToken: refreshToken, userKey: me.userKey,
-              workspaceId: current?.organization.organizationId)))
       } catch {
         // The request is used up, so a retry can only start over.
         endSignIn("Couldn't finish signing in. Check your connection and try again.")
@@ -128,6 +121,32 @@ public final class Account {
       // "pending" or "slow_down": not answered yet.
       break
     }
+  }
+
+  /// Stores a new session, opening the workspace the server last used.
+  /// Returns false when the tokens don't belong to a user.
+  private func adopt(accessToken: String, refreshToken: String) async throws(NeramError) -> Bool {
+    guard let me = try await http.query("users:me", token: accessToken, as: Me?.self) else {
+      return false
+    }
+    let current = try? await http.query(
+      "organizations:current", token: accessToken, as: CurrentWorkspace.self)
+    save(
+      StoredAuth(
+        session: StoredSession(
+          accessToken: accessToken, refreshToken: refreshToken, userKey: me.userKey,
+          workspaceId: current?.organization.organizationId)))
+    return true
+  }
+
+  /// Signs in the App Review demo account with its secret code, without the
+  /// browser. Only the screenshot UI test uses this; people sign in on the web.
+  public func signIn(reviewEmail: String, code: String) async throws(NeramError) {
+    let tokens = try await http.mutation(
+      "review:signIn", ["email": .string(reviewEmail), "code": .string(code)],
+      as: RefreshResult.Tokens.self)
+    guard try await adopt(accessToken: tokens.accessToken, refreshToken: tokens.refreshToken)
+    else { throw .unexpected("The demo account has no user.") }
   }
 
   /// Abandons a sign-in that is still open in the browser.

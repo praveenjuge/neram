@@ -8,6 +8,7 @@
  * @module
  */
 
+import type * as account from "../account.js";
 import type * as activity from "../activity.js";
 import type * as agent from "../agent.js";
 import type * as auth from "../auth.js";
@@ -21,6 +22,7 @@ import type * as model from "../model.js";
 import type * as organizationJobs from "../organizationJobs.js";
 import type * as organizations from "../organizations.js";
 import type * as projects from "../projects.js";
+import type * as review from "../review.js";
 import type * as sprintModel from "../sprintModel.js";
 import type * as sprintRollover from "../sprintRollover.js";
 import type * as sprintTime from "../sprintTime.js";
@@ -40,6 +42,7 @@ import type {
 } from "convex/server";
 
 declare const fullApi: ApiFromModules<{
+  account: typeof account;
   activity: typeof activity;
   agent: typeof agent;
   auth: typeof auth;
@@ -53,6 +56,7 @@ declare const fullApi: ApiFromModules<{
   organizationJobs: typeof organizationJobs;
   organizations: typeof organizations;
   projects: typeof projects;
+  review: typeof review;
   sprintModel: typeof sprintModel;
   sprintRollover: typeof sprintRollover;
   sprintTime: typeof sprintTime;

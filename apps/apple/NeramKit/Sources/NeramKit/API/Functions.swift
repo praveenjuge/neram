@@ -84,6 +84,12 @@ public enum Calls {
     Call(mutation: "workspaces:create", ["name": .string(name)])
   }
 
+  /// Deletes the signed-in account and ends all of its sessions. Solo
+  /// workspaces are deleted; in shared ones the person shows as "Deleted user".
+  public static func deleteAccount() -> Call<NoResult> {
+    Call(mutation: "account:deleteAccount", ["confirm": .bool(true)])
+  }
+
   /// Invites someone by email; returns the invitation's ID.
   public static func invite(email: String, role: OrganizationRole = .member) -> Call<String> {
     Call(

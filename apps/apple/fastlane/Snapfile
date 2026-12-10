@@ -1,0 +1,19 @@
+# App Store screenshots: `bundle exec fastlane screenshots` (see Fastfile).
+# 6.9" iPhone and 13" iPad are the sizes App Store Connect requires; it
+# scales them down for smaller devices.
+devices([
+  "iPhone 17 Pro Max",
+  "iPad Pro 13-inch (M5)"
+])
+languages(["en-US"])
+scheme("Neram")
+project("./Neram.xcodeproj")
+# Release talks to the production Convex deployment, where the demo
+# workspace lives.
+configuration("Release")
+only_testing(["NeramUITests/ScreenshotTests"])
+output_directory("./fastlane/screenshots")
+clear_previous_screenshots(true)
+override_status_bar(true)
+erase_simulator(true)
+xcargs("-onlyUsePackageVersionsFromResolvedFile")

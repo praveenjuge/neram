@@ -1,6 +1,7 @@
 import { createFileRoute, useNavigate } from "@tanstack/react-router"
+import { useAuthActions } from "@convex-dev/auth/react"
 import { useMutation } from "convex/react"
-import { useQuery } from "@/lib/query"
+import { clearSavedQueries, useQuery } from "@/lib/query"
 import type { FunctionReturnType } from "convex/server"
 import { Send, Trash as Trash2, X } from "vadivam-react"
 import { type FormEvent, type ReactNode, useState } from "react"
@@ -99,8 +100,9 @@ function SettingsPage() {
               "Members",
               "Leave workspace",
               "Delete workspace",
+              "Delete account",
             ]
-          : ["Members", "Leave workspace"]
+          : ["Members", "Leave workspace", "Delete account"]
         ).map((title) => (
           <a
             className="rounded-full px-2.5 py-1 text-muted-foreground transition-colors hover:bg-muted hover:text-foreground"
@@ -116,6 +118,7 @@ function SettingsPage() {
       <Members current={current} />
       <LeaveWorkspace />
       {isAdmin ? <DeleteWorkspace current={current} /> : null}
+      <DeleteAccount />
     </section>
   )
 }
@@ -503,6 +506,66 @@ function DeleteWorkspace({ current }: { current: Current }) {
           variant="destructive"
         >
           {working ? "Deleting…" : "Delete workspace"}
+        </Button>
+      </form>
+    </Section>
+  )
+}
+
+const DELETE_ACCOUNT_WORD = "delete"
+
+function DeleteAccount() {
+  const deleteAccount = useMutation(api.account.deleteAccount)
+  const { signOut } = useAuthActions()
+  const navigate = useNavigate()
+  const [confirmation, setConfirmation] = useState("")
+  const [working, setWorking] = useState(false)
+  const [error, setError] = useState<string | null>(null)
+
+  async function onSubmit(event: FormEvent<HTMLFormElement>) {
+    event.preventDefault()
+    setWorking(true)
+    setError(null)
+    try {
+      await deleteAccount({ confirm: true })
+    } catch (reason) {
+      setError(messageFromError(reason, "Could not delete your account."))
+      setWorking(false)
+      return
+    }
+    clearSavedQueries()
+    // The server already ended every session; this clears the local one.
+    await signOut().catch(() => undefined)
+    await navigate({ to: "/", reloadDocument: true })
+  }
+
+  return (
+    <Section
+      description="Deletes your account and signs you out everywhere. Workspaces where you’re the only member are deleted. In shared ones, your comments and history stay but show “Deleted user”, and if you’re the only admin, the longest-standing member becomes admin. This can’t be undone."
+      title="Delete account"
+    >
+      <form className="grid gap-3" onSubmit={onSubmit}>
+        <div className="grid gap-2">
+          <Label htmlFor="delete-account-confirmation">
+            Type <span className="font-mono">{DELETE_ACCOUNT_WORD}</span> to
+            confirm
+          </Label>
+          <Input
+            autoComplete="off"
+            className="max-w-sm"
+            id="delete-account-confirmation"
+            onChange={(event) => setConfirmation(event.target.value)}
+            value={confirmation}
+          />
+        </div>
+        <FormError message={error} />
+        <Button
+          className="justify-self-start"
+          disabled={working || confirmation.trim() !== DELETE_ACCOUNT_WORD}
+          type="submit"
+          variant="destructive"
+        >
+          {working ? "Deleting…" : "Delete account"}
         </Button>
       </form>
     </Section>

@@ -19,6 +19,7 @@ struct RootView: View {
         await session.update(userId: account.userKey, organizationId: account.workspaceId)
       }
       .task { await session.watchConnection() }
+      .task { await UITestSignIn.runIfRequested(account) }
   }
 
   @ViewBuilder private var content: some View {

@@ -90,11 +90,13 @@ private struct NewWorkspaceView: View {
   }
 }
 
-/// Who is signed in, and signing out.
+/// Who is signed in, signing out, and deleting the account.
 private struct AccountMenu: View {
   @Environment(Account.self) private var account
   @Environment(AppSession.self) private var session
   @State private var me = LiveQuery(Queries.me)
+  @State private var confirmingDelete = false
+  @State private var action = Action()
 
   var body: some View {
     Menu {
@@ -106,6 +108,9 @@ private struct AccountMenu: View {
       Button("Sign Out", image: .vadivam("log-out")) {
         Task { await account.signOut() }
       }
+      Button("Delete Account…", image: .vadivam("trash"), role: .destructive) {
+        confirmingDelete = true
+      }
     } label: {
       if let me = me.value ?? nil {
         UserAvatar(name: me.email ?? "?", size: 28)
@@ -114,6 +119,28 @@ private struct AccountMenu: View {
       }
     }
     .accessibilityLabel("Account")
+    .confirmationDialog(
+      "Delete your account?", isPresented: $confirmingDelete, titleVisibility: .visible
+    ) {
+      Button("Delete Account", role: .destructive) { Task { await deleteAccount() } }
+    } message: {
+      Text(Self.deleteMessage)
+    }
+    .actionAlert(action, title: "Couldn't delete your account")
     .task { await me.run(on: session.client) }
+  }
+
+  private static let deleteMessage = """
+    Workspaces where you're the only member are deleted. In shared ones, your comments \
+    stay but show "Deleted user", and if you're the only admin, the longest-standing \
+    member becomes admin. This can't be undone.
+    """
+
+  private func deleteAccount() async {
+    let deleted = await action.run { () async throws(NeramError) in
+      try await session.client.run(Calls.deleteAccount())
+    }
+    // The server already ended every session; this clears the stored one.
+    if deleted { await account.signOut() }
   }
 }

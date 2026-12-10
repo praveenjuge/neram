@@ -476,3 +476,61 @@ test("people are shown by email, and old names are backfilled to emails", async 
   expect(rows.member?.displayName).toBe("alice@example.com")
   expect(rows.activity?.actorName).toBe("alice@example.com")
 })
+
+test("the App Review demo account signs in with its code", async () => {
+  vi.stubEnv("REVIEW_EMAIL", "Review@Example.com")
+  vi.stubEnv("REVIEW_CODE", "correct-horse-battery-staple")
+  try {
+    const t = setup()
+    await expect(
+      t.mutation(api.review.signIn, {
+        email: "review@example.com",
+        code: "correct-horse-battery-staple",
+      })
+    ).rejects.toThrow("hasn't been set up")
+    const { as: first } = await signIn(t, "review@example.com")
+    const me = await first.query(api.users.me, {})
+
+    expect(
+      await t.query(api.review.isReviewEmail, { email: " review@example.com" })
+    ).toBe(true)
+    expect(
+      await t.query(api.review.isReviewEmail, { email: "ada@example.com" })
+    ).toBe(false)
+    await expect(
+      t.mutation(api.review.signIn, {
+        email: "review@example.com",
+        code: "wrong-horse-battery-staple",
+      })
+    ).rejects.toThrow("didn't work")
+
+    const tokens = await t.mutation(api.review.signIn, {
+      email: "REVIEW@example.com",
+      code: "correct-horse-battery-staple",
+    })
+    expect(await signedIn(t, tokens).query(api.users.me, {})).toEqual(me)
+  } finally {
+    vi.stubEnv("REVIEW_EMAIL", undefined)
+    vi.stubEnv("REVIEW_CODE", undefined)
+  }
+})
+
+test("review sign-in is off without a long enough code", async () => {
+  vi.stubEnv("REVIEW_EMAIL", "review@example.com")
+  vi.stubEnv("REVIEW_CODE", "short")
+  try {
+    const t = setup()
+    expect(
+      await t.query(api.review.isReviewEmail, { email: "review@example.com" })
+    ).toBe(false)
+    await expect(
+      t.mutation(api.review.signIn, {
+        email: "review@example.com",
+        code: "short",
+      })
+    ).rejects.toThrow("didn't work")
+  } finally {
+    vi.stubEnv("REVIEW_EMAIL", undefined)
+    vi.stubEnv("REVIEW_CODE", undefined)
+  }
+})

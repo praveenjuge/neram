@@ -11,6 +11,10 @@ const app = defineApp({
     CLOUDFLARE_ACCOUNT_ID: v.optional(v.string()),
     CLOUDFLARE_EMAIL_API_TOKEN: v.optional(v.string()),
     EMAIL_FROM: v.optional(v.string()),
+    // App Review sign-in (see review.ts): the demo account's address and the
+    // secret code that signs it in without an email. Unset turns it off.
+    REVIEW_EMAIL: v.optional(v.string()),
+    REVIEW_CODE: v.optional(v.string()),
   },
 })
 
