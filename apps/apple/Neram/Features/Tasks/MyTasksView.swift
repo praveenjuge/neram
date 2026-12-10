@@ -4,9 +4,9 @@ import SwiftUI
 /// Tasks across every project, filtered like the web's Tasks page.
 struct MyTasksView: View {
   enum Scope: String, CaseIterable, Identifiable {
+    case all = "All"
     case mine = "Assigned to me"
     case unassigned = "Unassigned"
-    case all = "All"
     var id: String { rawValue }
   }
 
@@ -18,7 +18,7 @@ struct MyTasksView: View {
   }
 
   @Environment(AppSession.self) private var session
-  @State private var scope: Scope = .mine
+  @State private var scope: Scope = .all
   @State private var due: Set<DueFilter> = []
   @State private var moves = TaskMoves()
   @State private var creating = false
@@ -36,7 +36,7 @@ struct MyTasksView: View {
       .onChange(of: tasks) { _, value in moves.reconcile(value) }
     }
     .id(scope == .mine)
-    .navigationTitle("My Tasks")
+    .navigationTitle("Tasks")
     .toolbar {
       AccountToolbar()
       ToolbarItem(placement: .primaryAction) {
@@ -95,11 +95,11 @@ struct MyTasksView: View {
 
   /// Shown when any filter differs from the default, like the web.
   @ViewBuilder private func summary(shownCount: Int) -> some View {
-    if !due.isEmpty || scope != .mine {
+    if !due.isEmpty || scope != .all {
       Text("\(shownCount) shown").font(.caption).foregroundStyle(.secondary)
       Button("Clear") {
         due = []
-        scope = .mine
+        scope = .all
       }
       .controlSize(.small)
     }

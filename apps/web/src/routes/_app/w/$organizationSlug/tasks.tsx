@@ -79,9 +79,9 @@ function matchesDueFilters(
 }
 
 const assigneeViews: { value: AssigneeView; label: string }[] = [
+  { value: "all", label: "All" },
   { value: "mine", label: "Assigned to me" },
   { value: "unassigned", label: "Unassigned" },
-  { value: "all", label: "All" },
 ]
 
 // Quiet chips: the active one is plain foreground on muted, never the accent.
@@ -115,7 +115,7 @@ function TasksPage() {
   const navigate = useNavigate({ from: Route.fullPath })
   const search = Route.useSearch()
   const urlTaskId = search.task ?? null
-  const assigneeView: AssigneeView = search.view ?? "mine"
+  const assigneeView: AssigneeView = search.view ?? "all"
   const dueFilters = useMemo(() => parseDueFilters(search.due), [search.due])
   const groupByDue = search.group === "due"
 
@@ -153,7 +153,7 @@ function TasksPage() {
     })
   }
 
-  // Which assignee slice is on the board; "mine" is the default view. "Mine"
+  // Which assignee slice is on the board; "all" is the default view. "Mine"
   // is served by the server, "Unassigned" and "All" load every task across
   // accessible projects and filter client-side.
   function setFilters(next: { view?: AssigneeView; due?: Set<DueFilter> }) {
@@ -162,7 +162,7 @@ function TasksPage() {
         ...prev,
         view:
           "view" in next
-            ? next.view === "mine"
+            ? next.view === "all"
               ? undefined
               : next.view
             : prev.view,
@@ -208,10 +208,10 @@ function TasksPage() {
     })
   }, [tasks, assigneeView, dueFilters])
 
-  const hasActiveFilters = assigneeView !== "mine" || dueFilters.size > 0
+  const hasActiveFilters = assigneeView !== "all" || dueFilters.size > 0
 
   function clearFilters() {
-    setFilters({ view: "mine", due: new Set() })
+    setFilters({ view: "all", due: new Set() })
   }
 
   function toggleDueFilter(filter: DueFilter) {

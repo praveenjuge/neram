@@ -19,7 +19,7 @@ import {
   type VadivamIcon,
 } from "vadivam-react"
 import { createFileRoute, Link } from "@tanstack/react-router"
-import type { ReactNode } from "react"
+import { type ReactNode, useState } from "react"
 
 import { api } from "@neram/convex/api"
 import {
@@ -164,10 +164,26 @@ function ActivityPage() {
   const projectById = new Map(
     (projects ?? []).map((project) => [project._id as string, project])
   )
+  const [onlyMine, setOnlyMine] = useState(false)
+  const [projectFilter, setProjectFilter] = useState<string | null>(null)
+  // Projects that appear in what's loaded, most active first.
+  const activeProjects = [
+    ...new Set(
+      results.flatMap((item) => (item.projectId ? [item.projectId] : []))
+    ),
+  ]
+    .map((id) => projectById.get(id))
+    .filter((project) => project !== undefined)
+    .slice(0, 8)
+  const shown = results.filter(
+    (item) =>
+      (!onlyMine || (me && item.actorUserId === me.userKey)) &&
+      (!projectFilter || item.projectId === projectFilter)
+  )
 
   // Consecutive rows from the same day share a heading and a timeline.
   const days: { key: string; items: ActivityItem[] }[] = []
-  for (const item of results) {
+  for (const item of shown) {
     const key = dayKey(item.createdAt)
     const last = days.at(-1)
     if (last?.key === key) last.items.push(item)
@@ -177,10 +193,49 @@ function ActivityPage() {
   return (
     <section className="mx-auto grid w-full max-w-7xl grid-cols-[minmax(0,48rem)] gap-5 p-5">
       <h1 className="font-heading text-lg font-medium">Activity</h1>
+      {results.length > 0 ? (
+        <div className="flex flex-wrap items-center gap-1">
+          <FilterChip active={!onlyMine} onClick={() => setOnlyMine(false)}>
+            Everyone
+          </FilterChip>
+          <FilterChip active={onlyMine} onClick={() => setOnlyMine(true)}>
+            Only me
+          </FilterChip>
+          {activeProjects.length > 1 ? (
+            <>
+              <span aria-hidden="true" className="mx-1 h-4 w-px bg-border" />
+              {activeProjects.map((project) => (
+                <FilterChip
+                  active={projectFilter === project._id}
+                  key={project._id}
+                  onClick={() =>
+                    setProjectFilter((current) =>
+                      current === project._id ? null : project._id
+                    )
+                  }
+                >
+                  <ProjectIcon
+                    className={cn(
+                      "size-3.5",
+                      getProjectColorText(project.color)
+                    )}
+                    name={project.icon}
+                  />
+                  {project.name}
+                </FilterChip>
+              ))}
+            </>
+          ) : null}
+        </div>
+      ) : null}
       {status === "LoadingFirstPage" ? (
         <ActivitySkeleton />
       ) : results.length === 0 ? (
         <EmptyState />
+      ) : shown.length === 0 ? (
+        <p className="rounded-lg border border-dashed p-8 text-center text-sm text-muted-foreground">
+          Nothing matches in the loaded activity.
+        </p>
       ) : (
         <div className="grid gap-6">
           {days.map((day) => (
@@ -314,5 +369,31 @@ function EmptyState() {
         </div>
       </CardContent>
     </Card>
+  )
+}
+
+function FilterChip({
+  active,
+  onClick,
+  children,
+}: {
+  active: boolean
+  onClick: () => void
+  children: ReactNode
+}) {
+  return (
+    <button
+      aria-pressed={active}
+      className={cn(
+        "inline-flex h-7 items-center gap-1.5 rounded-full border px-2.5 text-xs transition-colors",
+        active
+          ? "border-foreground/20 bg-foreground/5 text-foreground"
+          : "border-transparent text-muted-foreground hover:bg-muted hover:text-foreground"
+      )}
+      onClick={onClick}
+      type="button"
+    >
+      {children}
+    </button>
   )
 }

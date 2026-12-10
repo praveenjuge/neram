@@ -13,7 +13,7 @@ struct MainView: View {
 
   var body: some View {
     TabView(selection: $selection) {
-      Tab("My Tasks", systemImage: "checklist", value: Section.tasks) {
+      Tab("Tasks", systemImage: "checklist", value: Section.tasks) {
         NavigationStack(path: path(.tasks)) { MyTasksView().appDestinations() }
       }
       Tab("Sprint", systemImage: "scope", value: Section.sprint) {

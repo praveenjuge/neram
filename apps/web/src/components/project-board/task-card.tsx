@@ -33,6 +33,7 @@ export function TaskCard({
   action,
   onMove,
   onPointerEnter,
+  lean = false,
 }: {
   task: BoardTask
   isDragging: boolean
@@ -47,10 +48,22 @@ export function TaskCard({
   onMove?: (status: Status) => void
   /** Warm the task's data before it's opened. */
   onPointerEnter?: () => void
+  /**
+   * In long columns the browser skips laying out and painting cards that are
+   * scrolled out of view. The padding keeps the focus ring visible inside
+   * the card's containment box.
+   */
+  lean?: boolean
 }) {
   const columnIndex = columns.findIndex((column) => column.key === task.status)
   return (
-    <div className="group/task relative">
+    <div
+      className={cn(
+        "group/task relative",
+        lean &&
+          "-m-1 p-1 [contain-intrinsic-size:auto_5rem] [content-visibility:auto]"
+      )}
+    >
       <Card
         aria-label={`Open ${task.title}`}
         className={cn(
