@@ -1,6 +1,6 @@
 import { cn } from "@/lib/utils"
 
-/** The task box mark: a checked Markdown task, `[✓]`, on brand lime. */
+/** The mark: a plain checkmark on brand lime. */
 export function LogoMark({ className }: { className?: string }) {
   return (
     <svg
@@ -11,15 +11,7 @@ export function LogoMark({ className }: { className?: string }) {
     >
       <rect fill="#8ff044" height="512" rx="116" width="512" />
       <path
-        d="M180 132H124V380H180M332 132H388V380H332"
-        fill="none"
-        stroke="#244515"
-        strokeLinecap="round"
-        strokeLinejoin="round"
-        strokeWidth="38"
-      />
-      <path
-        d="M194 262L238 306L320 210"
+        d="M146 263L223 340L366 172"
         fill="none"
         stroke="#244515"
         strokeLinecap="round"
