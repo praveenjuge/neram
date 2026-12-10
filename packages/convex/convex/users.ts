@@ -8,7 +8,7 @@ import { internalMutation, query } from "./_generated/server"
 import type { MutationCtx, QueryCtx } from "./_generated/server"
 
 const method = v.object({
-  name: v.literal("emailMagicLink"),
+  name: v.union(v.literal("emailMagicLink"), v.literal("emailCode")),
   profile: v.object({}),
 })
 

@@ -50,8 +50,6 @@ struct NewTaskView: View {
           AssigneePicker(
             selection: $assignee, members: members.all, currentUserId: account.userKey)
           DueDateField(date: $dueDate)
-        } footer: {
-          Text("Starts in Todo.")
         }
       }
       .formStyle(.grouped)
@@ -116,7 +114,7 @@ struct TaskDescriptionField: View {
   @Binding var text: String
 
   var body: some View {
-    TextField("Add a description", text: $text, axis: .vertical)
+    TextField("Description", text: $text, axis: .vertical)
       .lineLimit(2...12)
   }
 }
@@ -137,6 +135,7 @@ struct ProjectPicker: View {
         .tag(Optional(project.id))
       }
     }
+    .labelStyle(.titleOnly)
   }
 }
 
@@ -145,18 +144,15 @@ struct DueDateField: View {
   @Binding var date: Date?
 
   var body: some View {
+    Toggle(
+      "Due Date",
+      isOn: Binding(
+        get: { date != nil },
+        set: { date = $0 ? Calendar.current.startOfDay(for: .now) : nil }))
     if let current = date {
-      HStack {
-        DatePicker(
-          "Due Date", selection: Binding(get: { current }, set: { date = $0 }),
-          displayedComponents: .date)
-        Button("Remove Due Date", image: .vadivamSolid("circle-x")) { date = nil }
-          .labelStyle(.iconOnly)
-          .buttonStyle(.borderless)
-          .foregroundStyle(.secondary)
-      }
-    } else {
-      Button("Add Due Date", image: .vadivam("calendar")) { date = .now }
+      DatePicker(
+        "Date", selection: Binding(get: { current }, set: { date = $0 }),
+        displayedComponents: .date)
     }
   }
 }

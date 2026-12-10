@@ -13,7 +13,7 @@ struct InviteView: View {
     NavigationStack {
       Form {
         Section {
-          TextField("name@example.com", text: $email)
+          TextField("Email", text: $email)
             .textContentType(.emailAddress)
             #if os(iOS)
               .keyboardType(.emailAddress)
@@ -23,11 +23,9 @@ struct InviteView: View {
             .onChange(of: email) { _, value in
               if value.utf16.count > 254 { email = value.prefix(utf16Limit: 254) }
             }
-        } footer: {
-          Text("Invite someone to this workspace. They can view and work on every project.")
         }
         if let sentTo {
-          Label("Invitation sent to \(sentTo).", vadivam: "circle-check")
+          Label("Invite sent to \(sentTo)", vadivam: "circle-check")
             .foregroundStyle(.green)
         }
       }

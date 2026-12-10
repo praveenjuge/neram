@@ -3,23 +3,17 @@ import Observation
 
 /// The signed-in account: a Convex Auth session kept in a ``SessionStore``.
 ///
-/// Signing in uses the web's device approval page (`/device`) in a web
-/// authentication session. ``startSignIn()`` asks the backend for a request
-/// and returns the page to open. The person approves it and picks a workspace,
-/// and the page sends them back to `neram://auth`. ``finishSignIn()`` then
-/// collects the session with the secret device code, which never leaves the
-/// app, so a link that opens `neram://` carries nothing worth stealing. The CLI
-/// signs in the same way; see packages/convex/convex/deviceAuth.ts.
+/// Signing in happens in the app: ``sendCode(to:)`` emails a 6-digit code and
+/// returns a secret that only this device holds, and ``signIn(email:code:deviceSecret:)``
+/// trades the code and the secret for a session. A code read off the email is
+/// useless anywhere else. See packages/convex/convex/emailCode.ts.
 @MainActor
 @Observable
 public final class Account {
   public enum State: Equatable, Sendable {
     case loading
-    /// `message` explains why the last sign-in or session ended, when it
-    /// didn't end by choice.
+    /// `message` explains why the session ended, when it didn't end by choice.
     case signedOut(message: String?)
-    /// A sign-in is open in the browser.
-    case signingIn
     case signedIn(userKey: String, workspaceId: String?)
   }
 
@@ -27,23 +21,19 @@ public final class Account {
 
   /// Refresh this long before the access token expires (tokens last a minute).
   static let refreshWindow: TimeInterval = 15
-  static let expiredMessage = "The sign-in expired. Try again."
 
   private let http: ConvexHTTP
   private let store: any SessionStore
-  private let clientName: String
   private let now: @Sendable () -> Date
   @ObservationIgnored private var stored = StoredAuth()
-  @ObservationIgnored private var finishing: Task<Void, any Error>?
   @ObservationIgnored private var refreshing: Task<String, any Error>?
 
   public init(
-    http: ConvexHTTP, store: any SessionStore, clientName: String,
+    http: ConvexHTTP, store: any SessionStore,
     now: @escaping @Sendable () -> Date = { Date() }
   ) {
     self.http = http
     self.store = store
-    self.clientName = String(clientName.prefix(80))
     self.now = now
   }
 
@@ -63,64 +53,28 @@ public final class Account {
     publish()
   }
 
-  /// Starts a sign-in and returns the page to open in the browser.
-  public func startSignIn() async throws(NeramError) -> URL {
-    let started = try await http.mutation(
-      "deviceAuth:start", ["clientName": .string(clientName), "returnToApp": true],
-      as: DeviceStart.self)
-    guard let url = URL(string: started.verificationUriComplete) else {
-      throw .unexpected("The sign-in page link is invalid.")
-    }
-    var next = stored
-    next.pendingDeviceCode = started.deviceCode
-    next.pendingExpiresAt = now().addingTimeInterval(started.expiresIn)
-    save(next)
-    return url
-  }
-
-  /// Collects the session once the person has answered in the browser. Safe
-  /// to call any number of times (when the sign-in sheet closes, when
-  /// `neram://auth` opens the app, and when it returns to the foreground):
-  /// while the request is unanswered, the state stays ``State/signingIn``.
-  public func finishSignIn() async throws(NeramError) {
-    if let finishing {
-      do { return try await finishing.value } catch { throw NeramError(error) }
-    }
-    let task = Task { () async throws -> Void in try await self.poll() }
-    finishing = task
-    defer { finishing = nil }
-    do { try await task.value } catch { throw NeramError(error) }
-  }
-
-  private func poll() async throws(NeramError) {
-    guard let deviceCode = stored.pendingDeviceCode else { return }
-    if (stored.pendingExpiresAt ?? .distantPast) <= now() {
-      return endSignIn(Self.expiredMessage)
-    }
+  /// Emails a sign-in code to `email`, and returns the secret that must come
+  /// back with it.
+  public func sendCode(to email: String) async throws(NeramError) -> String {
     let result = try await http.mutation(
-      "deviceAuth:poll", ["deviceCode": .string(deviceCode)], as: DevicePoll.self)
-    guard stored.pendingDeviceCode == deviceCode else { return }
-    switch result.status {
-    case "approved":
-      guard let accessToken = result.accessToken, let refreshToken = result.refreshToken else {
-        return endSignIn("Couldn't finish signing in. Try again.")
-      }
-      do {
-        guard try await adopt(accessToken: accessToken, refreshToken: refreshToken) else {
-          return endSignIn("Couldn't finish signing in. Try again.")
-        }
-      } catch {
-        // The request is used up, so a retry can only start over.
-        endSignIn("Couldn't finish signing in. Check your connection and try again.")
-      }
-    case "denied":
-      endSignIn("Sign-in was cancelled in the browser.")
-    case "expired":
-      endSignIn(Self.expiredMessage)
-    default:
-      // "pending" or "slow_down": not answered yet.
-      break
+      "emailCode:send", ["email": .string(email)], as: CodeSent.self)
+    guard result.success, let deviceSecret = result.deviceSecret else {
+      throw .server(ServerError(code: "CODE_NOT_SENT", message: result.message ?? ""))
     }
+    return deviceSecret
+  }
+
+  /// Signs in with the emailed code.
+  public func signIn(email: String, code: String, deviceSecret: String) async throws(NeramError) {
+    let result = try await http.mutation(
+      "emailCode:verify",
+      ["email": .string(email), "code": .string(code), "deviceSecret": .string(deviceSecret)],
+      as: CodeVerified.self)
+    guard result.success, let tokens = result.tokens else {
+      throw .server(ServerError(code: "INVALID_CODE", message: result.message ?? ""))
+    }
+    guard try await adopt(accessToken: tokens.accessToken, refreshToken: tokens.refreshToken)
+    else { throw .unexpected("The code signed in no user.") }
   }
 
   /// Stores a new session, opening the workspace the server last used.
@@ -137,28 +91,6 @@ public final class Account {
           accessToken: accessToken, refreshToken: refreshToken, userKey: me.userKey,
           workspaceId: current?.organization.organizationId)))
     return true
-  }
-
-  /// Signs in the App Review demo account with its secret code, without the
-  /// browser. Only the screenshot UI test uses this; people sign in on the web.
-  public func signIn(reviewEmail: String, code: String) async throws(NeramError) {
-    let tokens = try await http.mutation(
-      "review:signIn", ["email": .string(reviewEmail), "code": .string(code)],
-      as: RefreshResult.Tokens.self)
-    guard try await adopt(accessToken: tokens.accessToken, refreshToken: tokens.refreshToken)
-    else { throw .unexpected("The demo account has no user.") }
-  }
-
-  /// Abandons a sign-in that is still open in the browser.
-  public func cancelSignIn() {
-    endSignIn(nil)
-  }
-
-  private func endSignIn(_ message: String?) {
-    var next = stored
-    next.pendingDeviceCode = nil
-    next.pendingExpiresAt = nil
-    save(next, message: message)
   }
 
   /// A valid access token, refreshed when it's within ``refreshWindow`` of
@@ -228,8 +160,6 @@ public final class Account {
     let next: State =
       if let session = stored.session {
         .signedIn(userKey: session.userKey, workspaceId: session.workspaceId)
-      } else if stored.pendingDeviceCode != nil {
-        .signingIn
       } else {
         .signedOut(message: message)
       }
@@ -251,16 +181,16 @@ public final class Account {
   }
 }
 
-private struct DeviceStart: Decodable {
-  let deviceCode: String
-  let verificationUriComplete: String
-  let expiresIn: Double
+private struct CodeSent: Decodable {
+  let success: Bool
+  let deviceSecret: String?
+  let message: String?
 }
 
-private struct DevicePoll: Decodable {
-  let status: String
-  let accessToken: String?
-  let refreshToken: String?
+private struct CodeVerified: Decodable {
+  let success: Bool
+  let tokens: RefreshResult.Tokens?
+  let message: String?
 }
 
 private struct RefreshResult: Decodable {

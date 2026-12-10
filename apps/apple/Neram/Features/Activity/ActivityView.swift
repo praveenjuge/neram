@@ -35,7 +35,7 @@ struct ActivityView: View {
     Group {
       if let error = feed.error, feed.items.isEmpty {
         ContentUnavailableView {
-          Label("Couldn't load activity", largeVadivam: "triangle-exclamation-point")
+          Label("Couldn't Load Activity", largeVadivam: "triangle-exclamation-point")
         } description: {
           Text(error.localizedDescription)
         }
@@ -43,9 +43,7 @@ struct ActivityView: View {
         ProgressView()
       } else if feed.items.isEmpty {
         ContentUnavailableView {
-          Label("No activity yet", largeVadivam: "activity")
-        } description: {
-          Text("Actions across this workspace will show up here.")
+          Label("No Activity", largeVadivam: "activity")
         }
       } else {
         List {

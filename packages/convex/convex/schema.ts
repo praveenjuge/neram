@@ -362,6 +362,20 @@ export default defineSchema({
     .index("by_device_code_hash", ["deviceCodeHash"])
     .index("by_user_code", ["userCode"]),
 
+  // 6-digit sign-in codes (see emailCode.ts). The code and the device's
+  // secret are stored only as hashes; `linkCode` is the Convex Auth link the
+  // code stands for, absent for the App Review demo account.
+  emailCodes: defineTable({
+    email: v.string(),
+    codeHash: v.string(),
+    deviceSecretHash: v.optional(v.string()),
+    linkCode: v.optional(v.string()),
+    attempts: v.number(),
+    expiresAt: v.number(),
+  })
+    .index("by_email", ["email"])
+    .index("by_device_secret_hash", ["deviceSecretHash"]),
+
   // Email invitations to a workspace. Only a hash of the emailed token is
   // stored, and accepting needs a verified address equal to `email`.
   workspaceInvitations: defineTable({

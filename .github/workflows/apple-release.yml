@@ -1,10 +1,26 @@
 name: Apple Release
 
-# Builds the iOS app and uploads it to TestFlight for internal testers. Run it
-# by hand from the Actions tab. Needs these repository secrets:
-#   ASC_KEY_ID, ASC_ISSUER_ID, and ASC_KEY_P8 (the .p8 key file's contents).
+# Ships the iOS app to the App Store when the version in the root package.json
+# changes on main: builds it, uploads it with the metadata and screenshots in
+# apps/apple/fastlane, submits it for review, and Apple releases it to everyone
+# once it's approved. Each released version gets an ios/v<version> tag, so a
+# push that doesn't change the version does nothing.
+#
+# Repository secrets:
+#   ASC_KEY_ID, ASC_ISSUER_ID, ASC_KEY_P8 (the .p8 key file's contents)
+#   NERAM_REVIEW_CODE      the App Review demo account's code (Convex REVIEW_CODE)
+#   REVIEW_CONTACT_PHONE   the phone number App Review calls
 on:
+  push:
+    branches: [main]
+    paths: [package.json]
   workflow_dispatch:
+    inputs:
+      lane:
+        description: "release submits for review; beta only uploads to TestFlight"
+        type: choice
+        options: [release, beta]
+        default: release
 
 permissions:
   contents: read
@@ -14,9 +30,32 @@ concurrency:
   cancel-in-progress: false
 
 jobs:
-  testflight:
+  version:
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    outputs:
+      version: ${{ steps.read.outputs.version }}
+      released: ${{ steps.read.outputs.released }}
+    steps:
+      - uses: actions/checkout@v7
+      - id: read
+        run: |
+          version=$(jq -r .version package.json)
+          echo "version=$version" >> "$GITHUB_OUTPUT"
+          if git ls-remote --exit-code --tags origin "refs/tags/ios/v$version" > /dev/null; then
+            echo "released=true" >> "$GITHUB_OUTPUT"
+            echo "ios/v$version is already released; nothing to do."
+          else
+            echo "released=false" >> "$GITHUB_OUTPUT"
+          fi
+
+  ship:
+    needs: version
+    if: needs.version.outputs.released == 'false' || inputs.lane == 'beta'
     runs-on: xcode-27
-    timeout-minutes: 60
+    timeout-minutes: 90
+    permissions:
+      contents: write
     defaults:
       run:
         working-directory: apps/apple
@@ -32,9 +71,20 @@ jobs:
         run: |
           umask 077
           printf '%s\n' "$ASC_KEY_P8" > "$RUNNER_TEMP/asc_key.p8"
-      - name: Build and upload to TestFlight
+      - name: Build, upload and submit
         env:
           ASC_KEY_ID: ${{ secrets.ASC_KEY_ID }}
           ASC_ISSUER_ID: ${{ secrets.ASC_ISSUER_ID }}
           ASC_KEY_PATH: ${{ runner.temp }}/asc_key.p8
-        run: bundle exec fastlane beta
+          NERAM_REVIEW_CODE: ${{ secrets.NERAM_REVIEW_CODE }}
+          REVIEW_CONTACT_PHONE: ${{ secrets.REVIEW_CONTACT_PHONE }}
+          FASTLANE_SKIP_UPDATE_CHECK: "1"
+          FASTLANE_HIDE_CHANGELOG: "1"
+        run: bundle exec fastlane ${{ inputs.lane || 'release' }}
+      - name: Tag the release
+        if: inputs.lane != 'beta'
+        env:
+          TAG: ios/v${{ needs.version.outputs.version }}
+        run: |
+          git tag "$TAG" "$GITHUB_SHA"
+          git push origin "refs/tags/$TAG"

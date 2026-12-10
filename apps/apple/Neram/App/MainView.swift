@@ -30,12 +30,13 @@ struct MainView: View {
     .safeAreaInset(edge: .top, spacing: 0) {
       if !session.isConnected {
         Label(
-          "Offline. Showing saved data; changes are paused.", vadivam: "wifi-off", size: 15,
-          relativeTo: .footnote)
-          .font(.footnote)
-          .frame(maxWidth: .infinity)
-          .padding(.vertical, 6)
-          .background(.bar)
+          "Offline", vadivam: "wifi-off", size: 15,
+          relativeTo: .footnote
+        )
+        .font(.footnote)
+        .frame(maxWidth: .infinity)
+        .padding(.vertical, 6)
+        .background(.bar)
       }
     }
     .onChange(of: LinkTarget(link: links.pending, slugs: links.slugs), initial: true) {

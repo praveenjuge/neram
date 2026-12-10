@@ -33,8 +33,8 @@ type Env = {
   readonly CLOUDFLARE_ACCOUNT_ID: string | undefined;
   readonly CLOUDFLARE_EMAIL_API_TOKEN: string | undefined;
   readonly EMAIL_FROM: string | undefined;
-  readonly REVIEW_EMAIL: string | undefined;
   readonly REVIEW_CODE: string | undefined;
+  readonly REVIEW_EMAIL: string | undefined;
   readonly SITE_URL: string | undefined;
 };
 

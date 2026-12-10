@@ -1,0 +1,8 @@
+Neram signs people in with a 6-digit code sent by email. The demo account above doesn't get an email: its code is always the password above.
+
+1. Enter the demo email and tap Continue.
+2. Enter the 6-digit code (the password above). The demo workspace opens.
+
+To delete an account: tap the avatar in the top right, then Delete Account. Please don't delete the demo account itself, or the next review can't sign in.
+
+The app is free, has no in-app purchases and no ads. Workspace content is only visible to invited members.

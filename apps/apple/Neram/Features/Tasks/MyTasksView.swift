@@ -5,15 +5,15 @@ import SwiftUI
 struct MyTasksView: View {
   enum Scope: String, CaseIterable, Identifiable {
     case all = "All"
-    case mine = "Assigned to me"
+    case mine = "Assigned to Me"
     case unassigned = "Unassigned"
     var id: String { rawValue }
   }
 
   enum DueFilter: String, CaseIterable, Identifiable {
     case overdue = "Overdue"
-    case dueSoon = "Due soon"
-    case noDueDate = "No due date"
+    case dueSoon = "Due Soon"
+    case noDueDate = "No Due Date"
     var id: String { rawValue }
   }
 
@@ -28,10 +28,9 @@ struct MyTasksView: View {
       let shown = filter(moves.apply(tasks))
       TaskBoard(
         tasks: shown, moves: moves, showsProject: true,
-        emptyText: scope == .mine && tasks.isEmpty
-          ? "Nothing is assigned to you yet." : "Nothing here yet."
+        emptyText: "No Tasks"
       ) {
-        filters(shownCount: shown.count)
+        EmptyView()
       }
       .onChange(of: tasks) { _, value in moves.reconcile(value) }
     }
@@ -39,6 +38,7 @@ struct MyTasksView: View {
     .navigationTitle("Tasks")
     .toolbar {
       AccountToolbar()
+      ToolbarItem(placement: .primaryAction) { filterMenu }
       ToolbarItem(placement: .primaryAction) {
         Button("New Task", image: .vadivam("plus")) { creating = true }
           .disabled(!session.isConnected)
@@ -48,61 +48,33 @@ struct MyTasksView: View {
     .incompleteSubtasksDialog(moves, client: session.client)
   }
 
-  private func filters(shownCount: Int) -> some View {
-    VStack(alignment: .leading, spacing: 8) {
-      Picker("Scope", selection: $scope) {
+  private var isFiltered: Bool { scope != .all || !due.isEmpty }
+
+  private var filterMenu: some View {
+    Menu {
+      Picker("Assignee", selection: $scope) {
         ForEach(Scope.allCases) { Text($0.rawValue).tag($0) }
       }
-      .pickerStyle(.segmented)
-      // The count and Clear sit beside the chips when they fit, else below.
-      // With large text the chips scroll sideways rather than run off-screen.
-      ViewThatFits(in: .horizontal) {
-        HStack {
-          chips
-          Spacer()
-          summary(shownCount: shownCount)
-        }
-        VStack(alignment: .leading, spacing: 8) {
-          HStack { chips }
-          HStack { summary(shownCount: shownCount) }
-        }
-        VStack(alignment: .leading, spacing: 8) {
-          ScrollView(.horizontal) {
-            HStack { chips }
-          }
-          .scrollIndicators(.hidden)
-          HStack { summary(shownCount: shownCount) }
+      .pickerStyle(.inline)
+      Section("Due") {
+        ForEach(DueFilter.allCases) { filter in
+          Toggle(
+            filter.rawValue,
+            isOn: Binding(
+              get: { due.contains(filter) },
+              set: { if $0 { due.insert(filter) } else { due.remove(filter) } }))
         }
       }
-    }
-  }
-
-  private var chips: some View {
-    ForEach(DueFilter.allCases) { filter in
-      Toggle(
-        filter.rawValue,
-        isOn: Binding(
-          get: { due.contains(filter) },
-          set: { if $0 { due.insert(filter) } else { due.remove(filter) } })
-      )
-      .toggleStyle(.button)
-      .buttonStyle(.bordered)
-      .controlSize(.small)
-      .lineLimit(1)
-      .fixedSize()
-    }
-  }
-
-  /// Shown when any filter differs from the default, like the web.
-  @ViewBuilder private func summary(shownCount: Int) -> some View {
-    if !due.isEmpty || scope != .all {
-      Text("\(shownCount) shown").font(.caption).foregroundStyle(.secondary)
-      Button("Clear") {
-        due = []
-        scope = .all
+      if isFiltered {
+        Button("Clear Filters") {
+          due = []
+          scope = .all
+        }
       }
-      .controlSize(.small)
+    } label: {
+      Label("Filter", image: isFiltered ? .vadivamSolid("funnel") : .vadivam("funnel"))
     }
+    .menuActionDismissBehavior(.disabled)
   }
 
   /// Due chips combine with OR; Overdue and Due soon skip done tasks.

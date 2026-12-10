@@ -1,7 +1,7 @@
 import NeramKit
 import SwiftUI
 
-/// Signed out → sign in on the web. Signed in without a workspace → the
+/// Signed out → sign in. Signed in without a workspace → the
 /// workspace picker. Otherwise the app, once Convex has opened the workspace.
 struct RootView: View {
   @Environment(Account.self) private var account
@@ -28,14 +28,12 @@ struct RootView: View {
       ProgressView()
     case .signedOut(let message):
       SignInView(message: message)
-    case .signingIn:
-      WaitingForBrowserView()
     case .signedIn(_, nil):
       WorkspacePickerView()
     case .signedIn(_, let workspaceId?):
       switch session.phase {
       case .idle, .activating:
-        ProgressView("Opening your workspace…")
+        ProgressView()
       case .failed(let message):
         WorkspaceUnavailableView(message: message)
       case .ready where session.activeWorkspaceId == workspaceId:
@@ -43,7 +41,7 @@ struct RootView: View {
           .id(workspaceId)
       case .ready:
         // Another workspace was chosen; Convex is about to open it.
-        ProgressView("Opening your workspace…")
+        ProgressView()
       }
     }
   }
@@ -66,7 +64,7 @@ private struct WorkspaceUnavailableView: View {
 
   var body: some View {
     ContentUnavailableView {
-      Label("Couldn't open this workspace", largeVadivam: "triangle-exclamation-point")
+      Label("Couldn't Open Workspace", largeVadivam: "triangle-exclamation-point")
     } description: {
       Text(message)
     } actions: {

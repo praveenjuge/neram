@@ -17,3 +17,5 @@ clear_previous_screenshots(true)
 override_status_bar(true)
 erase_simulator(true)
 xcargs("-onlyUsePackageVersionsFromResolvedFile")
+# NeramUITests/SnapshotHelper.swift is newer than the one fastlane ships.
+skip_helper_version_check(true)

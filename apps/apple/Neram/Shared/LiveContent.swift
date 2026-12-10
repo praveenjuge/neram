@@ -11,7 +11,7 @@ struct LiveContent<Value: Codable & Sendable, Content: View>: View {
       content(value)
     } else if let error = live.error {
       ContentUnavailableView {
-        Label("Couldn't load this", largeVadivam: "triangle-exclamation-point")
+        Label("Couldn't Load", largeVadivam: "triangle-exclamation-point")
       } description: {
         Text(error.localizedDescription)
       }

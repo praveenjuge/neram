@@ -20,20 +20,18 @@ struct SprintView: View {
     workspace.value?.settings?.sprintDuration ?? .twoWeeks
   }
 
+  private var isActive: Bool { (current.value ?? nil) != nil }
+
   var body: some View {
     LiveContent(live: current) { current in
       if let current {
         activeSprint(current)
       } else {
         ContentUnavailableView {
-          Label("Choose what matters now", largeVadivam: "iteration-ccw")
-        } description: {
-          Text(
-            "Start an optional Sprint with an empty focus list. Your projects and Backlog keep working even when no Sprint is active."
-          )
+          Label("No Active Sprint", largeVadivam: "iteration-ccw")
         } actions: {
-          Button("Start a Sprint") { sheet = .start }
-            .buttonStyle(.borderedProminent)
+          Button("Start Sprint") { sheet = .start }
+            .buttonStyle(.glassProminent)
             .disabled(!session.isConnected)
         }
       }
@@ -45,7 +43,37 @@ struct SprintView: View {
         Menu("Sprint", image: .vadivam("ellipsis")) {
           Button("History", image: .vadivam("rotate-ccw-clock")) { sheet = .history }
           Button("Default Duration", image: .vadivam("calendar")) { sheet = .duration }
+          if isActive {
+            Divider()
+            Button("End Sprint", image: .vadivamSolid("square"), role: .destructive) {
+              confirmingEnd = true
+            }
+            .disabled(!session.isConnected)
+          }
         }
+      }
+      if isActive {
+        ToolbarItem(placement: .primaryAction) {
+          Menu("Add", image: .vadivam("plus")) {
+            Button("New Task", image: .vadivam("plus")) { sheet = .newTask }
+            Button("Add from Backlog", image: .vadivam("list-plus")) { sheet = .backlog }
+          }
+          .disabled(!session.isConnected)
+        }
+      }
+    }
+    .confirmationDialog("End Sprint?", isPresented: $confirmingEnd, titleVisibility: .visible) {
+      Button("End Sprint", role: .destructive) {
+        Task {
+          await action.run { () async throws(NeramError) in
+            _ = try await session.client.run(Calls.endSprint)
+          }
+        }
+      }
+    } message: {
+      let open = (current.value ?? nil)?.tasks.filter { $0.status != .done }.count ?? 0
+      if open > 0 {
+        Text("\(open) unfinished task\(open == 1 ? "" : "s") will go back to Backlog.")
       }
     }
     .sheet(item: $sheet) { sheet in
@@ -86,56 +114,25 @@ struct SprintView: View {
         Text("\(current.sprint.dateRange) · \(current.sprint.remaining())")
           .font(.subheadline)
           .foregroundStyle(.secondary)
-        Button {
-          sheet = .goal
-        } label: {
-          VStack(alignment: .leading, spacing: 2) {
-            Text("Goal").font(.caption).foregroundStyle(.secondary)
-            Text(current.sprint.goal ?? "Not set yet")
-              .foregroundStyle(current.sprint.goal == nil ? .secondary : .primary)
-          }
+        if let goal = current.sprint.goal {
+          Button(goal) { sheet = .goal }
+            .font(.headline)
+            .foregroundStyle(.primary)
+            .buttonStyle(.plain)
+        } else {
+          Button("Add Goal") { sheet = .goal }
+            .buttonStyle(.borderless)
         }
-        .buttonStyle(.plain)
         ProgressView(value: Double(done), total: Double(max(current.tasks.count, 1))) {
-          Text("\(done) of \(current.tasks.count) completed").font(.caption)
+          Text("\(done) of \(current.tasks.count) done").font(.caption)
         }
-        HStack {
-          Button("Add Task", image: .vadivam("plus")) { sheet = .newTask }
-          Button("Add from Backlog", image: .vadivam("list-plus")) { sheet = .backlog }
-          Spacer()
-          Button("End Sprint", image: .vadivamSolid("square"), role: .destructive) {
-            confirmingEnd = true
-          }
-          // Attached to the button so the popover points at it.
-          .confirmationDialog(
-            "End this Sprint?", isPresented: $confirmingEnd, titleVisibility: .visible
-          ) {
-            Button("End Sprint", role: .destructive) {
-              Task {
-                await action.run { () async throws(NeramError) in
-                  _ = try await session.client.run(Calls.endSprint)
-                }
-              }
-            }
-          } message: {
-            Text(
-              "The Sprint will be saved to History. \(open.count) unfinished task\(open.count == 1 ? "" : "s") will return to Backlog, and the next Sprint will start empty."
-            )
-          }
-        }
-        .labelStyle(.titleOnly)
-        .lineLimit(1)
-        .buttonStyle(.bordered)
-        .controlSize(.small)
-        .disabled(!session.isConnected)
       }
     }
   }
 
   /// What an empty column says; matches the web when nothing is left open.
   private func emptyText(_ current: CurrentSprint, open: [TaskItem]) -> String {
-    guard open.isEmpty else { return "Nothing here yet." }
-    return current.tasks.isEmpty
-      ? "Choose a few Backlog tasks to focus on." : "Everything in this Sprint is complete."
+    guard open.isEmpty else { return "No Tasks" }
+    return current.tasks.isEmpty ? "No Tasks Yet" : "All Done"
   }
 }

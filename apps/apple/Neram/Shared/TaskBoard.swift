@@ -12,7 +12,7 @@ struct TaskBoard<Header: View>: View {
   var showsProject = false
   var rowActions: (TaskItem) -> AnyView = { _ in AnyView(EmptyView()) }
   /// Shown in an empty column.
-  var emptyText = "Nothing here yet."
+  var emptyText = "No Tasks"
   @ViewBuilder var header: () -> Header
 
   @Environment(AppSession.self) private var session
@@ -31,7 +31,7 @@ struct TaskBoard<Header: View>: View {
   private func showMore(_ column: [TaskItem], _ status: TaskStatus) -> some View {
     let hidden = column.count - shown(column, status).count
     if hidden > 0 {
-      Button("Show \(hidden) more") { showsAllDone = true }
+      Button("Show \(hidden) More") { showsAllDone = true }
         .foregroundStyle(.secondary)
     }
   }

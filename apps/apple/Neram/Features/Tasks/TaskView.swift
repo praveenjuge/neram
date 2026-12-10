@@ -53,9 +53,7 @@ struct TaskView: View {
         form(current)
       } else {
         ContentUnavailableView {
-          Label("Task unavailable", largeVadivam: "square-dashed")
-        } description: {
-          Text("It was deleted, moved somewhere you cannot access, or the link is invalid.")
+          Label("Task Unavailable", largeVadivam: "square-dashed")
         }
       }
     }
@@ -127,16 +125,12 @@ struct TaskView: View {
         ProjectPicker(selection: projectBinding(task), projects: projects.value ?? [])
         Picker("Status", selection: statusBinding(task)) {
           ForEach(TaskStatus.allCases) { status in
-            Label(status.label, image: status.icon).tag(status)
+            Text(status.label).tag(status)
           }
         }
         AssigneePicker(
           selection: assigneeBinding(task), members: members.all, currentUserId: account.userKey)
         DueDateField(date: dueDateBinding(task))
-      } footer: {
-        Text(
-          "Created \(task.createdDate.formatted(date: .abbreviated, time: .omitted)) · Updated \(task.updatedDate.formatted(date: .abbreviated, time: .omitted))"
-        )
       }
       SubtasksSection(taskId: task.id)
       CommentsSection(comments: comments, members: members.all)
@@ -159,10 +153,17 @@ struct TaskView: View {
       #endif
     }
     .confirmationDialog(
-      "Delete this task, \(Int(task.totalSubtasks)) subtasks, and \(Int(task.activeCommentCount)) active comments?",
-      isPresented: $confirmingDelete, titleVisibility: .visible
+      "Delete Task?", isPresented: $confirmingDelete, titleVisibility: .visible
     ) {
       Button("Delete Task", role: .destructive) { Task { await delete(task) } }
+    } message: {
+      let subtasks = Int(task.totalSubtasks)
+      let comments = Int(task.activeCommentCount)
+      if subtasks + comments > 0 {
+        Text(
+          "Its \(subtasks) subtask\(subtasks == 1 ? "" : "s") and \(comments) comment\(comments == 1 ? "" : "s") go too."
+        )
+      }
     }
   }
 

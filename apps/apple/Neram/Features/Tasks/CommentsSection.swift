@@ -67,7 +67,7 @@ struct CommentsSection: View {
 
   var body: some View {
     if let linked = comments.linked {
-      Section("Linked thread") { linkedRows(linked) }
+      Section("Linked Thread") { linkedRows(linked) }
     }
     Section("Comments") {
       CommentComposer(members: members) { body, mentions throws(NeramError) in
@@ -80,8 +80,6 @@ struct CommentsSection: View {
         LoadErrorRow(error: error, retry: roots.retry)
       } else if roots.status == .loadingFirstPage {
         ProgressView().frame(maxWidth: .infinity)
-      } else if roots.items.isEmpty {
-        Text("No comments yet.").foregroundStyle(.secondary)
       }
       ForEach(roots.items) { comment in
         CommentNode(comment: comment, depth: 0, context: context)
@@ -94,12 +92,12 @@ struct CommentsSection: View {
   /// comment so the list can scroll to the linked one.
   @ViewBuilder private func linkedRows(_ linked: LinkedThread) -> some View {
     if let linkedTask = linked.taskId, linkedTask != taskId {
-      Text("Linked comment unavailable.").foregroundStyle(.secondary)
+      Text("Comment Unavailable").foregroundStyle(.secondary)
     } else {
       if linked.isLoading {
         ProgressView().frame(maxWidth: .infinity)
       } else if linked.hasOlder {
-        Button("Show earlier comments") { linked.showOlder() }
+        Button("Show Earlier Comments") { linked.showOlder() }
           .font(.caption)
           .buttonStyle(.borderless)
       }
@@ -218,11 +216,9 @@ private struct CommentNode: View {
         .labelStyle(.iconOnly)
         .buttonStyle(.borderless)
         .confirmationDialog(
-          "Delete this comment?", isPresented: $confirmingDelete, titleVisibility: .visible
+          "Delete Comment?", isPresented: $confirmingDelete, titleVisibility: .visible
         ) {
           Button("Delete Comment", role: .destructive) { context.perform(.delete(comment)) }
-        } message: {
-          Text("Replies stay, and the comment shows as deleted.")
         }
       }
     }
@@ -285,7 +281,7 @@ private struct CommentReplies: View {
         CommentNode(comment: reply, depth: depth, context: context)
       }
       if replies.status == .canLoadMore {
-        Button("Load more replies") { replies.loadMore() }
+        Button("Load More Replies") { replies.loadMore() }
           .font(.caption)
           .buttonStyle(.borderless)
       } else if replies.status == .loadingMore {

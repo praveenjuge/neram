@@ -15,8 +15,8 @@ struct StartSprintView: View {
   var body: some View {
     NavigationStack {
       Form {
-        Section("Goal (optional)") {
-          TextField("What outcome matters most?", text: $goal, axis: .vertical)
+        Section("Goal") {
+          TextField("Optional", text: $goal, axis: .vertical)
             .onChange(of: goal) { _, value in
               if value.utf16.count > goalLimit { goal = value.prefix(utf16Limit: goalLimit) }
             }
@@ -27,7 +27,7 @@ struct StartSprintView: View {
         }
       }
       .formStyle(.grouped)
-      .navigationTitle("Start a Sprint")
+      .navigationTitle("Start Sprint")
       .toolbar {
         ToolbarItem(placement: .cancellationAction) { Button("Cancel") { dismiss() } }
         ToolbarItem(placement: .confirmationAction) {
@@ -101,8 +101,6 @@ struct SprintDurationView: View {
       Form {
         Section {
           DurationPicker(selection: Binding(get: { selection ?? current }, set: { selection = $0 }))
-        } footer: {
-          Text("Applied when the next Sprint starts. The active Sprint does not change.")
         }
       }
       .formStyle(.grouped)
@@ -132,10 +130,10 @@ private struct DurationPicker: View {
 
   var body: some View {
     Picker("Duration", selection: $selection) {
-      Text("1 week").tag(SprintDuration.oneWeek)
-      Text("2 weeks").tag(SprintDuration.twoWeeks)
-      Text("4 weeks").tag(SprintDuration.fourWeeks)
-      Text("No fixed end date").tag(SprintDuration.open)
+      Text("1 Week").tag(SprintDuration.oneWeek)
+      Text("2 Weeks").tag(SprintDuration.twoWeeks)
+      Text("4 Weeks").tag(SprintDuration.fourWeeks)
+      Text("Open").tag(SprintDuration.open)
     }
   }
 }
@@ -237,13 +235,13 @@ struct SprintHistoryView: View {
       List {
         let completed = current?.tasks.filter { $0.status == .done } ?? []
         if !completed.isEmpty {
-          Section("Completed this Sprint") {
+          Section("Completed") {
             ForEach(completed) { TaskRow(task: $0, showsProject: true) }
           }
         }
         Section("Closed Sprints") {
           if history.status == .exhausted, history.items.isEmpty, completed.isEmpty {
-            Text("No completed work or closed Sprints yet.").foregroundStyle(.secondary)
+            Text("No History").foregroundStyle(.secondary)
           }
           ForEach(history.items) { sprint in
             let total = Int(sprint.baselineCount ?? 0)
@@ -255,18 +253,12 @@ struct SprintHistoryView: View {
                 Text("\(doneCount) of \(total)").font(.caption).foregroundStyle(.secondary)
               }
               if let goal = sprint.goal { Text(goal).font(.subheadline) }
-              Text(
-                doneCount >= total
-                  ? "All committed work completed" : "\(total - doneCount) unfinished"
-              )
-              .font(.caption)
-              .foregroundStyle(.secondary)
             }
           }
           PageFooter(query: history)
         }
       }
-      .navigationTitle("Sprint History")
+      .navigationTitle("History")
       .toolbar {
         ToolbarItem(placement: .confirmationAction) { Button("Done") { dismiss() } }
       }

@@ -15,19 +15,12 @@ public struct StoredSession: Codable, Sendable, Hashable {
 /// Everything the app keeps between launches to stay signed in.
 public struct StoredAuth: Codable, Sendable, Hashable {
   public var session: StoredSession?
-  /// The secret code of a sign-in still open in the browser.
-  public var pendingDeviceCode: String?
-  public var pendingExpiresAt: Date?
 
-  public init(
-    session: StoredSession? = nil, pendingDeviceCode: String? = nil, pendingExpiresAt: Date? = nil
-  ) {
+  public init(session: StoredSession? = nil) {
     self.session = session
-    self.pendingDeviceCode = pendingDeviceCode
-    self.pendingExpiresAt = pendingExpiresAt
   }
 
-  var isEmpty: Bool { session == nil && pendingDeviceCode == nil }
+  var isEmpty: Bool { session == nil }
 }
 
 public protocol SessionStore: Sendable {

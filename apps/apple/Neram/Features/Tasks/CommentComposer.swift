@@ -7,7 +7,7 @@ import SwiftUI
 /// the text.
 struct CommentComposer: View {
   let members: [Member]
-  var placeholder = "Write a comment…"
+  var placeholder = "Add Comment"
   var initialBody = ""
   var initialMentions: [Mention] = []
   var autoFocus = false

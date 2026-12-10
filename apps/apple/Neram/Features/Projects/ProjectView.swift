@@ -38,9 +38,7 @@ struct ProjectView: View {
         }
       } else {
         ContentUnavailableView {
-          Label("Project not found", largeVadivam: "folder-search")
-        } description: {
-          Text("It may have been removed, or the link is incorrect.")
+          Label("Project Not Found", largeVadivam: "folder-search")
         }
       }
     }

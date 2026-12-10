@@ -21,9 +21,6 @@ struct SubtasksSection: View {
   var body: some View {
     Section("Subtasks") {
       let rows = (subtasks.value ?? []).sorted { $0.position < $1.position }
-      if subtasks.value != nil, rows.isEmpty {
-        Text("No subtasks yet.").foregroundStyle(.secondary)
-      }
       ForEach(rows) { subtask in
         SubtaskRow(subtask: subtask) { call in await run(call) }
           .swipeActions {
@@ -32,7 +29,7 @@ struct SubtasksSection: View {
             }
           }
       }
-      TextField("Add a subtask", text: $newTitle)
+      TextField("Add Subtask", text: $newTitle)
         .onChange(of: newTitle) { _, value in
           if value.utf16.count > Self.titleLimit {
             newTitle = value.prefix(utf16Limit: Self.titleLimit)

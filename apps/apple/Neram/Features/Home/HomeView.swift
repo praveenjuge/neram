@@ -20,12 +20,10 @@ struct HomeView: View {
       LiveContent(live: projects) { projects in
         if projects.isEmpty {
           ContentUnavailableView {
-            Label("No projects yet", largeVadivam: "folder")
-          } description: {
-            Text("Create your first project to open a kanban board.")
+            Label("No Projects", largeVadivam: "folder")
           } actions: {
             Button("New Project") { creating = true }
-              .buttonStyle(.borderedProminent)
+              .buttonStyle(.glassProminent)
               .disabled(!session.isConnected)
           }
         } else {

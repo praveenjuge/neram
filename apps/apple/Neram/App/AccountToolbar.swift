@@ -60,7 +60,7 @@ private struct NewWorkspaceView: View {
   var body: some View {
     NavigationStack {
       Form {
-        TextField("Workspace name", text: $name)
+        TextField("Name", text: $name)
           .onChange(of: name) { _, value in
             if value.count > 80 { name = String(value.prefix(80)) }
           }

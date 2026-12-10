@@ -12,7 +12,7 @@ struct ArchivedProjectsView: View {
     Group {
       if let error = archived.error, archived.items.isEmpty {
         ContentUnavailableView {
-          Label("Couldn't load archived projects", largeVadivam: "triangle-exclamation-point")
+          Label("Couldn't Load Projects", largeVadivam: "triangle-exclamation-point")
         } description: {
           Text(error.localizedDescription)
         }
@@ -20,9 +20,7 @@ struct ArchivedProjectsView: View {
         ProgressView()
       } else if archived.items.isEmpty {
         ContentUnavailableView {
-          Label("No archived projects", largeVadivam: "archive")
-        } description: {
-          Text("Archive a project from its menu to tuck it away here.")
+          Label("No Archived Projects", largeVadivam: "archive")
         }
       } else {
         List {
@@ -70,7 +68,7 @@ struct ArchivedProjectsView: View {
         }
       }
     } message: { _ in
-      Text("This permanently deletes the project and all of its tasks. This can't be undone.")
+      Text("This deletes the project and its tasks for good.")
     }
     .actionAlert(action)
     .task { await archived.run(on: session.client) }

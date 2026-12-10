@@ -12,6 +12,7 @@ enum UITestSignIn {
       let email = defaults.string(forKey: "NeramReviewEmail"), !email.isEmpty,
       let code = defaults.string(forKey: "NeramReviewCode"), !code.isEmpty
     else { return }
-    try? await account.signIn(reviewEmail: email, code: code)
+    guard let secret = try? await account.sendCode(to: email) else { return }
+    try? await account.signIn(email: email, code: code, deviceSecret: secret)
   }
 }

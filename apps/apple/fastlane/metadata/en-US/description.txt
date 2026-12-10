@@ -1,0 +1,11 @@
+Neram is a quiet task board for small teams. Keep every project's tasks in one place, move them from To do to Done, and plan the next week or two in a Sprint.
+
+• Tasks: see everything in the workspace, or only what's assigned to you.
+• Sprints: run a 1, 2 or 4 week Sprint, or leave it open-ended. Unfinished work goes back to the Backlog.
+• Projects: give each one a colour and icon, and archive it when it's done.
+• Comments: talk about a task, reply in threads, and mention teammates.
+• Activity: a simple timeline of what changed across the workspace.
+
+Your workspace syncs live with the Neram web app and the command line tool. Sign in with a link sent to your email, no password needed.
+
+Neram is free and open source.

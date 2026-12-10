@@ -47,10 +47,6 @@ struct ProjectEditor: View {
         if case .edit(let project) = mode, project.role == .admin {
           Section {
             Button("Archive Project", role: .destructive) { confirmingArchive = true }
-          } footer: {
-            Text(
-              "This hides the project from Projects. You can unarchive or permanently delete it later from Archived."
-            )
           }
         }
       }
@@ -69,8 +65,6 @@ struct ProjectEditor: View {
         "Archive \(trimmedName)?", isPresented: $confirmingArchive, titleVisibility: .visible
       ) {
         Button("Archive", role: .destructive) { Task { await archive() } }
-      } message: {
-        Text("You can unarchive or permanently delete it later from Archived.")
       }
       .actionAlert(action)
     }

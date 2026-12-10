@@ -11,8 +11,7 @@ struct NeramApp: App {
     CrashReporting.start()
     let account = Account(
       http: ConvexHTTP(deploymentURL: AppConfig.convexURL),
-      store: KeychainSessionStore(),
-      clientName: AppConfig.clientName)
+      store: KeychainSessionStore())
     account.load()
     _account = State(initialValue: account)
     _session = State(
@@ -26,13 +25,7 @@ struct NeramApp: App {
         .environment(account)
         .environment(session)
         .environment(links)
-        .onOpenURL { url in
-          if SignIn.isCallback(url) {
-            Task { try? await account.finishSignIn() }
-          } else {
-            links.open(url)
-          }
-        }
+        .onOpenURL { url in links.open(url) }
     }
   }
 }

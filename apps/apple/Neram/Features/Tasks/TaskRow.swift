@@ -42,33 +42,53 @@ struct TaskRow: View {
     let hasMeta =
       task.dueDate != nil || showsProject || task.totalSubtasks > 0 || task.activeCommentCount > 0
     if hasMeta {
-      HStack(spacing: 10) {
+      HStack(spacing: 12) {
         if let due = task.dueDate {
-          Label(DueDate.display(due), vadivam: "calendar", size: 13, relativeTo: .caption)
+          MetaItem(icon: "calendar", text: Self.shortDate(due))
+            .foregroundStyle(isOverdue ? Color.red : .secondary)
         }
         if showsProject, let project = task.projectName {
-          Label {
-            Text(project)
-          } icon: {
-            VadivamIcon(
-              ProjectStyle.icon(task.projectIcon).iconName, size: 13, relativeTo: .caption)
-              .foregroundStyle(Color(ProjectStyle.color(task.projectColor)))
-          }
+          MetaItem(icon: ProjectStyle.icon(task.projectIcon).iconName, text: project)
+            .lineLimit(1)
         }
         if task.totalSubtasks > 0 {
-          Label(
-            "\(Int(task.completedSubtasks))/\(Int(task.totalSubtasks))",
-            vadivam: "list-checks", size: 13, relativeTo: .caption)
+          MetaItem(
+            icon: "list-checks",
+            text: "\(Int(task.completedSubtasks))/\(Int(task.totalSubtasks))")
         }
         if task.activeCommentCount > 0 {
-          Label(
-            "\(Int(task.activeCommentCount))", vadivam: "message-square", size: 13,
-            relativeTo: .caption)
+          MetaItem(icon: "message-square", text: "\(Int(task.activeCommentCount))")
         }
       }
       .font(.caption)
       .foregroundStyle(.secondary)
-      .labelStyle(.titleAndIcon)
+    }
+  }
+
+  private var isOverdue: Bool {
+    guard task.status != .done, let date = DueDate.date(from: task.dueDate) else { return false }
+    return date < Calendar.current.startOfDay(for: .now)
+  }
+
+  /// "14 Dec", with the year only when it isn't this year.
+  static func shortDate(_ value: String) -> String {
+    guard let date = DueDate.date(from: value) else { return value }
+    let sameYear = Calendar.current.isDate(date, equalTo: .now, toGranularity: .year)
+    return sameYear
+      ? date.formatted(.dateTime.day().month(.abbreviated))
+      : date.formatted(.dateTime.day().month(.abbreviated).year())
+  }
+}
+
+/// A small icon and its text, set close together.
+private struct MetaItem: View {
+  let icon: String
+  let text: String
+
+  var body: some View {
+    HStack(spacing: 3) {
+      VadivamIcon(icon, size: 12, relativeTo: .caption)
+      Text(text)
     }
   }
 }

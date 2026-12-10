@@ -58,8 +58,7 @@ struct AccountTests {
     -> Account
   {
     let now = now
-    let account = Account(
-      http: server.http, store: store, clientName: "Neram for iPhone", now: { now })
+    let account = Account(http: server.http, store: store, now: { now })
     account.load()
     return account
   }
@@ -67,21 +66,21 @@ struct AccountTests {
   func signedInServer() throws -> FakeConvex {
     let server = FakeConvex()
     let access = try jwt(["exp": 1_000_060, "sub": "session_1"])
-    server.on("deviceAuth:start") { args, _ in
-      #expect(args["returnToApp"] as? Bool == true)
-      #expect(args["clientName"] as? String == "Neram for iPhone")
-      return [
-        "deviceCode": "secret-device-code", "userCode": "ABCD-EFGH",
-        "verificationUri": "https://neram.test/device",
-        "verificationUriComplete": "https://neram.test/device?code=ABCD-EFGH",
-        "expiresIn": 600, "interval": 5,
-      ]
+    server.on("emailCode:send") { args, _ in
+      #expect(args["email"] as? String == "ada@example.com")
+      return ["success": true, "deviceSecret": "device-secret"]
     }
-    server.on("deviceAuth:poll") { args, _ in
-      #expect(args["deviceCode"] as? String == "secret-device-code")
+    server.on("emailCode:verify") { args, _ in
+      #expect(args["deviceSecret"] as? String == "device-secret")
+      guard args["code"] as? String == "123456" else {
+        return ["success": false, "message": "That code isn't right."]
+      }
       return [
-        "status": "approved", "accessToken": access, "refreshToken": "refresh-1",
-        "refreshTokenExpiresAt": 2_000_000_000,
+        "success": true,
+        "tokens": [
+          "accessToken": access, "refreshToken": "refresh-1",
+          "refreshTokenExpiresAt": 2_000_000_000, "userId": "u1",
+        ],
       ]
     }
     server.on("users:me") { _, token in
@@ -94,50 +93,44 @@ struct AccountTests {
     return server
   }
 
-  @Test func signsInThroughTheBrowserAndKeepsTheSession() async throws {
+  @Test func signsInWithAnEmailedCodeAndKeepsTheSession() async throws {
     let server = try signedInServer()
     let store = MemorySessionStore()
     let account = makeAccount(server, store: store)
     #expect(account.state == .signedOut(message: nil))
 
-    let url = try await account.startSignIn()
-    #expect(url.absoluteString == "https://neram.test/device?code=ABCD-EFGH")
-    #expect(account.state == .signingIn)
-
-    try await account.finishSignIn()
+    let secret = try await account.sendCode(to: "ada@example.com")
+    #expect(secret == "device-secret")
+    try await account.signIn(email: "ada@example.com", code: "123456", deviceSecret: secret)
     #expect(account.state == .signedIn(userKey: "user_legacy", workspaceId: "org_acme"))
     #expect(account.userKey == "user_legacy")
 
     // A relaunch reads the same session back.
     let relaunched = makeAccount(server, store: store)
     #expect(relaunched.state == .signedIn(userKey: "user_legacy", workspaceId: "org_acme"))
-    #expect(store.read().pendingDeviceCode == nil)
   }
 
-  @Test func aPendingRequestKeepsWaitingAndADeniedOneEnds() async throws {
+  @Test func aWrongCodeStaysSignedOutWithTheServersMessage() async throws {
     let server = try signedInServer()
-    var status = "pending"
-    server.on("deviceAuth:poll") { _, _ in ["status": status] }
     let account = makeAccount(server)
-    _ = try await account.startSignIn()
+    let secret = try await account.sendCode(to: "ada@example.com")
+    do {
+      try await account.signIn(email: "ada@example.com", code: "000000", deviceSecret: secret)
+      Issue.record("Expected an error")
+    } catch {
+      #expect(error.localizedDescription == "That code isn't right.")
+    }
+    #expect(account.state == .signedOut(message: nil))
 
-    try await account.finishSignIn()
-    #expect(account.state == .signingIn)
-
-    status = "denied"
-    try await account.finishSignIn()
-    #expect(account.state == .signedOut(message: "Sign-in was cancelled in the browser."))
-  }
-
-  @Test func anExpiredRequestEndsWithoutAsking() async throws {
-    let server = try signedInServer()
-    let store = MemorySessionStore(
-      StoredAuth(pendingDeviceCode: "old", pendingExpiresAt: now.addingTimeInterval(-1)))
-    let account = makeAccount(server, store: store)
-    #expect(account.state == .signingIn)
-    try await account.finishSignIn()
-    #expect(account.state == .signedOut(message: Account.expiredMessage))
-    #expect(!server.calls.contains("deviceAuth:poll"))
+    server.on("emailCode:send") { _, _ in
+      ["success": false, "message": "Too many codes. Try again in an hour."]
+    }
+    do {
+      _ = try await account.sendCode(to: "ada@example.com")
+      Issue.record("Expected an error")
+    } catch {
+      #expect(error.localizedDescription == "Too many codes. Try again in an hour.")
+    }
   }
 
   @Test func refreshesNearExpiryAndSignsOutWhenTheSessionEnds() async throws {

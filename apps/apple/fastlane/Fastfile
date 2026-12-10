@@ -6,16 +6,64 @@
 #                   Integrations → App Store Connect API)
 #   ASC_KEY_PATH    path to the AuthKey_<id>.p8 file
 #
-# Screenshots need the App Review demo account (the REVIEW_EMAIL and
-# REVIEW_CODE Convex env vars on production):
+# The App Review demo account (the REVIEW_EMAIL and REVIEW_CODE Convex env
+# vars on production) is needed for screenshots and for `release`:
 #
 #   NERAM_REVIEW_EMAIL, NERAM_REVIEW_CODE
 #
-# Run with `bun run beta` from apps/apple, or the "Apple Release" workflow.
+# `release` also needs REVIEW_CONTACT_PHONE, the phone number App Review calls.
+#
+# The "Apple Release" workflow runs `release` when the version in the root
+# package.json changes on main.
+
+require "json"
 
 default_platform(:ios)
 
 platform :ios do
+  # The app's version is the monorepo's: the root package.json.
+  def neram_version
+    JSON.parse(File.read(File.expand_path("../../../package.json", __dir__)))
+      .fetch("version")
+  end
+
+  def neram_api_key
+    app_store_connect_api_key(
+      key_id: ENV.fetch("ASC_KEY_ID"),
+      issuer_id: ENV.fetch("ASC_ISSUER_ID"),
+      key_filepath: File.expand_path(ENV.fetch("ASC_KEY_PATH"))
+    )
+  end
+
+  # Builds a signed App Store .ipa for `version`; returns its path.
+  def neram_build(api_key, version)
+    key_path = File.expand_path(ENV.fetch("ASC_KEY_PATH"))
+
+    # One above the newest build of any version, including the Expo builds
+    # already on this app record.
+    build_number = latest_testflight_build_number(
+      api_key: api_key,
+      initial_build_number: 0
+    ) + 1
+
+    # Lets xcodebuild create or refresh signing assets with the API key.
+    signing = "-allowProvisioningUpdates -authenticationKeyPath #{key_path} " \
+      "-authenticationKeyID #{ENV.fetch("ASC_KEY_ID")} " \
+      "-authenticationKeyIssuerID #{ENV.fetch("ASC_ISSUER_ID")}"
+
+    build_app(
+      project: "Neram.xcodeproj",
+      scheme: "Neram",
+      configuration: "Release",
+      destination: "generic/platform=iOS",
+      export_method: "app-store",
+      output_directory: "build",
+      # gym passes xcargs to both the archive and the export step.
+      xcargs: "MARKETING_VERSION=#{version} CURRENT_PROJECT_VERSION=#{build_number} " \
+        "-onlyUsePackageVersionsFromResolvedFile #{signing}"
+    )
+  end
+
   desc "Take App Store screenshots on iPhone and iPad simulators (see Snapfile)"
   lane :screenshots do
     capture_screenshots(
@@ -28,13 +76,9 @@ platform :ios do
 
   desc "Upload the screenshots in fastlane/screenshots to App Store Connect"
   lane :upload_screenshots do
-    api_key = app_store_connect_api_key(
-      key_id: ENV.fetch("ASC_KEY_ID"),
-      issuer_id: ENV.fetch("ASC_ISSUER_ID"),
-      key_filepath: File.expand_path(ENV.fetch("ASC_KEY_PATH"))
-    )
     upload_to_app_store(
-      api_key: api_key,
+      api_key: neram_api_key,
+      app_version: neram_version,
       skip_binary_upload: true,
       skip_metadata: true,
       overwrite_screenshots: true,
@@ -44,41 +88,49 @@ platform :ios do
 
   desc "Build the iOS app and upload it to TestFlight for internal testers"
   lane :beta do
-    key_id = ENV.fetch("ASC_KEY_ID")
-    issuer_id = ENV.fetch("ASC_ISSUER_ID")
-    key_path = File.expand_path(ENV.fetch("ASC_KEY_PATH"))
-    api_key = app_store_connect_api_key(
-      key_id: key_id,
-      issuer_id: issuer_id,
-      key_filepath: key_path
-    )
-
-    # One above the newest build of any version, including the Expo builds
-    # already on this app record.
-    build_number = latest_testflight_build_number(
-      api_key: api_key,
-      initial_build_number: 0
-    ) + 1
-
-    # Lets xcodebuild create or refresh signing assets with the API key.
-    signing = "-allowProvisioningUpdates -authenticationKeyPath #{key_path} " \
-      "-authenticationKeyID #{key_id} -authenticationKeyIssuerID #{issuer_id}"
-
-    build_app(
-      project: "Neram.xcodeproj",
-      scheme: "Neram",
-      configuration: "Release",
-      destination: "generic/platform=iOS",
-      export_method: "app-store",
-      output_directory: "build",
-      # gym passes xcargs to both the archive and the export step.
-      xcargs: "CURRENT_PROJECT_VERSION=#{build_number} " \
-        "-onlyUsePackageVersionsFromResolvedFile #{signing}"
-    )
-
+    api_key = neram_api_key
+    neram_build(api_key, neram_version)
     upload_to_testflight(
       api_key: api_key,
       skip_waiting_for_build_processing: true
+    )
+  end
+
+  desc "Build the root package.json version, upload it with the metadata and " \
+    "screenshots in fastlane/, and submit it for review. Apple releases it " \
+    "to everyone as soon as it's approved."
+  lane :release do
+    api_key = neram_api_key
+    version = neram_version
+    ipa = neram_build(api_key, version)
+
+    # App Store Connect has no "What's New" for an app's first version.
+    app = Spaceship::ConnectAPI::App.find(CredentialsManager::AppfileConfig.try_fetch_value(:app_identifier))
+    notes = File.read(File.expand_path("release_notes.txt", __dir__)).strip
+    release_notes = app.get_live_app_store_version ? { "default" => notes } : nil
+
+    upload_to_app_store(
+      api_key: api_key,
+      ipa: ipa,
+      app_version: version,
+      metadata_path: "./fastlane/metadata",
+      screenshots_path: "./fastlane/screenshots",
+      overwrite_screenshots: true,
+      release_notes: release_notes,
+      app_review_information: {
+        demo_password: ENV.fetch("NERAM_REVIEW_CODE"),
+        phone_number: ENV.fetch("REVIEW_CONTACT_PHONE")
+      },
+      submit_for_review: true,
+      automatic_release: true,
+      phased_release: false,
+      submission_information: {
+        add_id_info_uses_idfa: false,
+        export_compliance_uses_encryption: false,
+        content_rights_contains_third_party_content: false
+      },
+      precheck_include_in_app_purchases: false,
+      force: true
     )
   end
 end

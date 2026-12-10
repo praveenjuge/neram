@@ -52,7 +52,7 @@ async function queuedEmails(t: T) {
     async (ctx) => await ctx.db.system.query("_scheduled_functions").collect()
   )
   return rows
-    .filter((row) => row.name.includes("email"))
+    .filter((row) => row.name.includes("email") && row.args[0]?.to)
     .map(
       (row) => row.args[0] as { to: string[]; subject: string; text: string }
     )
@@ -477,58 +477,150 @@ test("people are shown by email, and old names are backfilled to emails", async 
   expect(rows.activity?.actorName).toBe("alice@example.com")
 })
 
-test("the App Review demo account signs in with its code", async () => {
+/** The 6-digit code in the last code email to `to`. */
+async function lastCode(t: T, to: string) {
+  const email = (await queuedEmails(t)).filter((row) => row.to[0] === to).at(-1)
+  const code = email && /\b(\d{6})\b/.exec(email.text)?.[1]
+  if (!code) throw new Error(`No code email to ${to}`)
+  return code
+}
+
+async function sendCode(t: T, email: string) {
+  const sent = await t.mutation(api.emailCode.send, { email })
+  if (!sent.success) throw new Error(sent.message)
+  return sent.deviceSecret
+}
+
+test("the apps sign in with a 6-digit emailed code", async () => {
+  const t = setup()
+  const deviceSecret = await sendCode(t, "Ada@Example.com")
+  const emails = await queuedEmails(t)
+  expect(emails.at(-1)?.subject).toMatch(/^\d{6} is your Neram code$/)
+  expect(emails.at(-1)?.text).not.toContain("http")
+  const code = await lastCode(t, "Ada@Example.com")
+
+  const wrong = code === "000000" ? "111111" : "000000"
+  expect(
+    await t.mutation(api.emailCode.verify, {
+      email: "ada@example.com",
+      code: wrong,
+      deviceSecret,
+    })
+  ).toEqual({ success: false, message: "That code isn't right." })
+  // Another device can't use the code.
+  const other = await sendCode(t, "ada@example.com")
+  const otherTry = await t.mutation(api.emailCode.verify, {
+    email: "ada@example.com",
+    code,
+    deviceSecret: other,
+  })
+  expect(otherTry.success).toBe(false)
+
+  const done = await t.mutation(api.emailCode.verify, {
+    email: " ADA@example.com",
+    code: code.slice(0, 3) + " " + code.slice(3),
+    deviceSecret,
+  })
+  if (!done.success) throw new Error(done.message)
+  const me = await signedIn(t, done.tokens).query(api.users.me, {})
+  // The address keeps the case it was first typed in, as with links.
+  expect(me?.email).toBe("Ada@Example.com")
+
+  // A code works once.
+  const again = await t.mutation(api.emailCode.verify, {
+    email: "ada@example.com",
+    code,
+    deviceSecret,
+  })
+  expect(again.success).toBe(false)
+
+  // A link sign-in and a code sign-in reach the same account.
+  const viaLink = await signIn(t, "Ada@Example.com")
+  expect(await viaLink.as.query(api.users.me, {})).toEqual(me)
+})
+
+test("a code allows 5 tries, and an address 10 codes an hour", async () => {
+  const t = setup()
+  const deviceSecret = await sendCode(t, "bob@example.com")
+  const code = await lastCode(t, "bob@example.com")
+  const wrong = code === "000000" ? "111111" : "000000"
+  for (let i = 0; i < 5; i++) {
+    await t.mutation(api.emailCode.verify, {
+      email: "bob@example.com",
+      code: wrong,
+      deviceSecret,
+    })
+  }
+  const late = await t.mutation(api.emailCode.verify, {
+    email: "bob@example.com",
+    code,
+    deviceSecret,
+  })
+  expect(late).toEqual({
+    success: false,
+    message: "That code has expired. Send a new one.",
+  })
+
+  const rows = await t.run(async (ctx) => {
+    for (let i = 0; i < 9; i++) {
+      await ctx.db.insert("emailCodes", {
+        email: "carol@example.com",
+        codeHash: "x",
+        attempts: 0,
+        expiresAt: Date.now(),
+      })
+    }
+    return null
+  })
+  expect(rows).toBeNull()
+  await sendCode(t, "carol@example.com")
+  const blocked = await t.mutation(api.emailCode.send, {
+    email: "carol@example.com",
+  })
+  expect(blocked).toEqual({
+    success: false,
+    message: "Too many codes. Try again in an hour.",
+  })
+})
+
+test("the App Review demo account signs in with its fixed code", async () => {
   vi.stubEnv("REVIEW_EMAIL", "Review@Example.com")
-  vi.stubEnv("REVIEW_CODE", "correct-horse-battery-staple")
+  vi.stubEnv("REVIEW_CODE", "246810")
   try {
     const t = setup()
-    await expect(
-      t.mutation(api.review.signIn, {
-        email: "review@example.com",
-        code: "correct-horse-battery-staple",
-      })
-    ).rejects.toThrow("hasn't been set up")
     const { as: first } = await signIn(t, "review@example.com")
     const me = await first.query(api.users.me, {})
+    const before = (await queuedEmails(t)).length
 
-    expect(
-      await t.query(api.review.isReviewEmail, { email: " review@example.com" })
-    ).toBe(true)
-    expect(
-      await t.query(api.review.isReviewEmail, { email: "ada@example.com" })
-    ).toBe(false)
-    await expect(
-      t.mutation(api.review.signIn, {
-        email: "review@example.com",
-        code: "wrong-horse-battery-staple",
-      })
-    ).rejects.toThrow("didn't work")
-
-    const tokens = await t.mutation(api.review.signIn, {
-      email: "REVIEW@example.com",
-      code: "correct-horse-battery-staple",
+    const deviceSecret = await sendCode(t, "REVIEW@example.com")
+    // No email goes out for the demo address.
+    expect((await queuedEmails(t)).length).toBe(before)
+    const wrong = await t.mutation(api.emailCode.verify, {
+      email: "review@example.com",
+      code: "135791",
+      deviceSecret,
     })
-    expect(await signedIn(t, tokens).query(api.users.me, {})).toEqual(me)
+    expect(wrong.success).toBe(false)
+    const done = await t.mutation(api.emailCode.verify, {
+      email: "review@example.com",
+      code: "246810",
+      deviceSecret,
+    })
+    if (!done.success) throw new Error(done.message)
+    expect(await signedIn(t, done.tokens).query(api.users.me, {})).toEqual(me)
   } finally {
     vi.stubEnv("REVIEW_EMAIL", undefined)
     vi.stubEnv("REVIEW_CODE", undefined)
   }
 })
 
-test("review sign-in is off without a long enough code", async () => {
+test("the review code must be 6 digits, or the address gets a normal email", async () => {
   vi.stubEnv("REVIEW_EMAIL", "review@example.com")
   vi.stubEnv("REVIEW_CODE", "short")
   try {
     const t = setup()
-    expect(
-      await t.query(api.review.isReviewEmail, { email: "review@example.com" })
-    ).toBe(false)
-    await expect(
-      t.mutation(api.review.signIn, {
-        email: "review@example.com",
-        code: "short",
-      })
-    ).rejects.toThrow("didn't work")
+    await sendCode(t, "review@example.com")
+    expect(await lastCode(t, "review@example.com")).toMatch(/^\d{6}$/)
   } finally {
     vi.stubEnv("REVIEW_EMAIL", undefined)
     vi.stubEnv("REVIEW_CODE", undefined)

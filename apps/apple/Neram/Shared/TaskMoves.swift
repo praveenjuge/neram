@@ -93,7 +93,7 @@ extension View {
         }
       }
     } message: { _ in
-      Text("Marking a task Done normally requires all of its subtasks to be finished.")
+      Text("Some subtasks aren't done yet.")
     }
     .actionAlert(moves.action, title: "Couldn't move that task")
   }
