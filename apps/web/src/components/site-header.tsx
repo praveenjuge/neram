@@ -29,7 +29,7 @@ function ThemeButton() {
 /** Header for the public site: the home page and the docs. */
 export function SiteHeader({ themeToggle = false }: { themeToggle?: boolean }) {
   return (
-    <header className="sticky top-0 z-40 border-b bg-background/80 backdrop-blur">
+    <header className="sticky top-0 z-40 border-b border-border/60 bg-background/80 backdrop-blur">
       <div className="mx-auto flex h-14 max-w-6xl items-center gap-6 px-5">
         <Link aria-label="Neram home" to="/">
           <Logo />
@@ -54,7 +54,7 @@ export function SiteHeader({ themeToggle = false }: { themeToggle?: boolean }) {
         </nav>
         <div className="ml-auto flex items-center gap-2">
           {themeToggle ? <ThemeButton /> : null}
-          <Button asChild className="rounded-full px-4">
+          <Button asChild className="rounded-full px-4" variant="outline">
             <a href="/sign-in">Sign in</a>
           </Button>
         </div>

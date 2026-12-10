@@ -1,6 +1,16 @@
 import { createFileRoute, Link, notFound } from "@tanstack/react-router"
-import { Fragment } from "react"
-import { ArrowLeft, ArrowRight } from "vadivam-react"
+import {
+  ArrowLeft,
+  ArrowRight,
+  BookOpen,
+  BookText,
+  FileText,
+  Lightbulb,
+  Lock,
+  Plug,
+  Scale,
+  Terminal,
+} from "vadivam-react"
 
 import { SiteFooter } from "@/components/site-footer"
 import { SiteHeader } from "@/components/site-header"
@@ -49,6 +59,18 @@ export const Route = createFileRoute("/docs/$")({
   component: DocsRoutePage,
 })
 
+/** One icon per page; anything new falls back to a plain page. */
+const NAV_ICONS: Record<string, typeof BookOpen> = {
+  index: BookOpen,
+  cli: Terminal,
+  mcp: Plug,
+  concepts: Lightbulb,
+  reference: BookText,
+  privacy: Lock,
+  terms: Scale,
+}
+const LEGAL = new Set(["privacy", "terms"])
+
 function splatOf(slug: string) {
   return slug === "index" ? "" : slug
 }
@@ -64,32 +86,56 @@ function DocsRoutePage() {
       <div className="mx-auto flex w-full max-w-6xl flex-1 flex-col md:flex-row">
         <nav
           aria-label="Docs"
-          className="flex gap-1 overflow-x-auto border-b px-4 py-2 md:sticky md:top-14 md:h-[calc(100svh-3.5rem)] md:w-56 md:shrink-0 md:flex-col md:border-r md:border-b-0 md:py-6"
+          className="flex gap-1 overflow-x-auto border-b border-border/60 px-4 py-2 md:sticky md:top-14 md:h-[calc(100svh-3.5rem)] md:w-56 md:shrink-0 md:flex-col md:gap-6 md:overflow-visible md:border-b-0 md:px-3 md:py-10"
         >
-          {navPages.map((p) => (
-            <Fragment key={p.slug}>
-              {/* A hairline sets the legal pages apart. */}
-              {p.slug === "privacy" ? (
-                <span
-                  aria-hidden
-                  className="mx-1 w-px shrink-0 self-stretch bg-border md:mx-3 md:my-2 md:h-px md:w-auto"
-                />
-              ) : null}
-              <Link
-                className={cn(
-                  "shrink-0 rounded-md px-3 py-1.5 text-sm text-muted-foreground transition hover:bg-muted hover:text-foreground",
-                  p.slug === page.slug && "bg-muted font-medium text-foreground"
-                )}
-                params={{ _splat: splatOf(p.slug) }}
-                to="/docs/$"
-              >
-                {p.title}
-              </Link>
-            </Fragment>
+          {[
+            {
+              label: "Guide",
+              pages: navPages.filter((p) => !LEGAL.has(p.slug)),
+            },
+            {
+              label: "Legal",
+              pages: navPages.filter((p) => LEGAL.has(p.slug)),
+            },
+          ].map((group) => (
+            <div
+              className="flex gap-1 md:flex-col md:gap-0.5"
+              key={group.label}
+            >
+              <span className="hidden px-2.5 pb-1.5 text-xs font-medium text-muted-foreground/70 md:block">
+                {group.label}
+              </span>
+              {group.pages.map((p) => {
+                const Icon = NAV_ICONS[p.slug] ?? FileText
+                const active = p.slug === page.slug
+                return (
+                  <Link
+                    aria-current={active ? "page" : undefined}
+                    className={cn(
+                      "flex shrink-0 items-center gap-2.5 rounded-lg px-2.5 py-1.5 text-sm text-muted-foreground transition hover:bg-muted/60 hover:text-foreground",
+                      active && "bg-muted font-medium text-foreground"
+                    )}
+                    key={p.slug}
+                    params={{ _splat: splatOf(p.slug) }}
+                    to="/docs/$"
+                  >
+                    <Icon
+                      aria-hidden
+                      className={cn(
+                        "shrink-0",
+                        active ? "text-foreground" : "text-muted-foreground/80"
+                      )}
+                      size={16}
+                    />
+                    {p.title}
+                  </Link>
+                )
+              })}
+            </div>
           ))}
         </nav>
 
-        <main className="min-w-0 flex-1 px-5 py-8 md:px-10 md:py-10">
+        <main className="min-w-0 flex-1 px-5 py-8 md:px-12 md:py-12">
           <article className="mx-auto max-w-3xl">
             <h1 className="text-3xl font-semibold tracking-tight">
               {page.title}

@@ -1,6 +1,10 @@
 import {
   Activity,
+  ArrowRight,
   Bot,
+  CircleCheck,
+  CircleDashed,
+  CircleDot,
   FolderKanban,
   Kanban,
   KeyRound,
@@ -165,25 +169,35 @@ const structuredData = {
 
 type PreviewTask = {
   title: string
-  tag: string
+  project: { name: string; dot: string }
   sprint?: boolean
   agent?: boolean
 }
 
-const previewColumns: Array<{ title: string; tasks: PreviewTask[] }> = [
+const launch = { name: "Launch", dot: "bg-sky-500" }
+const backend = { name: "Backend", dot: "bg-violet-500" }
+const agents = { name: "Agents", dot: "bg-amber-500" }
+
+const previewColumns: Array<{
+  title: string
+  icon: typeof CircleDashed
+  tasks: PreviewTask[]
+}> = [
   {
     title: "To do",
+    icon: CircleDashed,
     tasks: [
-      { title: "Write the onboarding email", tag: "Launch", sprint: true },
-      { title: "Audit slow queries", tag: "Backend" },
+      { title: "Write the onboarding email", project: launch, sprint: true },
+      { title: "Audit slow queries", project: backend },
     ],
   },
   {
     title: "In progress",
+    icon: CircleDot,
     tasks: [
       {
-        title: "Agent drafts release notes",
-        tag: "Launch",
+        title: "Draft the release notes",
+        project: launch,
         sprint: true,
         agent: true,
       },
@@ -191,9 +205,10 @@ const previewColumns: Array<{ title: string; tasks: PreviewTask[] }> = [
   },
   {
     title: "Done",
+    icon: CircleCheck,
     tasks: [
-      { title: "Ship sign-in with email links", tag: "Auth", sprint: true },
-      { title: "Add the MCP server", tag: "Agents", agent: true },
+      { title: "Sign in with email links", project: backend, sprint: true },
+      { title: "Add the MCP server", project: agents, agent: true },
     ],
   },
 ]
@@ -203,40 +218,56 @@ function BoardPreview() {
   return (
     <div
       aria-label="A board with To do, In progress and Done columns"
-      className="mx-auto mt-10 grid max-w-4xl gap-3 rounded-2xl border bg-muted/30 p-3 shadow-sm sm:grid-cols-3"
+      className="mx-auto mt-16 max-w-4xl overflow-hidden rounded-2xl border bg-background shadow-[0_24px_60px_-30px_rgb(0_0_0/0.25)]"
       role="img"
     >
-      {previewColumns.map((column) => (
-        <div className="grid content-start gap-2" key={column.title}>
-          <div className="flex items-center justify-between px-1 text-xs font-medium text-muted-foreground">
-            {column.title}
-            <span>{column.tasks.length}</span>
-          </div>
-          {column.tasks.map((task) => (
-            <div
-              className="grid gap-2 rounded-xl border bg-background p-3 text-left text-sm"
-              key={task.title}
-            >
-              <span className="leading-snug">{task.title}</span>
-              <span className="flex flex-wrap gap-1.5 text-xs text-muted-foreground">
-                <span className="rounded-full bg-muted px-2 py-0.5">
-                  {task.tag}
-                </span>
-                {task.sprint ? (
-                  <span className="rounded-full bg-primary/15 px-2 py-0.5 text-foreground">
-                    Sprint
-                  </span>
-                ) : null}
-                {task.agent ? (
-                  <span className="rounded-full bg-muted px-2 py-0.5">
-                    by an agent
-                  </span>
-                ) : null}
+      <div className="flex items-center justify-between border-b px-4 py-2.5 text-xs text-muted-foreground">
+        <span className="flex items-center gap-2 font-medium text-foreground">
+          <span className="size-2 rounded-full bg-primary" />
+          Sprint
+        </span>
+        <span>6 days left</span>
+      </div>
+      <div className="grid divide-y sm:grid-cols-3 sm:divide-x sm:divide-y-0">
+        {previewColumns.map((column) => (
+          <div className="grid content-start gap-2 p-3" key={column.title}>
+            <div className="flex items-center gap-1.5 px-1 pb-1 text-xs font-medium text-muted-foreground">
+              <column.icon aria-hidden size={14} />
+              {column.title}
+              <span className="ml-auto tabular-nums">
+                {column.tasks.length}
               </span>
             </div>
-          ))}
-        </div>
-      ))}
+            {column.tasks.map((task) => (
+              <div
+                className="grid gap-2.5 rounded-lg border bg-background p-3 text-left text-sm shadow-xs"
+                key={task.title}
+              >
+                <span className="leading-snug">{task.title}</span>
+                <span className="flex items-center gap-1.5 text-xs text-muted-foreground">
+                  <span
+                    className={`size-1.5 rounded-full ${task.project.dot}`}
+                  />
+                  {task.project.name}
+                  {task.agent ? (
+                    <Bot
+                      aria-label="by an agent"
+                      className="ml-auto"
+                      size={14}
+                    />
+                  ) : null}
+                  {task.sprint ? (
+                    <span
+                      aria-label="in the Sprint"
+                      className={`size-1.5 rounded-full bg-primary ${task.agent ? "" : "ml-auto"}`}
+                    />
+                  ) : null}
+                </span>
+              </div>
+            ))}
+          </div>
+        ))}
+      </div>
     </div>
   )
 }
@@ -247,43 +278,62 @@ function HomePage() {
       <SiteHeader />
       <main>
         {/* Hero */}
-        <section className="mx-auto max-w-6xl px-5 pt-12 pb-10 md:pt-16">
+        <section className="mx-auto max-w-6xl px-5 pt-16 pb-16 md:pt-24">
           <div className="mx-auto flex max-w-2xl flex-col items-center text-center">
-            <h1 className="font-display text-4xl leading-none font-medium tracking-tight text-balance md:text-5xl">
+            <a
+              className="mb-6 inline-flex items-center gap-1.5 rounded-full border px-3 py-1 text-xs text-muted-foreground transition hover:text-foreground"
+              href="https://github.com/praveenjuge/neram"
+              rel="noreferrer"
+              target="_blank"
+            >
+              Free and open source
+              <ArrowRight aria-hidden size={12} />
+            </a>
+            <h1 className="font-display text-[2.125rem] leading-[1.05] font-semibold tracking-tighter text-balance sm:text-5xl md:text-6xl">
               Work that stays
               <br />
-              <span className="font-light text-muted-foreground">
+              <span className="inline-block text-balance text-muted-foreground">
                 where agents can find it.
               </span>
             </h1>
 
-            <p className="mt-4 max-w-[48ch] text-base leading-7 text-muted-foreground">
-              Neram keeps projects calm and durable, with one optional Sprint
-              for what matters now and the same context for people and agents.
+            <p className="mt-5 max-w-[46ch] text-base leading-7 text-muted-foreground md:text-lg md:leading-8">
+              Projects hold the work. One optional Sprint shows what matters
+              now, for people and agents alike.
             </p>
 
-            <div className="mt-6 w-full max-w-md">
-              <CopyCommand command={mcpOneLiner} />
-            </div>
-            <div className="mt-4 flex items-center gap-3 text-sm">
-              <Button asChild>
-                <Link to="/w">Open the web app</Link>
+            <div className="mt-8 flex flex-wrap items-center justify-center gap-2">
+              <Button asChild className="rounded-full px-5" size="lg">
+                <Link to="/w">
+                  Open the web app
+                  <ArrowRight aria-hidden data-icon="inline-end" />
+                </Link>
               </Button>
-              <Link
-                className="text-muted-foreground underline-offset-4 hover:text-foreground hover:underline"
-                params={{ _splat: "" }}
-                to="/docs/$"
+              <Button
+                asChild
+                className="rounded-full px-5"
+                size="lg"
+                variant="outline"
               >
-                Read the docs
-              </Link>
+                <Link params={{ _splat: "" }} to="/docs/$">
+                  Read the docs
+                </Link>
+              </Button>
+            </div>
+
+            <div className="mt-6 flex max-w-full flex-col items-center gap-2">
+              <span className="text-xs text-muted-foreground">
+                Or connect your agent
+              </span>
+              <CopyCommand command={mcpOneLiner} />
             </div>
           </div>
           <BoardPreview />
         </section>
 
         {/* Features */}
-        <section className="mx-auto max-w-6xl px-5 pt-8 pb-16">
-          <div className="border-t pt-10">
+        <section className="mx-auto max-w-6xl px-5 pt-4 pb-20">
+          <div className="border-t border-border/60 pt-12">
             <h2 className="text-xs font-medium tracking-widest text-muted-foreground uppercase">
               Everything in Neram
             </h2>

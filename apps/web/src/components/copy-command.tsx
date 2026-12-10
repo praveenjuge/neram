@@ -11,13 +11,14 @@ export function CopyCommand({ command }: { command: string }) {
   }
 
   return (
-    <div className="flex items-center gap-2 rounded-full border border-border bg-background py-1 pr-1 pl-4 text-sm">
-      <code className="flex-1 truncate font-mono text-[13px] tracking-tight">
-        {command}
-      </code>
+    <div className="inline-flex max-w-full items-center gap-3 rounded-full border bg-muted/40 py-1 pr-1 pl-4 font-mono text-[13px] tracking-tight">
+      <span aria-hidden className="text-muted-foreground select-none">
+        $
+      </span>
+      <code className="truncate">{command}</code>
       <button
-        aria-label="Copy command"
-        className="inline-flex size-7 items-center justify-center rounded-full text-muted-foreground transition hover:bg-muted hover:text-foreground"
+        aria-label={copied ? "Copied" : "Copy command"}
+        className="inline-flex size-7 shrink-0 items-center justify-center rounded-full text-muted-foreground transition hover:bg-background hover:text-foreground"
         onClick={onCopy}
         type="button"
       >
