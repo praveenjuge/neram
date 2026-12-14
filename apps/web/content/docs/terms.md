@@ -1,18 +1,18 @@
 ---
 title: Terms
-description: Neram terms — MIT, hosted use, and fair use.
+description: Neram terms for the MIT license, hosted use and fair use.
 ---
 
-Last updated: Aug 19, 2026. Neram is MIT-licensed. The hosted instance at `neram.praveenjuge.com` is provided as-is, free during early development, with no SLA.
+Last updated: Aug 19, 2026. Neram is MIT-licensed. The hosted instance at `neram.praveenjuge.com` is provided as-is, free during early development, with no service level agreement.
 
 ## License
 
-Neram source is MIT. You may self-host, fork, and modify. See `LICENSE` in the repository.
+Neram's source code is under the MIT license. You may self-host, fork, and modify it. See `LICENSE` in the repository.
 
 ## Hosted use
 
-Do not abuse the Neram backend, scrape, or attempt to exceed rate limits. Destructive project and workspace deletion requires explicit confirmation and is non-recoverable.
+Do not abuse the Neram backend, scrape it, or try to exceed rate limits. Deleting a project or workspace requires explicit confirmation and can't be undone.
 
 ## Changes
 
-We may change this page as the product evolves. Material changes will bump the date above.
+We may change this page as Neram changes. For material changes, we will update the date above.

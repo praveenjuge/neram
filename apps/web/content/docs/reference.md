@@ -1,14 +1,15 @@
 ---
 title: Reference
-description: Stable, machine-readable error codes for CLI and MCP.
+description: Stable error codes, config and local MCP tools for the CLI and MCP.
 ---
 
-CLI and MCP failures use stable, machine-readable codes. An `AMBIGUOUS` response includes candidate ids in `details.matches` so agents can retry with an exact id.
+CLI and MCP failures use stable error codes. An `AMBIGUOUS` error lists candidate IDs in `details.matches`, so agents can retry with an exact ID.
 
 ## Error codes
 
 ```bash
 UNAUTHENTICATED                 # run neram login
+AUTH_FAILED                     # token rejected; run neram login again
 MISSING_CONFIG                  # config fetch failed; check network or env overrides
 AMBIGUOUS                       # name matched multiple records; retry with an id from details.matches
 NOT_FOUND                       # project or task does not exist
@@ -37,11 +38,11 @@ VALIDATION                      # bad input shape or value
 
 ## Tool failure shape
 
-MCP tool failures return `isError: true` with `content: [{ type: "text", text: JSON.stringify({ error }) }]`. They are not protocol exceptions. The same shape is returned by `neram --json` commands on failure.
+A failed MCP tool call returns `isError: true` with `content: [{ type: "text", text: JSON.stringify({ error }) }]`, not a protocol exception. On failure, `neram --json` commands print the same `error` object next to `"ok": false`.
 
 ## Config
 
-Public CLI config is at `/.well-known/neram-agent.json`. It exposes `convexUrl`. Override only for local dev with `NERAM_CONVEX_URL`.
+The public CLI config is at `/.well-known/neram-agent.json` and contains `convexUrl`. For local development only, override it with `NERAM_CONVEX_URL`.
 
 ## Local MCP inspection
 
@@ -51,8 +52,8 @@ npx neram mcp serve --port 3030  # loopback-only Streamable HTTP for Inspector t
 npx neram mcp install cursor --write --merge  # opt-in write; print-only by default
 ```
 
-`mcp serve` binds `127.0.0.1` only and caps request bodies. `mcp install` prints the client snippet without writing files unless `--write` is passed; it refuses to overwrite malformed or unreadable configs, and re-running without `--merge` will not clobber an existing `neram` entry.
+`mcp serve` listens on `127.0.0.1` only and caps request bodies at 1 MB. `mcp install` prints the client snippet and writes no files unless you pass `--write`. It refuses to overwrite a malformed or unreadable config. Running it again without `--merge` leaves an existing `neram` entry in place.
 
 ## Skills
 
-The `neram` skill (`skills/neram/SKILL.md`, grouped as "Neram" in `skills.sh.json`) teaches an agent to use the CLI and MCP surfaces above instead of browser automation.
+The `neram` skill in `skills/neram/SKILL.md` teaches an agent to use the CLI and MCP tools above instead of browser automation. `skills.sh.json` lists it under "Neram".

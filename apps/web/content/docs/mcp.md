@@ -1,13 +1,13 @@
 ---
 title: MCP
-description: Neram MCP — local stdio and hosted Streamable HTTP, same tools.
+description: Neram MCP over local stdio or hosted Streamable HTTP, with the same tools on both.
 ---
 
-Local stdio and hosted Streamable HTTP run the same workspace-scoped tools. Transport is stateless Streamable HTTP (no session); the server validates `Mcp-Method`/`Mcp-Name` routing headers against the request body. The SDK negotiates protocol versions through `2025-11-25`; full `2026-07-28` (`server/discover`, MRTR, Tasks) is a planned SDK v2 migration. Tool failures come back as `isError` results (not protocol exceptions) with stable error codes.
+Local stdio and hosted Streamable HTTP run the same tools in your workspace. The hosted transport is stateless Streamable HTTP with no session. The server checks the `Mcp-Method` and `Mcp-Name` routing headers against the request body. It negotiates protocol versions up to `2025-11-25`. Full `2026-07-28` support, including `server/discover`, Multi Round-Trip Requests (MRTR) and Tasks, isn't available yet. A failed tool call returns an `isError` result with a stable error code, not a protocol exception.
 
 ## Local stdio
 
-Sign in with `neram login` so tool calls can reach your workspace. `neram mcp` starts and completes the handshake even when you aren't logged in — it never auto-logs-in from startup and never exits over auth. The first tool call then returns an `isError` result with `UNAUTHENTICATED`; the server refreshes the token per request.
+Sign in with `neram login` so tool calls can reach your workspace. `neram mcp` starts and completes the handshake even when you aren't logged in. It never starts a sign-in on its own and never exits because of a sign-in problem. Without a session, the first tool call returns an `isError` result with `UNAUTHENTICATED`. The server refreshes the access token on each request.
 
 ```bash
 npx neram login   # sign in first
@@ -46,7 +46,7 @@ curl -s https://neram.praveenjuge.com/mcp \
   -H "Authorization: Bearer $(npx neram token)"
 ```
 
-Send an access token from `neram token` in `Authorization: Bearer <token>`. Tokens last about a minute, so fetch one per request or batch. The endpoint returns `401` with `WWW-Authenticate: Bearer` without a valid token; that is the expected unauthenticated smoke-test result. `GET /mcp` is an unauthenticated discovery probe. Public client config is at `/.well-known/neram-agent.json`.
+Send an access token from `neram token` in the `Authorization: Bearer <token>` header. Tokens last about a minute, so get a new one for each request or batch. Without a valid token, the endpoint returns `401` with `WWW-Authenticate: Bearer`. That is the expected result for an unauthenticated smoke test. `GET /mcp` works without a token and describes the endpoint. The public client config is at `/.well-known/neram-agent.json`.
 
 ## Resources
 
@@ -73,7 +73,7 @@ triage-capture   # capture into the right project
 
 ## Destructive confirmations
 
-`delete_project`, `delete_workspace`, `end_sprint`, and `delete_task` with children require their explicit `confirm*` args. Pass the flags; the server does not elicit mid-call confirmation or return task handles (MRTR/tasks support is deferred).
+`delete_project` requires an explicit `projectId`. `delete_workspace`, `end_sprint`, and `delete_task` on a task with subtasks or comments require their explicit `confirm*` arguments. Pass them in the call. The server doesn't ask for confirmation mid-call or return task handles, because it doesn't support MRTR or Tasks yet.
 
 ## Tools
 
@@ -133,4 +133,4 @@ end_sprint              # destructive — unfinished work returns to Backlog
 
 ### IDs vs names
 
-Prefer project and task ids for automation; name/title resolution intentionally rejects ambiguous matches with `AMBIGUOUS` and candidate ids in `details.matches`.
+Use project and task IDs in scripts and agents. A lookup by name or title rejects an ambiguous match with an `AMBIGUOUS` error, and `details.matches` lists the candidate IDs.

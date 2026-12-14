@@ -1,9 +1,9 @@
 ---
 title: CLI
-description: Neram CLI reference — login, daily, tasks, projects, sprints.
+description: Neram CLI reference for sign-in, daily work, tasks, projects, workspaces and Sprints.
 ---
 
-Package `neram` on npm. Commands print human text by default; add `--json` for the exact, backward-compatible payload. Prefer ids (`--task-id`, `--project-id`) for automation.
+The CLI is the `neram` package on npm. Commands print readable text by default. Add `--json` for backward-compatible JSON output. In scripts, use IDs with `--task-id` and `--project-id`.
 
 ## Sign in and check readiness
 
@@ -33,7 +33,7 @@ npx neram logout         # sign out on the server, then clear creds
 }
 ```
 
-Use `--project-id` for exact ids. `--project` only when the name is unambiguous; the CLI rejects ambiguous matches with `AMBIGUOUS` and `details.matches`.
+Use `--project-id` to pick a project by ID. Use `--project` only when the name is unambiguous. The CLI rejects an ambiguous name with an `AMBIGUOUS` error that lists the candidates in `details.matches`.
 
 ## Daily work
 
@@ -71,7 +71,7 @@ npx neram project rm --project-id PROJECT_ID   # id required; purges tasks
 
 ## Workspaces
 
-Workspaces are the boundary for projects, tasks, and Sprints. Switching changes the active workspace for this sign-in; a running MCP server picks it up on its next call.
+Each workspace holds its own projects, tasks and Sprints. Switching changes the active workspace for this sign-in. A running MCP server picks up the change on its next call.
 
 ```bash
 npx neram workspace current --json
@@ -100,6 +100,6 @@ npx neram sprint end --confirm
 
 ### Notes
 
-`neram task move` accepts an optional `--position` for kanban order. Sprints are workspace-wide and optional; a workspace can have only one active Sprint.
+`neram task move` takes an optional `--position` for the task's order on the board. Sprints are workspace-wide and optional. A workspace can have only one active Sprint.
 
-Completing a task with unfinished subtasks returns `INCOMPLETE_SUBTASKS` unless you pass `--confirm-incomplete-subtasks` (also accepted by `task move --status done`). Deleting a task that still has subtasks or comments returns `CASCADE_CONFIRMATION_REQUIRED` unless you pass `--confirm-cascade`.
+Completing a task with unfinished subtasks returns `INCOMPLETE_SUBTASKS` unless you pass `--confirm-incomplete-subtasks`. `task move --status done` takes the same flag. Deleting a task that still has subtasks or comments returns `CASCADE_CONFIRMATION_REQUIRED` unless you pass `--confirm-cascade`.

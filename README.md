@@ -1,9 +1,9 @@
 # Neram
 
-Neram is a project and task workspace built with Convex (and Convex Auth),
+Neram is a project and task workspace built with Convex and Convex Auth,
 TanStack Start on Cloudflare Workers, and native SwiftUI.
-Workspaces are the tenant. Projects hold all work, while an optional Sprint
-gives the workspace one shared focus list across projects.
+Each workspace is a tenant. Projects hold all work. An optional Sprint gives
+the workspace one shared focus list across projects.
 
 ## Structure
 
@@ -28,11 +28,11 @@ bun install --frozen-lockfile
 Create local env files from the examples:
 
 - `apps/web/.env.local` contains browser-safe `VITE_*` values.
-- `apps/web/.dev.vars` contains Worker runtime values for local dev (see
-  `.dev.vars.example`).
+- `apps/web/.dev.vars` contains Worker runtime values for local dev. Copy it
+  from `.dev.vars.example`.
 - `packages/convex/.env.local` names the Convex deployment. Sign-in emails need
   `SITE_URL`, `CLOUDFLARE_ACCOUNT_ID`, `CLOUDFLARE_EMAIL_API_TOKEN` and
-  `EMAIL_FROM` set on the deployment (`npx convex env set`).
+  `EMAIL_FROM` set on the deployment with `npx convex env set`.
 
 Start development:
 
@@ -49,21 +49,22 @@ build the same way.
 The site is the `neram` Worker on Cloudflare, served at `neram.praveenjuge.com`.
 Workers Builds deploys every push to `main`:
 
-- Build command: `bun run deploy:convex` — deploys Convex, then builds the site
-  against it so backend and site ship together.
+- Build command: `bun run deploy:convex`. It deploys Convex, then builds the
+  site against that deployment, so the backend and site ship together.
 - Deploy command: `bun run --cwd apps/web deploy`
 
-The landing page, docs, and the `llms.txt` / `.md` dumps are
-prerendered into static assets at build time. The Worker handles `/w`, `/mcp`,
-`/api/*`, and `/.well-known/*`.
+The build prerenders the landing page, the docs, and the `llms.txt` and `.md`
+files into static assets. The Worker handles `/w`, `/mcp`, `/api/*`, and
+`/.well-known/*`.
 
-Configuration lives in three places:
+Configuration is in three places:
 
-- Workers Builds build variable `CONVEX_DEPLOY_KEY` (secret). `VITE_CONVEX_URL`
-  comes from `convex deploy`.
-- `apps/web/cloudflare.config.ts` — the Worker (domain, assets, public runtime
-  values in `env`). Deploys use the `cf` CLI (`cf deploy --prebuilt`).
-- The Convex deployment's environment variables, for sign-in emails (above).
+- The `CONVEX_DEPLOY_KEY` secret, set as a Workers Builds build variable.
+  `convex deploy` provides `VITE_CONVEX_URL`.
+- `apps/web/cloudflare.config.ts`, which sets the Worker's domain, assets and
+  public runtime values in `env`. Deploys use the `cf` CLI: `cf deploy --prebuilt`.
+- The Convex deployment's environment variables for sign-in emails, listed
+  under Setup.
 
 For a local production build (`bun run build`), put `VITE_*` values in
 `apps/web/.env.production.local`.
@@ -79,21 +80,21 @@ bun --cwd apps/apple run build
 bun --cwd apps/apple run test
 ```
 
-Debug builds use the development Convex deployment; Release builds use
-production. The URL is a public value in `apps/apple/Config/*.xcconfig`.
-Signing in opens the web's `/device` approval page in a web authentication
-session; after approval the page returns to `neram://auth` and the app collects
-its session with a device code only it holds. The session lives in the Keychain.
+Debug builds use the development Convex deployment, and Release builds use
+production. The deployment URL is a public value in
+`apps/apple/Config/*.xcconfig`. Signing in happens inside the app. Neram emails
+a 6-digit code, and the app trades that code and a secret only this device
+holds for a session. The app keeps the session in the Keychain.
 `NeramKit` holds the Convex models and client. Its tests decode
-`packages/convex/fixtures`, so a backend shape change fails them.
+`packages/convex/fixtures`, so a change to a backend response shape fails them.
 
-Workspace links (`https://neram.praveenjuge.com/w/…`) open in the app as
-Universal Links, served by `apps/web/src/routes/[.]well-known/apple-app-site-association.ts`.
-Release builds report crashes to Sentry once `SENTRY_DSN` is set in
-`Config/Release.xcconfig`.
+Workspace links like `https://neram.praveenjuge.com/w/…` open in the app as
+Universal Links. `apps/web/src/routes/[.]well-known/apple-app-site-association.ts`
+serves the association file. Release builds report crashes to Sentry once
+`SENTRY_DSN` is set in `Config/Release.xcconfig`.
 
 To upload an iOS build to TestFlight for internal testers, run fastlane with an
-App Store Connect API key (Admin role):
+App Store Connect API key that has the Admin role:
 
 ```bash
 cd apps/apple && bundle install
@@ -105,19 +106,21 @@ the `ASC_KEY_ID`, `ASC_ISSUER_ID`, and `ASC_KEY_P8` repository secrets.
 
 ## Android app
 
-`apps/android` is a Kotlin and Jetpack Compose app (Android 15+). It needs JDK 21
-and the Android SDK (platform 37); point `JAVA_HOME` and `ANDROID_HOME` at them,
-then use the Gradle wrapper or the workspace scripts:
+`apps/android` is a Kotlin and Jetpack Compose app for Android 15 and later. It
+needs JDK 21 and Android SDK platform 37. Point `JAVA_HOME` and `ANDROID_HOME`
+at them, then use the Gradle wrapper or the workspace scripts:
 
 ```bash
 bun --cwd apps/android run build
 bun --cwd apps/android run test
 ```
 
-Debug builds (`com.praveenjuge.neram.debug`) use the development Convex
-deployment; release builds use production. Sign-in works like the Apple app's,
-in a Custom Tab, and the session is encrypted with an Android Keystore key. Its
-unit tests decode `packages/convex/fixtures`, like `NeramKit`.
+Debug builds use the app ID `com.praveenjuge.neram.debug` and the development
+Convex deployment. Release builds use production. Signing in opens the web's
+`/device` approval page in a Custom Tab. After you approve, the page returns to
+`neram://auth`, and the app collects its session with a device code only it
+holds. The app encrypts the session with an Android Keystore key. Its unit
+tests decode `packages/convex/fixtures`, like the `NeramKit` tests.
 
 ## Commands
 
@@ -127,15 +130,15 @@ bun run test
 bun run build
 ```
 
-`bun run check` builds the agent package, then runs [Vite+](https://viteplus.dev)
-(`vp check`) for formatting, lint and type checks across the JS packages.
-`bun run lint` and `bun run format` also run swift-format and ktfmt for the
-native apps. `bun install` sets up a pre-commit hook that runs `vp check --fix`
-on staged files.
+`bun run check` builds the agent package, then runs `vp check` from
+[Vite+](https://viteplus.dev) to check formatting, lint and types across the
+JavaScript packages. `bun run lint` and `bun run format` also run swift-format
+and ktfmt for the native apps. `bun install` sets up a pre-commit hook that runs
+`vp check --fix` on staged files.
 
 ## Agent CLI and MCP
 
-Neram includes a workspace-first agent package at `apps/agent`.
+The `neram` CLI and MCP server for agents is in `apps/agent`.
 
 ```bash
 bun install --frozen-lockfile
@@ -155,10 +158,11 @@ neram project summary --project "Project name" --json
 neram mcp
 ```
 
-`neram login` uses a device code: it prints a short code and opens
+`neram login` signs in with a device code. It prints a short code and opens
 `https://neram.praveenjuge.com/device`, where you sign in, confirm the code, and
-pick a workspace. The session is stored in the OS keychain on macOS and Windows,
-and in `~/.config/neram/credentials.json` with `0600` permissions elsewhere.
+pick a workspace. The CLI stores the session in the OS keychain on macOS and
+Windows. On Linux, or when no keychain is available, it uses
+`~/.config/neram/credentials.json` with `0600` permissions.
 `neram workspace switch` changes the CLI's workspace without signing in again.
 
 MCP clients can use the local stdio server:
@@ -180,9 +184,9 @@ The hosted Streamable HTTP MCP endpoint is:
 https://neram.praveenjuge.com/mcp
 ```
 
-Pass `Authorization: Bearer <access token>` for hosted MCP calls; `neram token`
-prints one. Public CLI
-configuration is served from `https://neram.praveenjuge.com/.well-known/neram-agent.json`.
+Send `Authorization: Bearer <access token>` with each hosted MCP call.
+`neram token` prints an access token. The public CLI config is at
+`https://neram.praveenjuge.com/.well-known/neram-agent.json`.
 
 ## License
 
