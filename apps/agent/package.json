@@ -44,10 +44,6 @@
     "access": "public",
     "registry": "https://registry.npmjs.org/"
   },
-  "scripts": {
-    "build": "vp pack",
-    "test": "vp test run"
-  },
   "dependencies": {
     "@modelcontextprotocol/client": "2.5.0",
     "@modelcontextprotocol/node": "2.1.2",

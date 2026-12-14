@@ -30,22 +30,34 @@ function isAppPath(path: string) {
   return appPaths.some((prefix) => pathname === prefix || pathname.startsWith(`${prefix}/`));
 }
 
-export default defineConfig({
+export default defineConfig(({ mode }) => ({
+  // Cached by `vp run`. The build stays a package script: it reads VITE_*
+  // values that `convex deploy` passes in, and cached tasks get a clean env.
+  run: {
+    tasks: {
+      test: { command: "vp test run" },
+    },
+  },
   server: { port: 3000 },
   resolve: { tsconfigPaths: true },
-  plugins: [
-    cloudflare({ viteEnvironment: { name: "ssr" } }),
-    tailwindcss(),
-    tanstackStart({
-      pages: staticPages.map((path) => ({ path })),
-      prerender: {
-        enabled: true,
-        crawlLinks: true,
-        failOnError: true,
-        // Sign-in and the workspace render in the browser, from the Worker.
-        filter: ({ path }) => !isAppPath(path),
-      },
-    }),
-    react({ compiler: true }),
-  ],
-});
+  // Unit tests cover plain modules, so they skip the app plugins. The
+  // Cloudflare plugin would otherwise run them inside workerd.
+  plugins:
+    mode === "test"
+      ? []
+      : [
+          cloudflare({ viteEnvironment: { name: "ssr" } }),
+          tailwindcss(),
+          tanstackStart({
+            pages: staticPages.map((path) => ({ path })),
+            prerender: {
+              enabled: true,
+              crawlLinks: true,
+              failOnError: true,
+              // Sign-in and the workspace render in the browser, from the Worker.
+              filter: ({ path }) => !isAppPath(path),
+            },
+          }),
+          react({ compiler: true }),
+        ],
+}));

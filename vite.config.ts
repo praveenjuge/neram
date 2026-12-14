@@ -11,6 +11,13 @@ const generated = [
 ];
 
 export default defineConfig({
+  // Lets `vp dev`, `vp build`, `vp preview` and `vp pack` run from the root.
+  defaultPackage: {
+    dev: "./apps/web",
+    build: "./apps/web",
+    preview: "./apps/web",
+    pack: "./apps/agent",
+  },
   lint: {
     extends: [cloudflare],
     env: cloudflare.env,

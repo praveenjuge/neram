@@ -16,8 +16,7 @@
   "scripts": {
     "codegen": "convex codegen",
     "deploy": "convex deploy --cmd-url-env-var-name VITE_CONVEX_URL --cmd 'vp run --filter neram --filter @neram/web build'",
-    "dev": "convex dev",
-    "test": "vp test run"
+    "dev": "convex dev"
   },
   "dependencies": {
     "@convex-dev/auth": "2.1.0",

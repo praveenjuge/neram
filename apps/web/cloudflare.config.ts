@@ -1,10 +1,5 @@
 import { bindings, defineConfig } from "cf/config";
 
-/**
- * Secret-like files were detected but not read or migrated: .dev.vars, .dev.vars.example, .env.example, .env.local, dist/server/.dev.vars. Only `secrets.required` entries are migrated.
- * @see https://developers.cloudflare.com/workers/configuration/secrets/
- */
-
 export default defineConfig({
   worker: {
     name: "neram",

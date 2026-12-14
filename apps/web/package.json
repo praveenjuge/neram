@@ -9,8 +9,7 @@
     "check:docs": "node scripts/check-docs-drift.mjs",
     "deploy": "cf deploy --prebuilt",
     "dev": "vp dev",
-    "preview": "vp preview",
-    "test": "vp test run"
+    "preview": "vp preview"
   },
   "dependencies": {
     "@convex-dev/auth": "2.1.0",

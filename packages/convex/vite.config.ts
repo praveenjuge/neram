@@ -40,4 +40,10 @@ export default defineConfig({
       },
     },
   },
+  // Cached by `vp run`: tests rerun only when their inputs change.
+  run: {
+    tasks: {
+      test: { command: "vp test run" },
+    },
+  },
 });
