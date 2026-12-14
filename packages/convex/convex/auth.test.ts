@@ -2,7 +2,7 @@
 import { registerCore, sessionIdentity } from "@convex-dev/auth/test"
 import { registerEmail } from "@convex-dev/auth/components/email/test"
 import { convexTest } from "convex-test"
-import { afterEach, expect, test, vi } from "vitest"
+import { afterEach, expect, test, vi } from "vite-plus/test"
 
 import { api, internal } from "./_generated/api"
 import { parseAddress } from "./email"

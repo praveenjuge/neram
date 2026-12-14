@@ -4,15 +4,15 @@
   "version": "0.0.1",
   "type": "module",
   "scripts": {
-    "build": "node scripts/check-docs-drift.mjs && vite build",
+    "build": "node scripts/check-docs-drift.mjs && vp build",
     "cf-typegen": "wrangler types",
     "check:docs": "node scripts/check-docs-drift.mjs",
     "deploy": "wrangler deploy",
-    "dev": "vite dev",
+    "dev": "vp dev",
     "format": "prettier --write \"src/**/*.{ts,tsx}\"",
     "lint": "eslint .",
-    "preview": "vite preview",
-    "test": "vitest run",
+    "preview": "vp preview",
+    "test": "vp test run",
     "typecheck": "tsc --noEmit"
   },
   "dependencies": {
@@ -53,8 +53,7 @@
     "shadcn": "^4.11.0",
     "typescript": "~6",
     "typescript-eslint": "^8",
-    "vite": "^8.4.1",
-    "vitest": "^4.1.9",
+    "vite": "catalog:",
     "wrangler": "^4.170.0"
   }
 }

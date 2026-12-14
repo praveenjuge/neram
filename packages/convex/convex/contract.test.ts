@@ -1,7 +1,7 @@
 /// <reference types="vite/client" />
 import { ConvexError, convexToJson } from "convex/values"
 import type { Value } from "convex/values"
-import { afterEach, beforeEach, expect, test, vi } from "vitest"
+import { afterEach, beforeEach, expect, test, vi } from "vite-plus/test"
 
 import { api, internal } from "./_generated/api"
 import { organizationFixture } from "../test-utils/organization"

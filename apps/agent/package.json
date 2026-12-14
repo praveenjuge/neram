@@ -49,7 +49,7 @@
     "build": "bun build ./src/cli.ts --outdir ./dist --target=node --packages external && bun build ./src/agent.ts ./src/auth.ts ./src/mcp.ts ./src/session.ts --outdir ./dist --target=node --packages external && tsc --emitDeclarationOnly -p tsconfig.build.json && chmod +x ./dist/cli.js",
     "format": "prettier --write \"src/**/*.ts\" \"test/**/*.ts\"",
     "lint": "eslint .",
-    "test": "vitest run",
+    "test": "vp test run",
     "typecheck": "tsc --noEmit -p tsconfig.json"
   },
   "dependencies": {
@@ -68,7 +68,6 @@
     "eslint": "^10",
     "globals": "^17",
     "typescript": "~6",
-    "typescript-eslint": "^8",
-    "vitest": "^4.1.9"
+    "typescript-eslint": "^8"
   }
 }

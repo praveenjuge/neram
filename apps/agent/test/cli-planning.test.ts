@@ -1,5 +1,5 @@
 import { Command } from "commander"
-import { expect, test, vi } from "vitest"
+import { expect, test, vi } from "vite-plus/test"
 
 import { registerPlanningCommands } from "../src/cli-planning.js"
 

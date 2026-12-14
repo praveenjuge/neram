@@ -1,6 +1,6 @@
 /// <reference types="vite/client" />
 import { registerEmail } from "@convex-dev/auth/components/email/test"
-import { expect, test, vi } from "vitest"
+import { expect, test, vi } from "vite-plus/test"
 
 import { api } from "./_generated/api"
 import { DELETED_NAME } from "./account"

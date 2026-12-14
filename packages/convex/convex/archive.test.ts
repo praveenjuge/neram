@@ -1,6 +1,6 @@
 /// <reference types="vite/client" />
 import type { FunctionReturnType } from "convex/server"
-import { expect, test } from "vitest"
+import { expect, test } from "vite-plus/test"
 
 import { api } from "./_generated/api"
 import { organizationFixture } from "../test-utils/organization"

@@ -20,7 +20,7 @@
     "dev": "convex dev",
     "format": "prettier --write \"convex/**/*.ts\"",
     "lint": "eslint convex test-utils",
-    "test": "vitest run",
+    "test": "vp test run",
     "typecheck": "tsc --noEmit -p convex/tsconfig.json"
   },
   "dependencies": {
@@ -39,7 +39,6 @@
     "prettier": "^3.8.3",
     "typescript": "~6",
     "typescript-eslint": "^8",
-    "vite": "^8",
-    "vitest": "^4.1.9"
+    "vite": "catalog:"
   }
 }

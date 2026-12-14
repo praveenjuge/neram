@@ -2,7 +2,7 @@ import { readFileSync } from "node:fs"
 import { dirname, join } from "node:path"
 import { fileURLToPath } from "node:url"
 import { Client, InMemoryTransport } from "@modelcontextprotocol/client"
-import { describe, expect, test, vi } from "vitest"
+import { describe, expect, test, vi } from "vite-plus/test"
 
 import { AgentError, createConvexApi, type NeramApi } from "../src/agent.js"
 import { createNeramMcpServer } from "../src/mcp.js"

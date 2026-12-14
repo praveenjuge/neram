@@ -1,6 +1,6 @@
 import { readFileSync } from "node:fs"
 
-import { defineConfig } from "vitest/config"
+import { defineConfig } from "vite-plus"
 
 // Convex functions run in an edge-like runtime, so we test them with the
 // edge-runtime environment. `convex-test` must be inlined so its ESM is
@@ -24,6 +24,11 @@ export default defineConfig({
     },
   ],
   test: {
+    // Vitest v4 compatibility: preserve mock call history.
+    // Remove after tests no longer rely on calls from setup or earlier tests.
+    // https://viteplus.dev/guide/vitest-v5#remove-unneeded-compatibility-settings
+    // https://vitest.dev/guide/migration/#clearmocks-is-enabled-by-default
+    clearMocks: false,
     environment: "edge-runtime",
     include: ["convex/**/*.test.ts"],
     server: {

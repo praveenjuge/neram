@@ -3,7 +3,7 @@ import tailwindcss from "@tailwindcss/vite"
 import { tanstackStart } from "@tanstack/react-start/plugin/vite"
 import react from "@vitejs/plugin-react"
 import { readdirSync } from "node:fs"
-import { defineConfig } from "vite"
+import { defineConfig } from "vite-plus"
 
 // Docs pages and the text dumps for agents. The dumps are server routes;
 // prerendering turns all of them into static assets that Cloudflare serves
@@ -33,6 +33,13 @@ function isAppPath(path: string) {
 }
 
 export default defineConfig({
+  test: {
+    // Vitest v4 compatibility: preserve mock call history.
+    // Remove after tests no longer rely on calls from setup or earlier tests.
+    // https://viteplus.dev/guide/vitest-v5#remove-unneeded-compatibility-settings
+    // https://vitest.dev/guide/migration/#clearmocks-is-enabled-by-default
+    clearMocks: false
+  },
   server: { port: 3000 },
   resolve: { tsconfigPaths: true },
   plugins: [

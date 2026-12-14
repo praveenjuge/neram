@@ -1,7 +1,7 @@
 /// <reference types="vite/client" />
 import { registerCore, sessionIdentity } from "@convex-dev/auth/test"
 import { convexTest } from "convex-test"
-import { vi } from "vitest"
+import { vi } from "vite-plus/test"
 
 import { components } from "../convex/_generated/api"
 import schema from "../convex/schema"

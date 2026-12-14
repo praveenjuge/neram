@@ -1,4 +1,4 @@
-import { beforeEach, describe, expect, test, vi } from "vitest"
+import { beforeEach, describe, expect, test, vi } from "vite-plus/test"
 
 // Mock the Convex HTTP client so we can observe how createConvexApi resolves the
 // token and authenticates before each request, without touching the network.
