@@ -271,19 +271,30 @@ mcp
   .option("--write", "Write the snippet into the client config file")
   .option("--merge", "Merge with existing config instead of overwriting")
   .option("--json")
-  .action((client?: string, opts?: { write?: boolean; merge?: boolean; json?: boolean }) =>
-    wrap(opts ?? {}, async () => {
-      const { writeMcpInstall } = await import("./mcp-install.js")
-      if (opts?.write) {
-        const result = await writeMcpInstall(client, { merge: opts.merge })
-        emit(opts ?? {}, result.human, result.json)
-        return
-      }
-      // Print-only by default: never writes to any client config file.
-      const text = formatMcpInstall(client)
-      if (opts?.json) console.log(JSON.stringify({ ok: true, client: client ?? "generic", instructions: text }, null, 2))
-      else console.log(text)
-    })
+  .action(
+    (
+      client?: string,
+      opts?: { write?: boolean; merge?: boolean; json?: boolean }
+    ) =>
+      wrap(opts ?? {}, async () => {
+        const { writeMcpInstall } = await import("./mcp-install.js")
+        if (opts?.write) {
+          const result = await writeMcpInstall(client, { merge: opts.merge })
+          emit(opts ?? {}, result.human, result.json)
+          return
+        }
+        // Print-only by default: never writes to any client config file.
+        const text = formatMcpInstall(client)
+        if (opts?.json)
+          console.log(
+            JSON.stringify(
+              { ok: true, client: client ?? "generic", instructions: text },
+              null,
+              2
+            )
+          )
+        else console.log(text)
+      })
   )
 
 mcp
@@ -337,7 +348,9 @@ mcp
         req.on("end", () => {
           if (rejected) return
           try {
-            ;(req as { body?: unknown }).body = raw ? JSON.parse(raw) : undefined
+            ;(req as { body?: unknown }).body = raw
+              ? JSON.parse(raw)
+              : undefined
           } catch {
             ;(req as { body?: unknown }).body = undefined
           }
@@ -379,7 +392,10 @@ mcp
       )
       const server = createNeramMcpServer(api)
       const [ct, st] = InMemoryTransport.createLinkedPair()
-      const client = new Client({ name: "neram-cli", version: packageVersion() })
+      const client = new Client({
+        name: "neram-cli",
+        version: packageVersion(),
+      })
       await Promise.all([server.connect(st), client.connect(ct)])
       try {
         const { buildMcpList } = await import("./mcp-list.js")
@@ -428,7 +444,7 @@ program
 const task = program.command("task").description("Create and manage tasks")
 task
   .command("add")
-  .description("Create a task in a project")
+  .description("Create a task, in a project or else the Inbox")
   .option("-p, --project <name>")
   .option("--project-id <id>")
   .requiredOption("-t, --title <title>")

@@ -170,7 +170,8 @@ export function createNeramMcpServer(client: NeramApi) {
     "Page root comments or one direct-reply branch oldest first.",
     schemas.list_task_comments,
     readOnly,
-    (input) => tools.list_task_comments(schemas.list_task_comments.parse(input)),
+    (input) =>
+      tools.list_task_comments(schemas.list_task_comments.parse(input)),
     outputSchemas.list_task_comments
   )
   register(
@@ -259,7 +260,7 @@ export function createNeramMcpServer(client: NeramApi) {
   register(
     "capture_task",
     "Capture Task",
-    "Create a task in Backlog for a project resolved by id or unambiguous name.",
+    "Create a task in Backlog for a project resolved by id or unambiguous name. With no project, it goes to the workspace's Inbox.",
     schemas.capture_task,
     creates,
     (input) => tools.capture_task(schemas.capture_task.parse(input)),
@@ -560,7 +561,8 @@ export function createNeramMcpServer(client: NeramApi) {
     "neram://sprint/current",
     {
       title: "Current Sprint",
-      description: "Active Sprint dates, goal, progress counts, and task count.",
+      description:
+        "Active Sprint dates, goal, progress counts, and task count.",
       mimeType: "application/json",
     },
     async (uri) => resourceText(await tools.get_sprint({}), uri.href)
@@ -665,7 +667,10 @@ export function createNeramMcpServer(client: NeramApi) {
       description:
         "Review a project by id or unambiguous name: counts, done vs open, stale work.",
       argsSchema: z.object({
-        projectId: z.string().optional().describe("Exact project id (preferred)."),
+        projectId: z
+          .string()
+          .optional()
+          .describe("Exact project id (preferred)."),
         project: z
           .string()
           .optional()
@@ -696,7 +701,8 @@ export function createNeramMcpServer(client: NeramApi) {
     "triage-capture",
     {
       title: "Triage Capture",
-      description: "Capture a task into the right project with title and due date.",
+      description:
+        "Capture a task into the right project with title and due date.",
       argsSchema: z.object({}),
     },
     async () => ({
@@ -825,9 +831,7 @@ function headerMismatchResponse(body: unknown, message: string) {
       )
       .filter((id): id is string | number => id !== null)
     if (ids.length > 0) {
-      return JSON.stringify(
-        ids.map((id) => ({ jsonrpc: "2.0", id, error }))
-      )
+      return JSON.stringify(ids.map((id) => ({ jsonrpc: "2.0", id, error })))
     }
     return JSON.stringify({ jsonrpc: "2.0", id: null, error })
   }

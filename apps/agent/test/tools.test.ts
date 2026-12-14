@@ -188,6 +188,23 @@ describe("agent tools", () => {
     )
   })
 
+  test("creates a task in the Inbox when no project is named", async () => {
+    const api = fakeApi({
+      task: vi.fn(async () => ({ projectId: "pinbox" }) as never),
+    })
+    const output = await createTools(api).capture_task({ title: "Buy milk" })
+    expect(output).toEqual({
+      taskId: "tc",
+      projectId: "pinbox",
+      projectName: "Inbox",
+      title: "Buy milk",
+      status: "todo",
+    })
+    expect(api.createTask).toHaveBeenCalledWith(
+      expect.objectContaining({ projectId: undefined, title: "Buy milk" })
+    )
+  })
+
   test("moves a uniquely resolved task", async () => {
     const api = fakeApi()
     await expect(

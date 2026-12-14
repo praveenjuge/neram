@@ -63,7 +63,7 @@ class NewTaskViewModel @Inject constructor(private val client: NeramClient) : Vi
 
     /** Runs here so closing the sheet or leaving the screen never drops the result. */
     fun create(
-        projectId: DocumentId,
+        projectId: DocumentId?,
         title: String,
         description: String?,
         dueDate: String?,
@@ -82,7 +82,8 @@ class NewTaskViewModel @Inject constructor(private val client: NeramClient) : Vi
 
 /**
  * New task, in the same layout as an open task: a plain title and description, then Project,
- * Assignee and Due date. New tasks start in Todo, as on the web. [projectId] preselects a project.
+ * Assignee and Due date. New tasks start in Todo, as on the web. [projectId] preselects a project;
+ * without one, the task goes to the workspace's Inbox.
  */
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
@@ -105,19 +106,17 @@ fun NewTaskSheet(
     val trimmed = title.trim()
 
     val canCreate =
-        trimmed.isNotEmpty() && selected != null && !viewModel.action.running && isConnected
+        trimmed.isNotEmpty() && !viewModel.action.running && isConnected
     val titleFocus = remember { FocusRequester() }
 
-    LaunchedEffect(names) { if (selected == null) selected = names.firstOrNull()?.id }
     LaunchedEffect(Unit) { titleFocus.requestFocus() }
 
     fun close() = scope.launch { sheet.hide() }.invokeOnCompletion { onDismiss() }
 
     fun create() {
-        val project = selected ?: return
         val details = description.trim()
         viewModel.create(
-            project,
+            selected,
             trimmed,
             details.ifEmpty { null },
             dueDate,
@@ -170,8 +169,9 @@ fun NewTaskSheet(
             ProjectPicker(
                 selected = selected,
                 projects = names,
-                onSelect = { selected = it },
+                onSelect = { selected = it.ifEmpty { null } },
                 enabled = true,
+                allowsNone = true,
             )
             AssigneePicker(
                 selected = assignee,

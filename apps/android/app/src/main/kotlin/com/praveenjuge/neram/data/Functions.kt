@@ -251,8 +251,9 @@ object Calls {
 
     // Tasks
 
+    /** Without a project, the task goes to the workspace's Inbox. */
     fun createTask(
-        projectId: DocumentId,
+        projectId: DocumentId?,
         title: String,
         description: String? = null,
         dueDate: String? = null,
@@ -261,7 +262,7 @@ object Calls {
         mutation(
             "tasks:create",
             buildMap {
-                put("projectId", projectId)
+                if (projectId != null) put("projectId", projectId)
                 put("title", title)
                 if (description != null) put("description", description)
                 if (dueDate != null) put("dueDate", dueDate)

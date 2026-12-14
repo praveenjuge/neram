@@ -170,7 +170,7 @@ export type NeramApi = PlanningApi & {
   assignedTasks(): Promise<Array<Task & { projectName: string }>>
   activity(limit: number): Promise<Activity[]>
   createTask(
-    args: z.input<typeof schemas.capture_task> & { projectId: string }
+    args: z.input<typeof schemas.capture_task> & { projectId?: string }
   ): Promise<string>
   updateTask(args: {
     taskId: string
@@ -425,18 +425,23 @@ export function createTools(neram: NeramApi) {
     },
     async capture_task(raw: z.input<typeof schemas.capture_task>) {
       const input = schemas.capture_task.parse(raw)
-      const project = await resolveProject(input)
+      // With no project named, the task goes to the workspace's Inbox.
+      const named = input.projectId !== undefined || input.project !== undefined
+      const project = named ? await resolveProject(input) : null
       const taskId = await neram.createTask({
-        projectId: project._id,
+        projectId: project?._id,
         title: input.title,
         description: input.description,
         dueDate: input.dueDate,
         assigneeSubject: input.assigneeSubject,
       })
+      const projectId = project?._id ?? (await neram.task(taskId))?.projectId
+      if (!projectId)
+        throw new AgentError("NOT_FOUND", "The new task wasn't found.")
       return {
         taskId,
-        projectId: project._id,
-        projectName: project.name,
+        projectId,
+        projectName: project?.name ?? "Inbox",
         title: input.title,
         status: "todo" as const,
       }

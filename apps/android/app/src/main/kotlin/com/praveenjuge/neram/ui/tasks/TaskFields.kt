@@ -158,11 +158,15 @@ fun ProjectPicker(
     onSelect: (DocumentId) -> Unit,
     enabled: Boolean,
     modifier: Modifier = Modifier,
+    allowsNone: Boolean = false,
 ) {
+    // With allowsNone, a new task can skip the project ("" here) and go to the Inbox.
+    val none = if (allowsNone) listOf("" to "None") else emptyList()
     MenuField(
         label = "Project",
-        value = projects.firstOrNull { it.id == selected }?.name ?: "",
-        options = projects.map { it.id to it.name },
+        value =
+            projects.firstOrNull { it.id == selected }?.name ?: if (allowsNone) "None" else "",
+        options = none + projects.map { it.id to it.name },
         onSelect = onSelect,
         enabled = enabled,
         modifier = modifier,
