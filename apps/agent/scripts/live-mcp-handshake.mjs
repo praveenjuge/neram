@@ -1,13 +1,13 @@
 #!/usr/bin/env node
 // Live stdio-MCP handshake test against the BUILT neram CLI.
-// Spawns `node dist/cli.js mcp`, speaks real JSON-RPC over stdin/stdout,
+// Spawns `node dist/cli.mjs mcp`, speaks real JSON-RPC over stdin/stdout,
 // and verifies the server stays alive and healthy even when unauthenticated.
 import { spawn } from "node:child_process";
 import { join } from "node:path";
 
 const log = (text) => process.stdout.write(`${text}\n`);
 
-const dist = process.env.NERAM_CLI || join(import.meta.dirname, "..", "dist", "cli.js");
+const dist = process.env.NERAM_CLI || join(import.meta.dirname, "..", "dist", "cli.mjs");
 
 const child = spawn("node", [dist, "mcp"], {
   stdio: ["pipe", "pipe", "pipe"],

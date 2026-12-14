@@ -14,30 +14,30 @@
     "directory": "apps/agent"
   },
   "bin": {
-    "neram": "dist/cli.js"
+    "neram": "dist/cli.mjs"
   },
   "files": [
-    "dist/*.js",
-    "dist/*.d.ts",
+    "dist/*.mjs",
+    "dist/*.d.mts",
     "README.md"
   ],
   "type": "module",
   "exports": {
     ".": {
-      "types": "./dist/agent.d.ts",
-      "default": "./dist/agent.js"
+      "types": "./dist/agent.d.mts",
+      "default": "./dist/agent.mjs"
     },
     "./auth": {
-      "types": "./dist/auth.d.ts",
-      "default": "./dist/auth.js"
+      "types": "./dist/auth.d.mts",
+      "default": "./dist/auth.mjs"
     },
     "./mcp": {
-      "types": "./dist/mcp.d.ts",
-      "default": "./dist/mcp.js"
+      "types": "./dist/mcp.d.mts",
+      "default": "./dist/mcp.mjs"
     },
     "./session": {
-      "types": "./dist/session.d.ts",
-      "default": "./dist/session.js"
+      "types": "./dist/session.d.mts",
+      "default": "./dist/session.mjs"
     }
   },
   "publishConfig": {
