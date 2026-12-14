@@ -4,9 +4,9 @@ export type BacklogTask = {
   position: number;
 };
 
-export function groupBacklogTasks<T extends BacklogTask>(tasks: T[], search: string) {
+export function groupBacklogTasks<T extends BacklogTask>(tasks: Array<T>, search: string) {
   const needle = search.trim().toLocaleLowerCase();
-  const groups = new Map<string, T[]>();
+  const groups = new Map<string, Array<T>>();
   for (const task of tasks) {
     if (needle && !`${task.title} ${task.projectName}`.toLocaleLowerCase().includes(needle)) {
       continue;

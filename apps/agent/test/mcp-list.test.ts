@@ -1,6 +1,7 @@
 import { describe, expect, test } from "vite-plus/test";
 
-import { buildMcpList, type McpLister } from "../src/mcp-list.js";
+import { buildMcpList } from "../src/mcp-list.js";
+import type { McpLister } from "../src/mcp-list.js";
 
 function fakeLister(overrides: Partial<McpLister> = {}): McpLister {
   return {

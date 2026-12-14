@@ -12,8 +12,8 @@ import {
   requireOrganization,
   requireProjectAccess,
   requireProjectAdmin,
-  type ProjectRole,
 } from "./model";
+import type { ProjectRole } from "./model";
 import { markTaskEntriesRemoved } from "./sprintModel";
 
 // Upper bound for how many projects a single dashboard / switcher load reads.
@@ -177,7 +177,9 @@ export const get = query({
   handler: async (ctx, args) => {
     const access = await requireOrganization(ctx);
     const project = await ctx.db.get(args.projectId);
-    if (!project || project.organizationId !== access.organization.organizationId) return null;
+    if (!project || project.organizationId !== access.organization.organizationId) {
+      return null;
+    }
     return summarize(project, access.membership.role);
   },
 });
@@ -197,7 +199,9 @@ export async function inboxProjectId(
     )
     .take(MAX_PROJECTS);
   const open = inboxes.find((project) => project.archivedAt === undefined);
-  if (open) return open._id;
+  if (open) {
+    return open._id;
+  }
   const now = Date.now();
   return await ctx.db.insert("projects", {
     organizationId,
@@ -257,9 +261,15 @@ export const update = mutation({
     } = {
       updatedAt: Date.now(),
     };
-    if (args.name !== undefined) patch.name = cleanName(args.name);
-    if (args.icon !== undefined) patch.icon = cleanIcon(args.icon);
-    if (args.color !== undefined) patch.color = cleanColor(args.color);
+    if (args.name !== undefined) {
+      patch.name = cleanName(args.name);
+    }
+    if (args.icon !== undefined) {
+      patch.icon = cleanIcon(args.icon);
+    }
+    if (args.color !== undefined) {
+      patch.color = cleanColor(args.color);
+    }
     await ctx.db.patch(args.projectId, patch);
     await recordActivity(ctx, {
       // Use the patched name so the feed reflects the new title.
@@ -280,7 +290,9 @@ export const archive = mutation({
   returns: v.null(),
   handler: async (ctx, args) => {
     const { project } = await requireProjectAdmin(ctx, args.projectId);
-    if (project.archivedAt !== undefined) return null;
+    if (project.archivedAt !== undefined) {
+      return null;
+    }
     const now = Date.now();
     await ctx.db.patch(args.projectId, { archivedAt: now, updatedAt: now });
     return null;
@@ -296,7 +308,9 @@ export const unarchive = mutation({
   returns: v.null(),
   handler: async (ctx, args) => {
     const { project } = await requireProjectAdmin(ctx, args.projectId);
-    if (project.archivedAt === undefined) return null;
+    if (project.archivedAt === undefined) {
+      return null;
+    }
     // Patching a field to `undefined` removes it, marking the project active.
     await ctx.db.patch(args.projectId, {
       archivedAt: undefined,

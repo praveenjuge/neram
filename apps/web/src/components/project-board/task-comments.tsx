@@ -27,7 +27,7 @@ type Member = FunctionReturnType<typeof api.organizations.members>["page"][numbe
 type Mention = Comment["mentions"][number];
 
 /** Who an optimistic comment is from, to show it before the server answers. */
-function useCommentAuthor(members: Member[], subject: string | undefined) {
+function useCommentAuthor(members: Array<Member>, subject: string | undefined) {
   const me = members.find((member) => member.userId === subject);
   return subject && me ? { subject, name: me.displayName } : undefined;
 }
@@ -90,7 +90,7 @@ function CommentBranch({
   taskId: Id<"tasks">;
   parentCommentId?: Id<"taskComments">;
   depth: number;
-  members: Member[];
+  members: Array<Member>;
   currentSubject?: string;
   isAdmin: boolean;
   targetCommentId: Id<"taskComments"> | null;
@@ -103,7 +103,9 @@ function CommentBranch({
   if (status === "LoadingFirstPage") {
     return null;
   }
-  if (results.length === 0) return null;
+  if (results.length === 0) {
+    return null;
+  }
   return (
     <div className={cn("grid gap-2", depth > 0 && "mt-2 border-l pl-3")}>
       {results.map((comment) => (
@@ -143,7 +145,7 @@ function CommentNode({
 }: {
   comment: Comment;
   depth: number;
-  members: Member[];
+  members: Array<Member>;
   currentSubject?: string;
   isAdmin: boolean;
   targetCommentId: Id<"taskComments"> | null;
@@ -273,7 +275,7 @@ function LinkedThread({
 }: {
   taskId: Id<"tasks">;
   targetCommentId: Id<"taskComments">;
-  members: Member[];
+  members: Array<Member>;
   currentSubject?: string;
   isAdmin: boolean;
 }) {
@@ -282,7 +284,9 @@ function LinkedThread({
     limit: 100,
   });
   useEffect(() => {
-    if (!result) return;
+    if (!result) {
+      return;
+    }
     const timer = window.setTimeout(() => {
       document.getElementById(`comment-${targetCommentId}`)?.scrollIntoView({
         behavior: "smooth",
@@ -291,8 +295,9 @@ function LinkedThread({
     }, 80);
     return () => window.clearTimeout(timer);
   }, [result, targetCommentId]);
-  if (!result)
+  if (!result) {
     return <Spinner aria-label="Loading linked thread" className="size-4 text-muted-foreground" />;
+  }
   if (result.taskId !== taskId) {
     return <p className="text-sm text-muted-foreground">Linked comment unavailable.</p>;
   }
@@ -333,7 +338,7 @@ function OlderAncestry({
 }: {
   targetCommentId: Id<"taskComments">;
   startCommentId: Id<"taskComments">;
-  members: Member[];
+  members: Array<Member>;
   currentSubject?: string;
   isAdmin: boolean;
 }) {
@@ -342,8 +347,9 @@ function OlderAncestry({
     startCommentId,
     limit: 100,
   });
-  if (!result)
+  if (!result) {
     return <Spinner aria-label="Loading older comments" className="size-4 text-muted-foreground" />;
+  }
   return (
     <>
       {result.nextCommentId ? (
@@ -382,7 +388,9 @@ function mentionQueryAt(value: string, caret: number) {
       }
       return null;
     }
-    if (char === " " || char === "\n") return null;
+    if (char === " " || char === "\n") {
+      return null;
+    }
     index -= 1;
   }
   return null;
@@ -397,11 +405,11 @@ function CommentComposer({
   onCancel,
   autoFocus = false,
 }: {
-  members: Member[];
-  onSubmit: (payload: { body: string; mentions: Mention[] }) => Promise<void>;
+  members: Array<Member>;
+  onSubmit: (payload: { body: string; mentions: Array<Mention> }) => Promise<void>;
   placeholder?: string;
   initialBody?: string;
-  initialMentions?: Mention[];
+  initialMentions?: Array<Mention>;
   onCancel?: () => void;
   autoFocus?: boolean;
 }) {
@@ -445,13 +453,17 @@ function CommentComposer({
   }
 
   async function submit() {
-    if (!body.trim() || busy) return;
+    if (!body.trim() || busy) {
+      return;
+    }
     let offset = 0;
-    const mentions: Mention[] = [];
+    const mentions: Array<Mention> = [];
     for (const token of tokens) {
       const text = `@${token.label}`;
       const start = body.indexOf(text, offset);
-      if (start < 0) continue;
+      if (start < 0) {
+        continue;
+      }
       mentions.push({ ...token, start, length: text.length });
       offset = start + text.length;
     }
@@ -471,7 +483,9 @@ function CommentComposer({
   return (
     <Popover
       onOpenChange={(next) => {
-        if (!next) setMention(null);
+        if (!next) {
+          setMention(null);
+        }
       }}
       open={open}
     >

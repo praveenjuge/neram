@@ -22,14 +22,20 @@ const TASK_BATCH = 20;
 const ROW_BATCH = 100;
 
 async function handOverAdmin(ctx: MutationCtx, membership: Doc<"organizationMembers">) {
-  if (membership.role !== "org:admin") return;
+  if (membership.role !== "org:admin") {
+    return;
+  }
   const members = await ctx.db
     .query("organizationMembers")
     .withIndex("by_organization", (q) => q.eq("organizationId", membership.organizationId))
     .take(500);
   const others = members.filter((member) => member._id !== membership._id);
-  if (others.length === 0) return;
-  if (others.some((member) => member.role === "org:admin")) return;
+  if (others.length === 0) {
+    return;
+  }
+  if (others.some((member) => member.role === "org:admin")) {
+    return;
+  }
   const oldest = others.reduce((a, b) => (b.createdAt < a.createdAt ? b : a));
   await ctx.db.patch(oldest._id, { role: "org:admin", updatedAt: Date.now() });
 }
@@ -68,7 +74,9 @@ export const deleteAccount = mutation({
       .query("sessionWorkspaces")
       .withIndex("by_user", (q) => q.eq("userId", user._id))
       .take(500);
-    for (const row of chosen) await ctx.db.delete(row._id);
+    for (const row of chosen) {
+      await ctx.db.delete(row._id);
+    }
 
     const sessions = await ctx.runQuery(components.auth.public.listSessions, {
       userId: user._id,
@@ -88,7 +96,9 @@ export const deleteAccount = mutation({
 
 /** Replace each mention of `key` in a comment body with DELETED_NAME. */
 export function scrubMentions(comment: Doc<"taskComments">, key: string) {
-  if (!comment.mentions.some((mention) => mention.subject === key)) return null;
+  if (!comment.mentions.some((mention) => mention.subject === key)) {
+    return null;
+  }
   const label = `@${DELETED_NAME}`;
   const ordered = [...comment.mentions].sort((a, b) => a.start - b.start);
   let body = "";
@@ -150,16 +160,23 @@ export const anonymize = internalMutation({
           .take(1000);
         for (const comment of comments) {
           const patch: Partial<Doc<"taskComments">> = {};
-          if (comment.authorSubject === key) patch.authorName = DELETED_NAME;
+          if (comment.authorSubject === key) {
+            patch.authorName = DELETED_NAME;
+          }
           const scrubbed = scrubMentions(comment, key);
-          if (scrubbed) Object.assign(patch, scrubbed);
+          if (scrubbed) {
+            Object.assign(patch, scrubbed);
+          }
           if (Object.keys(patch).length > 0) {
             await ctx.db.patch(comment._id, { ...patch, updatedAt: now });
           }
         }
       }
-      if (page.isDone) await next("sprintEntries");
-      else await next("tasks", page.continueCursor);
+      if (page.isDone) {
+        await next("sprintEntries");
+      } else {
+        await next("tasks", page.continueCursor);
+      }
       return null;
     }
 
@@ -170,12 +187,21 @@ export const anonymize = internalMutation({
         .paginate({ numItems: ROW_BATCH, cursor: args.cursor ?? null });
       for (const entry of page.page) {
         const patch: Partial<Doc<"sprintTaskEntries">> = {};
-        if (entry.actorUserId === key) patch.actorName = DELETED_NAME;
-        if (entry.removedByUserId === key) patch.removedByName = DELETED_NAME;
-        if (Object.keys(patch).length > 0) await ctx.db.patch(entry._id, patch);
+        if (entry.actorUserId === key) {
+          patch.actorName = DELETED_NAME;
+        }
+        if (entry.removedByUserId === key) {
+          patch.removedByName = DELETED_NAME;
+        }
+        if (Object.keys(patch).length > 0) {
+          await ctx.db.patch(entry._id, patch);
+        }
       }
-      if (page.isDone) await next("activity");
-      else await next("sprintEntries", page.continueCursor);
+      if (page.isDone) {
+        await next("activity");
+      } else {
+        await next("sprintEntries", page.continueCursor);
+      }
       return null;
     }
 
@@ -185,11 +211,19 @@ export const anonymize = internalMutation({
       .paginate({ numItems: ROW_BATCH, cursor: args.cursor ?? null });
     for (const row of page.page) {
       const patch: Partial<Doc<"organizationActivity">> = {};
-      if (row.actorUserId === key) patch.actorName = DELETED_NAME;
-      if (row.assigneeUserId === key) patch.assigneeName = DELETED_NAME;
-      if (Object.keys(patch).length > 0) await ctx.db.patch(row._id, patch);
+      if (row.actorUserId === key) {
+        patch.actorName = DELETED_NAME;
+      }
+      if (row.assigneeUserId === key) {
+        patch.assigneeName = DELETED_NAME;
+      }
+      if (Object.keys(patch).length > 0) {
+        await ctx.db.patch(row._id, patch);
+      }
     }
-    if (!page.isDone) await next("activity", page.continueCursor);
+    if (!page.isDone) {
+      await next("activity", page.continueCursor);
+    }
     return null;
   },
 });

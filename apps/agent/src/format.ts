@@ -33,7 +33,9 @@ function asString(value: unknown) {
 
 /** "Name <email>", falling back to whichever field exists, then a generic label. */
 export function identityLabel(name?: string, email?: string) {
-  if (name && email) return `${name} <${email}>`;
+  if (name && email) {
+    return `${name} <${email}>`;
+  }
   return name ?? email ?? "your account";
 }
 
@@ -94,8 +96,8 @@ export function formatWhoami(input: {
     `  hosted   ${MCP_INFO.hosted}`,
   ];
   if (input.expiresAt - Date.now() < EXPIRY_WARNING_WINDOW_MS) {
-    lines.push("");
     lines.push(
+      "",
       input.hasRefreshToken
         ? "Heads up: your session expires soon."
         : "Heads up: your session expires soon and can't refresh. Run `neram login` to renew.",
@@ -164,8 +166,10 @@ function shortDate(value?: string) {
 }
 
 // A titled block: bold heading, indented body lines, or a dim "none" when empty.
-function section(title: string, lines: string[]) {
-  if (lines.length === 0) return `${bold(title)}\n  ${dim("none")}`;
+function section(title: string, lines: Array<string>) {
+  if (lines.length === 0) {
+    return `${bold(title)}\n  ${dim("none")}`;
+  }
   return [bold(title), ...lines].join("\n");
 }
 
@@ -174,15 +178,23 @@ function bullet(text: string) {
 }
 
 function taskBullet(task: CompactTaskLike) {
-  const meta: string[] = [];
+  const meta: Array<string> = [];
   const label = statusLabel(task.status);
-  if (label) meta.push(label);
-  if (task.dueDate) meta.push(`due ${task.dueDate}`);
-  if (task.assigneeName) meta.push(task.assigneeName);
+  if (label) {
+    meta.push(label);
+  }
+  if (task.dueDate) {
+    meta.push(`due ${task.dueDate}`);
+  }
+  if (task.assigneeName) {
+    meta.push(task.assigneeName);
+  }
   if (task.totalSubtasks) {
     meta.push(`${task.completedSubtasks ?? 0}/${task.totalSubtasks} subtasks`);
   }
-  if (task.activeCommentCount) meta.push(`${task.activeCommentCount} comments`);
+  if (task.activeCommentCount) {
+    meta.push(`${task.activeCommentCount} comments`);
+  }
   const project = task.projectName ? ` ${dim(`— ${task.projectName}`)}` : "";
   const tail = meta.length ? ` ${dim(`(${meta.join(", ")})`)}` : "";
   return bullet(`${task.title}${project}${tail}`);
@@ -194,8 +206,10 @@ function projectBullet(project: CompactProjectLike) {
 }
 
 function activityBullet(item: CompactActivityLike) {
-  const parts = [item.actorName, item.type.replace(/[._]/g, " ")];
-  if (item.taskTitle) parts.push(`"${item.taskTitle}"`);
+  const parts = [item.actorName, item.type.replaceAll(/[._]/g, " ")];
+  if (item.taskTitle) {
+    parts.push(`"${item.taskTitle}"`);
+  }
   parts.push(`in ${item.projectName}`);
   const when = shortDate(item.createdAt);
   const tail = when ? ` ${dim(`(${when})`)}` : "";
@@ -237,9 +251,9 @@ type CompactActivityLike = {
 /** The `daily_brief` digest as a scannable, sectioned overview. */
 export function formatDailyBrief(brief: {
   projects: number;
-  assignedOpenTasks: CompactTaskLike[];
-  openTasks: CompactTaskLike[];
-  recentActivity: CompactActivityLike[];
+  assignedOpenTasks: Array<CompactTaskLike>;
+  openTasks: Array<CompactTaskLike>;
+  recentActivity: Array<CompactActivityLike>;
   suggestedNextActions: Array<{
     title: string;
     status: string;
@@ -255,8 +269,10 @@ export function formatDailyBrief(brief: {
     section(
       "Next actions",
       brief.suggestedNextActions.map((a) => {
-        const meta: string[] = [statusLabel(a.status)];
-        if (a.dueDate) meta.push(`due ${a.dueDate}`);
+        const meta: Array<string> = [statusLabel(a.status)];
+        if (a.dueDate) {
+          meta.push(`due ${a.dueDate}`);
+        }
         return bullet(`${a.title} ${dim(`(${meta.filter(Boolean).join(", ")})`)}`);
       }),
     ),
@@ -268,12 +284,15 @@ export function formatDailyBrief(brief: {
 }
 
 /** The `list_projects` result as a one-line-per-project list. */
-export function formatProjectList(result: { projects: CompactProjectLike[] }) {
+export function formatProjectList(result: { projects: Array<CompactProjectLike> }) {
   return section(`Projects (${result.projects.length})`, result.projects.map(projectBullet));
 }
 
 /** The `list_tasks` result: a project header plus one line per task. */
-export function formatTaskList(result: { project: CompactProjectLike; tasks: CompactTaskLike[] }) {
+export function formatTaskList(result: {
+  project: CompactProjectLike;
+  tasks: Array<CompactTaskLike>;
+}) {
   return [
     bold(result.project.name),
     dim(`${result.tasks.length} task(s)`),
@@ -284,7 +303,9 @@ export function formatTaskList(result: { project: CompactProjectLike; tasks: Com
 
 export function formatTaskDetail(task: CompactTaskLike) {
   const lines = [taskBullet(task), dim(`  Task ${task.taskId}`)];
-  if (task.description) lines.push(`  ${task.description}`);
+  if (task.description) {
+    lines.push(`  ${task.description}`);
+  }
   return lines.join("\n");
 }
 
@@ -295,7 +316,7 @@ type CompactSubtaskLike = {
   position: number;
 };
 
-export function formatSubtasks(result: { subtasks: CompactSubtaskLike[] }) {
+export function formatSubtasks(result: { subtasks: Array<CompactSubtaskLike> }) {
   return section(
     `Subtasks (${result.subtasks.length})`,
     result.subtasks.map((item) =>
@@ -315,7 +336,7 @@ type CompactCommentLike = {
 
 export function formatComments(result: {
   parentCommentId?: string;
-  comments: CompactCommentLike[];
+  comments: Array<CompactCommentLike>;
   cursor: string | null;
 }) {
   const level = result.parentCommentId ? "Direct replies" : "Root comments";
@@ -327,7 +348,9 @@ export function formatComments(result: {
       `${item.authorName}: ${item.body}${flags ? ` ${dim(`(${flags})`)}` : ""}\n    ${dim(item.commentId)}`,
     );
   });
-  if (result.cursor) lines.push(`  ${dim(`Next cursor: ${result.cursor}`)}`);
+  if (result.cursor) {
+    lines.push(`  ${dim(`Next cursor: ${result.cursor}`)}`);
+  }
   return section(`${level} (${result.comments.length})`, lines);
 }
 
@@ -338,7 +361,7 @@ export function formatCreated(label: string, id: string) {
 /** The `summarize_project` result: project header, counts, and task list. */
 export function formatProjectSummary(result: {
   project: CompactProjectLike;
-  tasks: CompactTaskLike[];
+  tasks: Array<CompactTaskLike>;
   counts: { todo: number; inProgress: number; done: number };
 }) {
   const c = result.counts;
@@ -351,7 +374,7 @@ export function formatProjectSummary(result: {
 }
 
 /** The `recent_activity` result as a newest-first feed. */
-export function formatActivity(result: { activity: CompactActivityLike[] }) {
+export function formatActivity(result: { activity: Array<CompactActivityLike> }) {
   return section(
     `Recent activity (${result.activity.length})`,
     result.activity.map(activityBullet),
@@ -450,7 +473,9 @@ export function formatDoctor(report: DoctorReport) {
       `  ${report.auth.error.code}: ${report.auth.error.message}`,
     );
     const hint = ERROR_HINTS[report.auth.error.code];
-    if (hint) lines.push(`  ${dim(hint)}`);
+    if (hint) {
+      lines.push(`  ${dim(hint)}`);
+    }
   }
   lines.push("", bold("MCP"), `  stdio    ${report.mcp.stdio}`, `  hosted   ${report.mcp.hosted}`);
   return lines.join("\n");
@@ -474,7 +499,7 @@ export function formatMcpInstall(client?: string) {
     dim(`Sign in first: ${MCP_INFO.stdio.replace("mcp", "login")} then ${MCP_INFO.stdio}`),
     dim(`Hosted endpoint (Streamable HTTP): ${MCP_INFO.hosted}`),
   ];
-  const blocks: Record<string, string[]> = {
+  const blocks: Record<string, Array<string>> = {
     "claude-code": [
       bold("Claude Code"),
       "Register the server in one step:",

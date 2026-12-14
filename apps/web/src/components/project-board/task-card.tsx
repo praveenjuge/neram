@@ -10,12 +10,15 @@ import {
 } from "@/components/ui/dropdown-menu";
 import { TaskItem } from "@/components/task-item";
 
-import { type BoardTask, columns, type Status } from "./board-shared";
+import { columns } from "./board-shared";
+import type { BoardTask, Status } from "./board-shared";
 
 /** Move keyboard focus to the next or previous card in the same column. */
 function focusSibling(card: HTMLElement, step: 1 | -1) {
   const column = card.closest("section");
-  if (!column) return;
+  if (!column) {
+    return;
+  }
   const cards = [...column.querySelectorAll<HTMLElement>('[data-testid="task-card"]')];
   cards[cards.indexOf(card) + step]?.focus();
 }
@@ -94,7 +97,9 @@ export function TaskCard({
             (event.key === "ArrowLeft" || event.key === "ArrowRight")
           ) {
             const next = columns[columnIndex + (event.key === "ArrowLeft" ? -1 : 1)];
-            if (!next) return;
+            if (!next) {
+              return;
+            }
             event.preventDefault();
             onMove(next.key);
             // Keep focus on the card in its new column once it re-renders.

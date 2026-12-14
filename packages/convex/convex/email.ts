@@ -75,8 +75,10 @@ export const sendAuthEmail = internalMutation({
 /** Parse `Name <address>` into the address object of the REST API. */
 export function parseAddress(value: string) {
   const match = /^\s*(.*?)\s*<([^<>\s]+)>\s*$/.exec(value);
-  if (!match) return { address: value.trim() };
-  const name = match[1].replace(/^"|"$/g, "");
+  if (!match) {
+    return { address: value.trim() };
+  }
+  const name = match[1].replaceAll(/^"|"$/g, "");
   return name ? { address: match[2], name } : { address: match[2] };
 }
 
@@ -113,7 +115,9 @@ export const deliver = internalAction({
         }),
       },
     );
-    if (response.ok) return null;
+    if (response.ok) {
+      return null;
+    }
     const detail = (await response.text()).slice(0, 500);
     const retryable = response.status === 429 || response.status >= 500;
     if (retryable && args.attempt < MAX_ATTEMPTS) {

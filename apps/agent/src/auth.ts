@@ -8,7 +8,8 @@ import { anyApi } from "convex/server";
 import open from "open";
 import * as z from "zod";
 
-import { AgentError, createConvexApi, type NeramApi } from "./agent.js";
+import { AgentError, createConvexApi } from "./agent.js";
+import type { NeramApi } from "./agent.js";
 import type { RevocationResult } from "./format.js";
 import { claims } from "./session.js";
 
@@ -67,12 +68,15 @@ export async function loadPublicConfig(overrides: Partial<PublicConfig> = {}) {
   const local = await readConfig();
   const convexUrl = overrides.convexUrl ?? process.env.NERAM_CONVEX_URL ?? local?.convexUrl;
   const parsed = publicConfigSchema.safeParse({ convexUrl });
-  if (parsed.success) return parsed.data;
+  if (parsed.success) {
+    return parsed.data;
+  }
 
   const url = process.env.NERAM_AGENT_CONFIG_URL ?? defaultConfigUrl;
   const res = await fetch(url);
-  if (!res.ok)
+  if (!res.ok) {
     throw new AgentError("MISSING_CONFIG", `Unable to load Neram agent config from ${url}.`);
+  }
   return publicConfigSchema.parse(await res.json());
 }
 
@@ -102,7 +106,9 @@ async function readCredentialsFile() {
 const useKeyring = () => process.platform === "darwin" || process.platform === "win32";
 
 function readKeyring() {
-  if (!useKeyring()) return null;
+  if (!useKeyring()) {
+    return null;
+  }
   try {
     return new Entry(service, account).getPassword() ?? null;
   } catch {
@@ -115,7 +121,9 @@ function readKeyring() {
 // entry must never shadow (or replace) the session in use.
 async function readSession(): Promise<Session | null> {
   const raw = (await readCredentialsFile()) ?? readKeyring();
-  if (!raw) return null;
+  if (!raw) {
+    return null;
+  }
   try {
     const parsed = sessionSchema.safeParse(JSON.parse(raw));
     return parsed.success ? parsed.data : null;
@@ -130,7 +138,9 @@ async function writeSession(session: Session) {
     try {
       const entry = new Entry(service, account);
       entry.setPassword(value);
-      if (entry.getPassword() === value) return;
+      if (entry.getPassword() === value) {
+        return;
+      }
     } catch {
       // Fall back to the file below.
     }
@@ -174,7 +184,9 @@ async function withRefreshLock<T>(fn: () => Promise<T>): Promise<T> {
       await mkdir(lockDir());
       break;
     } catch (error) {
-      if ((error as NodeJS.ErrnoException).code !== "EEXIST") throw error;
+      if ((error as NodeJS.ErrnoException).code !== "EEXIST") {
+        throw error;
+      }
       const info = await stat(lockDir()).catch(() => null);
       if (info && Date.now() - info.mtimeMs > LOCK_STALE_MS) {
         await rm(lockDir(), { recursive: true, force: true });
@@ -272,12 +284,15 @@ export async function login(
       // A dropped request is retried at the next interval.
       continue;
     }
-    if (result.status === "slow_down") interval += 5000;
-    else if (result.status === "denied")
+    if (result.status === "slow_down") {
+      interval += 5000;
+    } else if (result.status === "denied") {
       throw new AgentError("AUTH_FAILED", "Sign-in was denied in the browser.");
-    else if (result.status === "expired")
+    } else if (result.status === "expired") {
       throw new AgentError("AUTH_FAILED", "The code expired. Run `neram login` again.");
-    else if (result.status === "approved") tokens = result;
+    } else if (result.status === "approved") {
+      tokens = result;
+    }
   }
 
   const session = sessionFrom(tokens, config);
@@ -312,8 +327,12 @@ async function whoAmI(convexUrl: string, accessToken: string): Promise<LoginIden
 async function refresh(): Promise<Session> {
   return await withRefreshLock(async () => {
     const latest = await readSession();
-    if (!latest) throw new AgentError("UNAUTHENTICATED", "Run `neram login` first.");
-    if (latest.expiresAt - Date.now() > REFRESH_WINDOW_MS) return latest;
+    if (!latest) {
+      throw new AgentError("UNAUTHENTICATED", "Run `neram login` first.");
+    }
+    if (latest.expiresAt - Date.now() > REFRESH_WINDOW_MS) {
+      return latest;
+    }
     const client = new ConvexHttpClient(latest.config.convexUrl);
     const result = (await client.mutation(anyApi.auth.refreshSession, {
       refreshToken: latest.refreshToken,
@@ -348,18 +367,24 @@ export async function authClientSession(): Promise<
   | { session: null; getToken: null; convexUrl: null }
 > {
   const stored = await readSession();
-  if (!stored) return { session: null, getToken: null, convexUrl: null };
+  if (!stored) {
+    return { session: null, getToken: null, convexUrl: null };
+  }
   // Cache the session in the closure so the hot path (token still valid)
   // returns without touching disk, keyring, or the network.
   let current = stored;
   const provider = async () => {
-    if (current.expiresAt - Date.now() > REFRESH_WINDOW_MS) return current.accessToken;
+    if (current.expiresAt - Date.now() > REFRESH_WINDOW_MS) {
+      return current.accessToken;
+    }
     try {
       current = await refresh();
     } catch (error) {
       const err =
         error instanceof AgentError ? error : new AgentError("AUTH_FAILED", String(error));
-      if (err.code === "UNAUTHENTICATED") throw err;
+      if (err.code === "UNAUTHENTICATED") {
+        throw err;
+      }
       throw new AgentError(
         "UNAUTHENTICATED",
         `Unable to refresh Neram session (${err.code}). Run "neram login" to sign in.`,
@@ -380,8 +405,9 @@ export async function authClient(): Promise<{
   session: Session;
 }> {
   const current = await authClientSession();
-  if (!current.session || !current.getToken || !current.convexUrl)
+  if (!current.session || !current.getToken || !current.convexUrl) {
     throw new AgentError("UNAUTHENTICATED", "Run `neram login` first.");
+  }
   return {
     client: createConvexApi(current.convexUrl, current.getToken),
     session: current.session,

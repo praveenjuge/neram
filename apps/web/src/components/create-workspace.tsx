@@ -1,6 +1,7 @@
 import { useNavigate } from "@tanstack/react-router";
 import { useMutation } from "convex/react";
-import { type FormEvent, useState } from "react";
+import { useState } from "react";
+import type { FormEvent } from "react";
 
 import { api } from "@neram/convex/api";
 import { FormError } from "@/components/auth-card";
@@ -32,8 +33,8 @@ export function CreateWorkspaceForm({ autoFocus }: { autoFocus?: boolean }) {
     try {
       const { slug } = await create({ name: name.trim() });
       await navigate({ href: workspaceHref(slug) });
-    } catch (reason) {
-      setError(messageFromError(reason, "Could not create the workspace."));
+    } catch (error_) {
+      setError(messageFromError(error_, "Could not create the workspace."));
       setWorking(false);
     }
   }

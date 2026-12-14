@@ -1,12 +1,7 @@
 import { describe, expect, test, vi } from "vite-plus/test";
 
-import {
-  AgentError,
-  createTools,
-  parseInlineMentions,
-  toAgentError,
-  type NeramApi,
-} from "../src/agent.js";
+import { AgentError, createTools, parseInlineMentions, toAgentError } from "../src/agent.js";
+import type { NeramApi } from "../src/agent.js";
 
 function fakeApi(overrides: Partial<NeramApi> = {}): NeramApi {
   const tasks = [
@@ -528,8 +523,8 @@ describe("Organization and Sprint tools", () => {
           _id: "sprint_1",
           number: 7,
           state: "current" as const,
-          startsAt: 1_000,
-          endsAt: 2_000,
+          startsAt: 1000,
+          endsAt: 2000,
         },
         tasks: [
           {
@@ -541,7 +536,7 @@ describe("Organization and Sprint tools", () => {
             totalSubtasks: 2,
             completedSubtasks: 1,
             activeCommentCount: 3,
-            updatedAt: 1_500,
+            updatedAt: 1500,
           },
         ],
       })),
@@ -600,6 +595,6 @@ test("decodes Convex errors across duplicated package boundaries", () => {
 test("normalizes validation failures into stable agent errors", async () => {
   const error = await createTools(fakeApi())
     .plan_sprint_tasks({ taskIds: [] })
-    .catch((caught: unknown) => caught);
+    .catch((error_: unknown) => error_);
   expect(toAgentError(error)).toMatchObject({ code: "VALIDATION" });
 });

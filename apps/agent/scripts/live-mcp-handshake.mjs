@@ -6,8 +6,7 @@ import { spawn } from "node:child_process";
 import { join, dirname } from "node:path";
 import { fileURLToPath } from "node:url";
 
-const dist =
-  process.env.NERAM_CLI || join(dirname(fileURLToPath(import.meta.url)), "..", "dist", "cli.js");
+const dist = process.env.NERAM_CLI || join(import.meta.dirname, "..", "dist", "cli.js");
 
 const child = spawn("node", [dist, "mcp"], {
   stdio: ["pipe", "pipe", "pipe"],
@@ -31,7 +30,9 @@ function parseOut() {
   while ((idx = buf.indexOf("\n")) >= 0) {
     const line = buf.slice(0, idx).trim();
     buf = buf.slice(idx + 1);
-    if (!line) continue;
+    if (!line) {
+      continue;
+    }
     let obj;
     try {
       obj = JSON.parse(line);
@@ -42,8 +43,11 @@ function parseOut() {
     if (obj.id && pending.has(obj.id)) {
       const p = pending.get(obj.id);
       pending.delete(obj.id);
-      if (obj.error) p.reject(new Error(JSON.stringify(obj.error)));
-      else p.resolve(obj.result);
+      if (obj.error) {
+        p.reject(new Error(JSON.stringify(obj.error)));
+      } else {
+        p.resolve(obj.result);
+      }
     }
   }
 }
@@ -81,8 +85,8 @@ try {
     arguments: {},
   });
   results.call = call;
-} catch (e) {
-  results.error = String(e);
+} catch (error) {
+  results.error = String(error);
 } finally {
   console.log(JSON.stringify(results, null, 2));
   console.log("\n[stderr]", stderrChunks.join("").slice(0, 400) || "(clean)");

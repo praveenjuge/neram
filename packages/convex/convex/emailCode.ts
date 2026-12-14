@@ -61,15 +61,18 @@ export function normalizeEmail(email: string) {
 export function sixDigitCode() {
   const limit = Math.floor(2 ** 32 / 1_000_000) * 1_000_000;
   const value = new Uint32Array(1);
-  do crypto.getRandomValues(value);
-  while (value[0] >= limit);
+  do {
+    crypto.getRandomValues(value);
+  } while (value[0] >= limit);
   return String(value[0] % 1_000_000).padStart(6, "0");
 }
 
 function reviewConfig() {
   const email = env.REVIEW_EMAIL;
   const code = env.REVIEW_CODE?.trim();
-  if (!email || !code || !/^\d{6}$/.test(code)) return null;
+  if (!email || !code || !/^\d{6}$/.test(code)) {
+    return null;
+  }
   return { email: normalizeEmail(email), code };
 }
 
@@ -186,7 +189,9 @@ export const deliverCode = internalMutation({
     const link = /(https?:\/\/\S+)/.exec(args.text ?? "")?.[1];
     const linkCode = link ? new URL(link).searchParams.get("code") : null;
     const to = args.to[0];
-    if (!linkCode || !to) throw new Error("The challenge email had no link");
+    if (!linkCode || !to) {
+      throw new Error("The challenge email had no link");
+    }
     const code = sixDigitCode();
     await insertCode(ctx, { email: normalizeEmail(to), code, linkCode });
     const id: string = await ctx.scheduler.runAfter(0, internal.email.deliver, {
@@ -206,7 +211,9 @@ export const remove = internalMutation({
   args: { id: v.id("emailCodes") },
   returns: v.null(),
   handler: async (ctx, args) => {
-    if (await ctx.db.get(args.id)) await ctx.db.delete(args.id);
+    if (await ctx.db.get(args.id)) {
+      await ctx.db.delete(args.id);
+    }
     return null;
   },
 });
@@ -245,7 +252,7 @@ export const verify = mutation({
     ) {
       return expired;
     }
-    const code = args.code.replace(/\s/g, "");
+    const code = args.code.replaceAll(/\s/g, "");
     if ((await sha256(code)) !== row.codeHash) {
       const attempts = row.attempts + 1;
       await ctx.db.patch(row._id, { attempts });
@@ -264,7 +271,9 @@ export const verify = mutation({
       const found = await ctx.runMutation(components.authEmail.verifiedEmails.lookupEmail, {
         email: row.email,
       });
-      if (!found.success) return expired;
+      if (!found.success) {
+        return expired;
+      }
       const signedIn = await completeSignIn(ctx, found.userId);
       return { success: true as const, tokens: signedIn };
     }
@@ -278,7 +287,9 @@ export const verify = mutation({
       ...claim,
       currentUserId: null,
     });
-    if (!peek.success) return expired;
+    if (!peek.success) {
+      return expired;
+    }
     if (peek.emailOwnerId === null) {
       const { userId } = await ctx.runMutation(
         components.auth.public._internal_dangerous_signUpWithoutSession,
@@ -301,7 +312,9 @@ export const verify = mutation({
       ...claim,
       currentUserId: null,
     });
-    if (!complete.success || complete.emailOwnerId === null) return expired;
+    if (!complete.success || complete.emailOwnerId === null) {
+      return expired;
+    }
     const signedIn = await completeSignIn(ctx, complete.emailOwnerId);
     return { success: true as const, tokens: signedIn };
   },

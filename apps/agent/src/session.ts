@@ -2,7 +2,9 @@ import { AgentError } from "./errors.js";
 
 export function claims(idToken: string) {
   const [, payload] = idToken.split(".");
-  if (!payload) throw new AgentError("AUTH_FAILED", "Invalid id_token.");
+  if (!payload) {
+    throw new AgentError("AUTH_FAILED", "Invalid id_token.");
+  }
   try {
     return JSON.parse(Buffer.from(payload, "base64url").toString("utf8")) as Record<
       string,

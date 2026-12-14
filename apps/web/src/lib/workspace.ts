@@ -1,5 +1,7 @@
 export function workspaceHref(slug: string, path = "/tasks") {
-  if (!/^[a-z0-9](?:[a-z0-9-]{0,62}[a-z0-9])?$/.test(slug)) return "/";
+  if (!/^[a-z0-9](?:[a-z0-9-]{0,62}[a-z0-9])?$/.test(slug)) {
+    return "/";
+  }
   const suffix = path.startsWith("/") ? path : `/${path}`;
   return `/w/${slug}${suffix}`;
 }
@@ -24,15 +26,23 @@ export type WorkspaceGateState =
  * taking turns.
  */
 export function workspaceGateState(
-  workspaces: WorkspaceSummary[] | undefined,
+  workspaces: Array<WorkspaceSummary> | undefined,
   slug: string,
   activatedId: string | null,
 ): WorkspaceGateState {
-  if (workspaces === undefined) return { kind: "loading" };
+  if (workspaces === undefined) {
+    return { kind: "loading" };
+  }
   const match = workspaces.find((workspace) => workspace.slug === slug);
-  if (!match) return { kind: "missing" };
+  if (!match) {
+    return { kind: "missing" };
+  }
   const { organizationId } = match;
-  if (match.active) return { kind: "ready", organizationId };
-  if (activatedId === organizationId) return { kind: "switched", organizationId };
+  if (match.active) {
+    return { kind: "ready", organizationId };
+  }
+  if (activatedId === organizationId) {
+    return { kind: "switched", organizationId };
+  }
   return { kind: "activate", organizationId };
 }

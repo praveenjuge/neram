@@ -12,7 +12,7 @@ describe("safeRedirect", () => {
     for (const value of [
       "https://evil.example",
       "//evil.example",
-      "/\\evil.example",
+      String.raw`/\evil.example`,
       "javascript:alert(1)",
       "w/acme",
       "/w\n",

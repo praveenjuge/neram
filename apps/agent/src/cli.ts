@@ -32,8 +32,8 @@ import {
   logoutPayload,
   MCP_INFO,
   whoamiPayload,
-  type DoctorReport,
 } from "./format.js";
+import type { DoctorReport } from "./format.js";
 import { runStdioMcp } from "./mcp.js";
 import { registerPlanningCommands } from "./cli-planning.js";
 import { packageVersion } from "./version.js";
@@ -150,7 +150,9 @@ program
   .action((opts) =>
     wrap(opts, async () => {
       const session = await authClientSession();
-      if (!session.getToken) throw new AgentError("UNAUTHENTICATED", "Run `neram login` first.");
+      if (!session.getToken) {
+        throw new AgentError("UNAUTHENTICATED", "Run `neram login` first.");
+      }
       const accessToken = await session.getToken();
       const exp = claims(accessToken).exp;
       emit(opts, accessToken, {
@@ -253,11 +255,13 @@ mcp
       }
       // Print-only by default: never writes to any client config file.
       const text = formatMcpInstall(client);
-      if (opts?.json)
+      if (opts?.json) {
         console.log(
           JSON.stringify({ ok: true, client: client ?? "generic", instructions: text }, null, 2),
         );
-      else console.log(text);
+      } else {
+        console.log(text);
+      }
     }),
   );
 
@@ -281,7 +285,7 @@ mcp
         });
       const client = createConvexApi(convexUrl, getToken);
       const port = Number.parseInt(opts.port, 10);
-      if (!Number.isInteger(port) || port < 1 || port > 65535) {
+      if (!Number.isInteger(port) || port < 1 || port > 65_535) {
         throw new AgentError("VALIDATION", "Port must be 1-65535.");
       }
       // Cap request bodies so a peer cannot exhaust the CLI process memory.
@@ -291,7 +295,9 @@ mcp
         let raw = "";
         let rejected = false;
         req.on("data", (chunk: Buffer) => {
-          if (rejected) return;
+          if (rejected) {
+            return;
+          }
           bytes += chunk.length;
           if (bytes > MAX_BODY_BYTES) {
             rejected = true;
@@ -310,13 +316,15 @@ mcp
           raw += chunk;
         });
         req.on("end", () => {
-          if (rejected) return;
+          if (rejected) {
+            return;
+          }
           try {
             (req as { body?: unknown }).body = raw ? JSON.parse(raw) : undefined;
           } catch {
             (req as { body?: unknown }).body = undefined;
           }
-          void handleHttpMcp(req as never, res as never, client);
+          void handleHttpMcp(req, res, client);
         });
       });
       // Bind loopback only: this server carries the user's session-backed

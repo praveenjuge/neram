@@ -1,8 +1,6 @@
 import { setupConvexAuth } from "@convex-dev/auth/server";
-import {
-  setupEmailMagicLink,
-  type EmailSenderOptions,
-} from "@convex-dev/auth/methods/email-magic-link/server";
+import { setupEmailMagicLink } from "@convex-dev/auth/methods/email-magic-link/server";
+import type { EmailSenderOptions } from "@convex-dev/auth/methods/email-magic-link/server";
 
 import { components, internal } from "./_generated/api";
 import { emailFrom, siteUrl } from "./email";

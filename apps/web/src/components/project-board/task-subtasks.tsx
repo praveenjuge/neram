@@ -25,7 +25,9 @@ export function TaskSubtasks({ taskId }: { taskId: Id<"tasks"> }) {
 
   async function add() {
     const next = title.trim();
-    if (!next) return;
+    if (!next) {
+      return;
+    }
     // The row is already in the list; clear the field for the next one.
     setTitle("");
     try {
@@ -121,7 +123,9 @@ function SubtaskRow({
         onBlur={() => void save()}
         onChange={(event) => setTitle(event.target.value)}
         onKeyDown={(event) => {
-          if (event.key === "Enter") event.currentTarget.blur();
+          if (event.key === "Enter") {
+            event.currentTarget.blur();
+          }
           if (event.key === "Escape") {
             setTitle(row.title);
             event.currentTarget.blur();

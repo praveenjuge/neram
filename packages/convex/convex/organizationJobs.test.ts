@@ -51,7 +51,9 @@ async function setup() {
 async function drainDeletion(t: TestConvex) {
   for (let attempt = 0; attempt < 30; attempt += 1) {
     const job = await runningJob(t, "workspace_deletion");
-    if (!job) return;
+    if (!job) {
+      return;
+    }
     await t.mutation(internal.organizationJobs.purgeWorkspace, {
       jobId: job._id,
     });

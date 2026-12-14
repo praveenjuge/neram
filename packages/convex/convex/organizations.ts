@@ -83,7 +83,9 @@ export async function removeMember(ctx: MutationCtx, organizationId: string, use
       q.eq("organizationId", organizationId).eq("userId", userId),
     )
     .unique();
-  if (membership) await ctx.db.delete(membership._id);
+  if (membership) {
+    await ctx.db.delete(membership._id);
+  }
   const now = Date.now();
   const jobId = await ctx.db.insert("organizationJobs", {
     organizationId,
@@ -103,7 +105,9 @@ export async function removeMember(ctx: MutationCtx, organizationId: string, use
     .query("organizationMembers")
     .withIndex("by_organization", (q) => q.eq("organizationId", organizationId))
     .first();
-  if (!remaining) await startWorkspaceDeletion(ctx, organizationId);
+  if (!remaining) {
+    await startWorkspaceDeletion(ctx, organizationId);
+  }
 }
 
 async function startWorkspaceDeletion(ctx: MutationCtx, organizationId: string) {
@@ -111,14 +115,18 @@ async function startWorkspaceDeletion(ctx: MutationCtx, organizationId: string) 
     .query("organizations")
     .withIndex("by_organization_id", (q) => q.eq("organizationId", organizationId))
     .unique();
-  if (!organization) return;
+  if (!organization) {
+    return;
+  }
   const existing = await ctx.db
     .query("organizationJobs")
     .withIndex("by_organization_and_status", (q) =>
       q.eq("organizationId", organizationId).eq("status", "running"),
     )
     .take(20);
-  if (existing.some((job) => job.kind === "workspace_deletion")) return;
+  if (existing.some((job) => job.kind === "workspace_deletion")) {
+    return;
+  }
   const now = Date.now();
   const jobId = await ctx.db.insert("organizationJobs", {
     organizationId,

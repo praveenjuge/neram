@@ -63,7 +63,9 @@ export const purgeWorkspace = internalMutation({
   returns: v.null(),
   handler: async (ctx, args) => {
     const job = await ctx.db.get(args.jobId);
-    if (!job || job.kind !== "workspace_deletion" || job.status !== "running") return null;
+    if (!job || job.kind !== "workspace_deletion" || job.status !== "running") {
+      return null;
+    }
 
     if (job.phase === "organizationActivity") {
       const rows = await ctx.db
@@ -72,8 +74,12 @@ export const purgeWorkspace = internalMutation({
           q.eq("organizationId", job.organizationId),
         )
         .take(BATCH_SIZE);
-      for (const row of rows) await ctx.db.delete(row._id);
-      if (rows.length === BATCH_SIZE) return await reschedule(ctx, job._id);
+      for (const row of rows) {
+        await ctx.db.delete(row._id);
+      }
+      if (rows.length === BATCH_SIZE) {
+        return await reschedule(ctx, job._id);
+      }
       await advance(ctx, job._id, "sprintEntries");
       return null;
     }
@@ -82,8 +88,12 @@ export const purgeWorkspace = internalMutation({
         .query("sprintTaskEntries")
         .withIndex("by_organization_and_task", (q) => q.eq("organizationId", job.organizationId))
         .take(BATCH_SIZE);
-      for (const row of rows) await ctx.db.delete(row._id);
-      if (rows.length === BATCH_SIZE) return await reschedule(ctx, job._id);
+      for (const row of rows) {
+        await ctx.db.delete(row._id);
+      }
+      if (rows.length === BATCH_SIZE) {
+        return await reschedule(ctx, job._id);
+      }
       await advance(ctx, job._id, "tasks");
       return null;
     }
@@ -102,7 +112,9 @@ export const purgeWorkspace = internalMutation({
         });
         await ctx.db.delete(row._id);
       }
-      if (rows.length === 20) return await reschedule(ctx, job._id);
+      if (rows.length === 20) {
+        return await reschedule(ctx, job._id);
+      }
       await advance(ctx, job._id, "projects");
       return null;
     }
@@ -113,8 +125,12 @@ export const purgeWorkspace = internalMutation({
           q.eq("organizationId", job.organizationId),
         )
         .take(20);
-      for (const project of rows) await ctx.db.delete(project._id);
-      if (rows.length === 20) return await reschedule(ctx, job._id);
+      for (const project of rows) {
+        await ctx.db.delete(project._id);
+      }
+      if (rows.length === 20) {
+        return await reschedule(ctx, job._id);
+      }
       await advance(ctx, job._id, "sprintJobs");
       return null;
     }
@@ -123,8 +139,12 @@ export const purgeWorkspace = internalMutation({
         .query("sprintRolloverJobs")
         .withIndex("by_organization_and_status", (q) => q.eq("organizationId", job.organizationId))
         .take(BATCH_SIZE);
-      for (const row of rows) await ctx.db.delete(row._id);
-      if (rows.length === BATCH_SIZE) return await reschedule(ctx, job._id);
+      for (const row of rows) {
+        await ctx.db.delete(row._id);
+      }
+      if (rows.length === BATCH_SIZE) {
+        return await reschedule(ctx, job._id);
+      }
       await advance(ctx, job._id, "sprints");
       return null;
     }
@@ -133,8 +153,12 @@ export const purgeWorkspace = internalMutation({
         .query("sprints")
         .withIndex("by_organization_and_state", (q) => q.eq("organizationId", job.organizationId))
         .take(BATCH_SIZE);
-      for (const row of rows) await ctx.db.delete(row._id);
-      if (rows.length === BATCH_SIZE) return await reschedule(ctx, job._id);
+      for (const row of rows) {
+        await ctx.db.delete(row._id);
+      }
+      if (rows.length === BATCH_SIZE) {
+        return await reschedule(ctx, job._id);
+      }
       await advance(ctx, job._id, "settings");
       return null;
     }
@@ -143,7 +167,9 @@ export const purgeWorkspace = internalMutation({
         .query("organizationSettings")
         .withIndex("by_organization", (q) => q.eq("organizationId", job.organizationId))
         .unique();
-      if (row) await ctx.db.delete(row._id);
+      if (row) {
+        await ctx.db.delete(row._id);
+      }
       await advance(ctx, job._id, "members");
       return null;
     }
@@ -152,8 +178,12 @@ export const purgeWorkspace = internalMutation({
         .query("organizationMembers")
         .withIndex("by_organization", (q) => q.eq("organizationId", job.organizationId))
         .take(BATCH_SIZE);
-      for (const row of rows) await ctx.db.delete(row._id);
-      if (rows.length === BATCH_SIZE) return await reschedule(ctx, job._id);
+      for (const row of rows) {
+        await ctx.db.delete(row._id);
+      }
+      if (rows.length === BATCH_SIZE) {
+        return await reschedule(ctx, job._id);
+      }
       await advance(ctx, job._id, "jobs");
       return null;
     }
@@ -162,13 +192,19 @@ export const purgeWorkspace = internalMutation({
         .query("organizationJobs")
         .withIndex("by_organization", (q) => q.eq("organizationId", job.organizationId))
         .take(BATCH_SIZE);
-      for (const row of rows) if (row._id !== job._id) await ctx.db.delete(row._id);
-      if (rows.length === BATCH_SIZE) return await reschedule(ctx, job._id);
+      for (const row of rows) {
+        if (row._id !== job._id) await ctx.db.delete(row._id);
+      }
+      if (rows.length === BATCH_SIZE) {
+        return await reschedule(ctx, job._id);
+      }
       await finish(ctx, job._id, job.organizationId);
       return null;
     }
     // A deletion that was waiting on Clerk before Clerk was removed.
-    if (job.phase === "clerk") await finish(ctx, job._id, job.organizationId);
+    if (job.phase === "clerk") {
+      await finish(ctx, job._id, job.organizationId);
+    }
     return null;
   },
 });
@@ -185,6 +221,8 @@ async function finish(ctx: MutationCtx, jobId: Id<"organizationJobs">, organizat
     .query("organizations")
     .withIndex("by_organization_id", (q) => q.eq("organizationId", organizationId))
     .unique();
-  if (organization) await ctx.db.delete(organization._id);
+  if (organization) {
+    await ctx.db.delete(organization._id);
+  }
   await ctx.db.delete(jobId);
 }

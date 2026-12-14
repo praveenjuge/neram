@@ -34,7 +34,9 @@ function SprintsPage() {
   const current = useQuery(api.sprints.current);
   const unfinished = current?.tasks.filter((task) => task.status !== "done").length ?? 0;
   const onOpenChange = (open: boolean) => {
-    if (!open) setDialog(null);
+    if (!open) {
+      setDialog(null);
+    }
   };
 
   return (

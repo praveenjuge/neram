@@ -15,10 +15,10 @@ type ThemeProviderState = {
   setTheme: (theme: Theme) => void;
 };
 
-const THEME_VALUES: Theme[] = ["dark", "light", "system"];
+const THEME_VALUES: Array<Theme> = new Set(["dark", "light", "system"]);
 
 function isTheme(value: string | undefined): value is Theme {
-  return THEME_VALUES.includes(value as Theme);
+  return THEME_VALUES.has(value);
 }
 
 function isEditableTarget(target: EventTarget | null) {
@@ -38,10 +38,18 @@ function ThemeShortcut() {
 
   React.useEffect(() => {
     const handleKeyDown = (event: KeyboardEvent) => {
-      if (event.repeat) return;
-      if (event.metaKey || event.ctrlKey || event.altKey) return;
-      if (isEditableTarget(event.target)) return;
-      if (event.key.toLowerCase() !== "d") return;
+      if (event.repeat) {
+        return;
+      }
+      if (event.metaKey || event.ctrlKey || event.altKey) {
+        return;
+      }
+      if (isEditableTarget(event.target)) {
+        return;
+      }
+      if (event.key.toLowerCase() !== "d") {
+        return;
+      }
 
       const current = isTheme(theme) ? theme : "system";
       const nextTheme =

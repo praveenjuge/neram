@@ -22,11 +22,15 @@ export function BacklogPicker() {
   const [query, setQuery] = useState("");
   const [selected, setSelected] = useState<Set<Id<"tasks">>>(() => new Set());
   const grouped = useMemo(() => groupBacklogTasks(backlog ?? [], query), [backlog, query]);
-  if (backlog === undefined) return <Loading />;
+  if (backlog === undefined) {
+    return <Loading />;
+  }
 
   function submit() {
     const taskIds = [...selected];
-    if (taskIds.length === 0) return;
+    if (taskIds.length === 0) {
+      return;
+    }
     runToast(plan({ taskIds }), {
       success: `Added ${taskIds.length} task${taskIds.length === 1 ? "" : "s"} to this Sprint.`,
       error: "Could not plan those tasks.",
@@ -37,8 +41,11 @@ export function BacklogPicker() {
   function toggle(taskId: Id<"tasks">, checked: boolean) {
     setSelected((current) => {
       const next = new Set(current);
-      if (checked) next.add(taskId);
-      else next.delete(taskId);
+      if (checked) {
+        next.add(taskId);
+      } else {
+        next.delete(taskId);
+      }
       return next;
     });
   }

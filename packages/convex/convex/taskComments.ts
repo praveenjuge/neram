@@ -2,7 +2,8 @@ import { paginationOptsValidator, paginationResultValidator } from "convex/serve
 import { ConvexError, v } from "convex/values";
 
 import type { Doc } from "./_generated/dataModel";
-import { mutation, query, type MutationCtx } from "./_generated/server";
+import { mutation, query } from "./_generated/server";
+import type { MutationCtx } from "./_generated/server";
 import { recordTargetedActivity } from "./model";
 import { mention } from "./schema";
 import { patchTaskStats, requireTaskAccess, taskCounts, taskStats, touchTask } from "./taskModel";
@@ -30,7 +31,7 @@ const comment = v.object({
 type Mention = Doc<"taskComments">["mentions"][number];
 
 function cleanBody(value: string) {
-  const body = value.replace(/\r\n?/g, "\n");
+  const body = value.replaceAll(/\r\n?/g, "\n");
   if (body.trim().length < 1 || body.length > 5000) {
     throw new ConvexError({
       code: "INVALID_COMMENT",
@@ -41,7 +42,7 @@ function cleanBody(value: string) {
 }
 
 function excerpt(body: string) {
-  return body.replace(/\s+/g, " ").trim().slice(0, 160);
+  return body.replaceAll(/\s+/g, " ").trim().slice(0, 160);
 }
 
 async function validateMentions(
@@ -49,7 +50,7 @@ async function validateMentions(
   args: {
     project: Doc<"projects">;
     body: string;
-    mentions: Mention[];
+    mentions: Array<Mention>;
   },
 ) {
   if (args.mentions.length > MAX_MENTIONS) {
@@ -164,7 +165,7 @@ export const getAncestry = query({
         message: "Comment not found.",
       });
     }
-    const page: Doc<"taskComments">[] = [];
+    const page: Array<Doc<"taskComments">> = [];
     const limit = Math.max(1, Math.min(Math.floor(args.limit ?? 50), MAX_ANCESTRY_PAGE));
     while (current && page.length < limit) {
       page.push(current);
@@ -184,7 +185,7 @@ async function createComment(
     taskId: Doc<"tasks">["_id"];
     parentCommentId?: Doc<"taskComments">["_id"];
     body: string;
-    mentions: Mention[];
+    mentions: Array<Mention>;
   },
 ) {
   const { task, project, actor } = await requireTaskAccess(ctx, args.taskId);
@@ -220,7 +221,9 @@ async function createComment(
 
   const notified = new Set<string>();
   for (const item of mentions) {
-    if (item.subject === actor.subject || notified.has(item.subject)) continue;
+    if (item.subject === actor.subject || notified.has(item.subject)) {
+      continue;
+    }
     notified.add(item.subject);
     await recordTargetedActivity(ctx, {
       subject: item.subject,
@@ -367,7 +370,9 @@ export const remove = mutation({
         message: "Only the author or a workspace admin can delete this comment.",
       });
     }
-    if (current.deletedAt) return null;
+    if (current.deletedAt) {
+      return null;
+    }
     const now = await touchTask(ctx, task);
     await ctx.db.patch(current._id, {
       body: "",

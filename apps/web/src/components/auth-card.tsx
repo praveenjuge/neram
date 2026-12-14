@@ -1,6 +1,7 @@
 import { Link, useNavigate } from "@tanstack/react-router";
 import { useConvexAuth } from "convex/react";
-import { type ReactNode, useEffect, useEffectEvent, useRef, useState } from "react";
+import { useEffect, useEffectEvent, useRef, useState } from "react";
+import type { ReactNode } from "react";
 
 import { Logo } from "@/components/logo";
 import { Button } from "@/components/ui/button";
@@ -38,7 +39,9 @@ export function AuthCard({
 }
 
 export function FormError({ message }: { message: string | null }) {
-  if (!message) return null;
+  if (!message) {
+    return null;
+  }
   return (
     <p className="text-sm text-destructive" role="alert">
       {message}
@@ -75,7 +78,9 @@ export function CheckEmail({
   const [wait, setWait] = useState(30);
   const [resending, setResending] = useState(false);
   useEffect(() => {
-    if (wait <= 0) return;
+    if (wait <= 0) {
+      return;
+    }
     const id = setTimeout(() => setWait((value) => value - 1), 1000);
     return () => clearTimeout(id);
   }, [wait]);
@@ -142,7 +147,9 @@ export function useRedirectWhenSignedIn(destination: string, onLeave?: () => voi
     void navigate({ href: destination, replace: true });
   });
   useEffect(() => {
-    if (!isAuthenticated || left.current) return;
+    if (!isAuthenticated || left.current) {
+      return;
+    }
     left.current = true;
     leave();
   }, [isAuthenticated]);

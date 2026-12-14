@@ -35,7 +35,7 @@ import {
 import { Spinner } from "@/components/ui/spinner";
 import { dataFromError, messageFromError } from "@/lib/errors";
 
-import { type Status } from "./board-shared";
+import type { Status } from "./board-shared";
 import {
   AssigneeField,
   DueDateField,
@@ -61,7 +61,7 @@ export function TaskDialog({
   onClose: () => void;
   onProjectChange: (projectId: Id<"projects">) => void;
   /** Tasks in the order the page shows them, for previous and next. */
-  siblings?: Id<"tasks">[];
+  siblings?: Array<Id<"tasks">>;
   onNavigate?: (taskId: Id<"tasks">) => void;
 }) {
   const index = taskId && siblings ? siblings.indexOf(taskId) : -1;
@@ -106,10 +106,18 @@ export function TaskDialog({
         data-testid="task-dialog"
         onKeyDown={(event) => {
           // J and K step through the page's tasks, like in a mail app.
-          if (!onNavigate || isTypingTarget(event.target)) return;
-          if (event.metaKey || event.ctrlKey || event.altKey) return;
-          if (event.key === "j" && next) onNavigate(next);
-          if (event.key === "k" && previous) onNavigate(previous);
+          if (!onNavigate || isTypingTarget(event.target)) {
+            return;
+          }
+          if (event.metaKey || event.ctrlKey || event.altKey) {
+            return;
+          }
+          if (event.key === "j" && next) {
+            onNavigate(next);
+          }
+          if (event.key === "k" && previous) {
+            onNavigate(previous);
+          }
         }}
         showCloseButton={false}
       >
@@ -235,7 +243,9 @@ function LoadedTask({
   }
 
   async function moveProject(projectId: Id<"projects">) {
-    if (projectId === task.projectId) return;
+    if (projectId === task.projectId) {
+      return;
+    }
     try {
       await changeProject({ taskId: task._id, projectId });
       onProjectChange(projectId);
@@ -379,8 +389,12 @@ function InlineText({
     expected: string | null = field === "title" ? task.title : (task.description ?? null),
   ) {
     const next = field === "title" ? draft.trim() : draft;
-    if (field === "title" && !next) return;
-    if (next.trim() === saved.trim() && conflict === null) return;
+    if (field === "title" && !next) {
+      return;
+    }
+    if (next.trim() === saved.trim() && conflict === null) {
+      return;
+    }
     try {
       await update(
         field === "title"
@@ -406,11 +420,16 @@ function InlineText({
   const shared = {
     onBlur: () => {
       setEditing(false);
-      if (cancel.current) cancel.current = false;
-      else void save();
+      if (cancel.current) {
+        cancel.current = false;
+      } else {
+        void save();
+      }
     },
     onFocus: () => {
-      if (conflict === null) setDraft(saved);
+      if (conflict === null) {
+        setDraft(saved);
+      }
       setEditing(true);
     },
     value: editing || conflict !== null ? draft : saved,
@@ -427,13 +446,15 @@ function InlineText({
       {field === "title" ? (
         <TaskTitleInput
           {...shared}
-          onChange={(event) => setDraft(event.target.value.replace(/\n/g, " "))}
+          onChange={(event) => setDraft(event.target.value.replaceAll("\n", " "))}
           onKeyDown={(event) => {
             if (event.key === "Enter" && !event.nativeEvent.isComposing) {
               event.preventDefault();
               event.currentTarget.blur();
             }
-            if (event.key === "Escape") onEscape(event.currentTarget);
+            if (event.key === "Escape") {
+              onEscape(event.currentTarget);
+            }
           }}
         />
       ) : !editing && conflict === null && saved.trim() ? (
@@ -467,7 +488,9 @@ function InlineText({
               event.preventDefault();
               event.currentTarget.blur();
             }
-            if (event.key === "Escape") onEscape(event.currentTarget);
+            if (event.key === "Escape") {
+              onEscape(event.currentTarget);
+            }
           }}
         />
       )}

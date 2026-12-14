@@ -1,13 +1,8 @@
 /// <reference types="vite/client" />
 import { expect, test } from "vite-plus/test";
 
-import {
-  addMember,
-  addWorkspace,
-  signInAs,
-  testConvex,
-  type TestConvex,
-} from "../test-utils/organization";
+import { addMember, addWorkspace, signInAs, testConvex } from "../test-utils/organization";
+import type { TestConvex } from "../test-utils/organization";
 import { api, internal } from "./_generated/api";
 import type { Id } from "./_generated/dataModel";
 
@@ -72,7 +67,9 @@ async function finishClose(
     const complete = await who.run(
       async (ctx) => (await ctx.db.get(jobId))?.status === "completed",
     );
-    if (complete) return;
+    if (complete) {
+      return;
+    }
     await who.mutation(internal.sprintRollover.process, { jobId });
   }
   throw new Error("Sprint close did not complete");
@@ -330,7 +327,9 @@ test("ending a Sprint releases more stranded tasks than fit in one batch", async
   const stillPlaced = await alice.run(async (ctx) => {
     let count = 0;
     for (const taskId of taskIds) {
-      if ((await ctx.db.get(taskId))?.currentSprintId !== undefined) count += 1;
+      if ((await ctx.db.get(taskId))?.currentSprintId !== undefined) {
+        count += 1;
+      }
     }
     return count;
   });

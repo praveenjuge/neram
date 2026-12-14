@@ -51,14 +51,14 @@ export type TaskComment = {
   authorSubject: string;
   authorName: string;
   body: string;
-  mentions: Mention[];
+  mentions: Array<Mention>;
   createdAt: number;
   updatedAt: number;
   deletedAt?: number;
 };
 
 export type CommentPage = {
-  page: TaskComment[];
+  page: Array<TaskComment>;
   isDone: boolean;
   continueCursor: string;
 };

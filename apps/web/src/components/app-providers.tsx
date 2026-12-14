@@ -1,7 +1,8 @@
 import { ConvexAuthProvider } from "@convex-dev/auth/react";
 import { ConvexReactClient, useConvexAuth } from "convex/react";
 import { ConvexQueryCacheProvider } from "convex-helpers/react/cache";
-import { type ReactNode, useEffect } from "react";
+import { useEffect } from "react";
+import type { ReactNode } from "react";
 
 import { api } from "@neram/convex/api";
 import { MissingEnv } from "@/components/missing-env";
@@ -34,7 +35,9 @@ export function AppProviders({ children }: { children: ReactNode }) {
 function ForgetSavedDataWhenSignedOut() {
   const { isLoading, isAuthenticated } = useConvexAuth();
   useEffect(() => {
-    if (!isLoading && !isAuthenticated) clearSavedQueries();
+    if (!isLoading && !isAuthenticated) {
+      clearSavedQueries();
+    }
   }, [isLoading, isAuthenticated]);
   return null;
 }

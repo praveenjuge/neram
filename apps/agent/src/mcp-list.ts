@@ -3,22 +3,24 @@
 
 export type McpLister = {
   listTools(): Promise<{ tools: Array<{ name: string }> }>;
-  listResources(): Promise<{ resources: unknown[] }>;
-  listResourceTemplates(): Promise<{ resourceTemplates: unknown[] }>;
-  listPrompts(): Promise<{ prompts: unknown[] }>;
+  listResources(): Promise<{ resources: Array<unknown> }>;
+  listResourceTemplates(): Promise<{ resourceTemplates: Array<unknown> }>;
+  listPrompts(): Promise<{ prompts: Array<unknown> }>;
 };
 
 export type McpListPayload = {
-  tools: string[];
-  resources: string[];
-  resourceTemplates: string[];
-  prompts: string[];
+  tools: Array<string>;
+  resources: Array<string>;
+  resourceTemplates: Array<string>;
+  prompts: Array<string>;
 };
 
-const named = (entry: unknown, keys: string[]): string => {
+const named = (entry: unknown, keys: Array<string>): string => {
   const record = entry as Record<string, unknown>;
   for (const key of keys) {
-    if (typeof record[key] === "string") return record[key] as string;
+    if (typeof record[key] === "string") {
+      return record[key];
+    }
   }
   return String(entry);
 };
@@ -34,11 +36,11 @@ export async function buildMcpList(
   ]);
   const payload: McpListPayload = {
     tools: tools.map((t) => t.name),
-    resources: (resources as unknown[]).map((r) => named(r, ["uri", "name"])),
-    resourceTemplates: (resourceTemplates as unknown[]).map((t) =>
+    resources: (resources as Array<unknown>).map((r) => named(r, ["uri", "name"])),
+    resourceTemplates: (resourceTemplates as Array<unknown>).map((t) =>
       named(t, ["uriTemplate", "name"]),
     ),
-    prompts: (prompts as unknown[]).map((p) => named(p, ["name"])),
+    prompts: (prompts as Array<unknown>).map((p) => named(p, ["name"])),
   };
   const human = [
     ...payload.tools,

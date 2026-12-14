@@ -162,5 +162,5 @@ export function randomProjectIcon(): ProjectIconName {
  * "folder-kanban" -> "folder kanban". Used to filter the icon picker.
  */
 export function getProjectIconLabel(name: string): string {
-  return name.replace(/-/g, " ");
+  return name.replaceAll("-", " ");
 }

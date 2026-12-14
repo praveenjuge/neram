@@ -1,4 +1,5 @@
-import { docsPages, getDocsPage, type DocsPage } from "@/lib/docs";
+import { docsPages, getDocsPage } from "@/lib/docs";
+import type { DocsPage } from "@/lib/docs";
 import { SITE_URL } from "@/lib/layout.shared";
 
 function pageMarkdown(page: DocsPage) {
@@ -32,12 +33,14 @@ export function getDocsPageSource(splat: string): string | null {
 }
 
 /** Every docs page URL, for the sitemap. */
-export function getDocsUrls(): string[] {
+export function getDocsUrls(): Array<string> {
   return docsPages.map((page) => `${SITE_URL}${page.path}`);
 }
 
 export function textResponse(body: string | null, contentType: string) {
-  if (body === null) return new Response("Not found", { status: 404 });
+  if (body === null) {
+    return new Response("Not found", { status: 404 });
+  }
   return new Response(body, {
     headers: { "content-type": `${contentType}; charset=utf-8` },
   });

@@ -25,7 +25,7 @@ type FetchCall = { url: string; init: RequestInit };
 
 /** Stub Cloudflare Email Sending, and return the requests it gets. */
 function stubCloudflare() {
-  const calls: FetchCall[] = [];
+  const calls: Array<FetchCall> = [];
   vi.stubGlobal(
     "fetch",
     vi.fn(async (url: string, init: RequestInit) => {
@@ -53,13 +53,15 @@ async function queuedEmails(t: T) {
   );
   return rows
     .filter((row) => row.name.includes("email") && row.args[0]?.to)
-    .map((row) => row.args[0] as { to: string[]; subject: string; text: string });
+    .map((row) => row.args[0] as { to: Array<string>; subject: string; text: string });
 }
 
 async function lastLink(t: T, to: string) {
   const email = (await queuedEmails(t)).filter((row) => row.to[0] === to).at(-1);
   const link = email && /(https?:\/\/\S+)/.exec(email.text)?.[1];
-  if (!link) throw new Error(`No email to ${to}`);
+  if (!link) {
+    throw new Error(`No email to ${to}`);
+  }
   return new URL(link);
 }
 
@@ -70,13 +72,17 @@ function signedIn(t: T, tokens: { accessToken: string }) {
 /** Sign in with an emailed link; the first sign-in creates the account. */
 async function signIn(t: T, email: string) {
   const sent = await t.mutation(api.auth.sendEmailMagicLink, { email });
-  if (!sent.success) throw new Error(JSON.stringify(sent));
+  if (!sent.success) {
+    throw new Error(JSON.stringify(sent));
+  }
   const link = await lastLink(t, email);
   const done = await t.mutation(api.auth.signInWithEmailMagicLink, {
     emailCode: link.searchParams.get("code")!,
     browserSecret: sent.browserSecret,
   });
-  if (done.status !== "complete") throw new Error(JSON.stringify(done));
+  if (done.status !== "complete") {
+    throw new Error(JSON.stringify(done));
+  }
   return { tokens: done.tokens, as: signedIn(t, done.tokens) };
 }
 
@@ -173,13 +179,17 @@ test("a magic-link sign-in links the imported user and keeps their workspace", a
   const sent = await t.mutation(api.auth.sendEmailMagicLink, {
     email: "alice@example.com",
   });
-  if (!sent.success) throw new Error(JSON.stringify(sent));
+  if (!sent.success) {
+    throw new Error(JSON.stringify(sent));
+  }
   const link = await lastLink(t, "alice@example.com");
   const done = await t.mutation(api.auth.signInWithEmailMagicLink, {
     emailCode: link.searchParams.get("code")!,
     browserSecret: sent.browserSecret,
   });
-  if (done.status !== "complete") throw new Error(JSON.stringify(done));
+  if (done.status !== "complete") {
+    throw new Error(JSON.stringify(done));
+  }
   const alice = signedIn(t, done.tokens);
 
   const me = await alice.query(api.users.me, {});
@@ -252,7 +262,9 @@ async function deviceSignIn(t: T, as: ReturnType<typeof signedIn>, organizationI
   const result = await t.mutation(api.deviceAuth.poll, {
     deviceCode: started.deviceCode,
   });
-  if (result.status !== "approved") throw new Error(JSON.stringify(result));
+  if (result.status !== "approved") {
+    throw new Error(JSON.stringify(result));
+  }
   return result;
 }
 
@@ -301,7 +313,9 @@ test("the CLI signs in with a device code into the chosen workspace", async () =
     organizationId: side.organizationId,
   });
   const approved = await poll();
-  if (approved.status !== "approved") throw new Error(JSON.stringify(approved));
+  if (approved.status !== "approved") {
+    throw new Error(JSON.stringify(approved));
+  }
   // The code works once.
   expect(await poll()).toEqual({ status: "expired" });
 
@@ -318,7 +332,9 @@ test("the CLI signs in with a device code into the chosen workspace", async () =
   const refreshed = await t.mutation(api.auth.refreshSession, {
     refreshToken: approved.refreshToken,
   });
-  if (refreshed.kind !== "rotated") throw new Error(JSON.stringify(refreshed));
+  if (refreshed.kind !== "rotated") {
+    throw new Error(JSON.stringify(refreshed));
+  }
   const again = signedIn(t, refreshed.tokens);
   const after = await again.query(api.organizations.current, {});
   expect(after.organization.organizationId).toBe(side.organizationId);
@@ -398,7 +414,9 @@ test("the apps sign in with the same flow and return to neram://", async () => {
   const result = await t.mutation(api.deviceAuth.poll, {
     deviceCode: started.deviceCode,
   });
-  if (result.status !== "approved") throw new Error(JSON.stringify(result));
+  if (result.status !== "approved") {
+    throw new Error(JSON.stringify(result));
+  }
   const app = signedIn(t, result);
   const current = await app.query(api.organizations.current, {});
   expect(current.organization.organizationId).toBe(acme.organizationId);
@@ -412,7 +430,9 @@ test("people are shown by email, and old names are backfilled to emails", async 
     name: "Acme",
   });
   const me = await alice.as.query(api.users.me, {});
-  if (!me) throw new Error("Not signed in");
+  if (!me) {
+    throw new Error("Not signed in");
+  }
   expect(me).not.toHaveProperty("name");
 
   // Rows written when accounts had names.
@@ -456,13 +476,17 @@ test("people are shown by email, and old names are backfilled to emails", async 
 async function lastCode(t: T, to: string) {
   const email = (await queuedEmails(t)).filter((row) => row.to[0] === to).at(-1);
   const code = email && /\b(\d{6})\b/.exec(email.text)?.[1];
-  if (!code) throw new Error(`No code email to ${to}`);
+  if (!code) {
+    throw new Error(`No code email to ${to}`);
+  }
   return code;
 }
 
 async function sendCode(t: T, email: string) {
   const sent = await t.mutation(api.emailCode.send, { email });
-  if (!sent.success) throw new Error(sent.message);
+  if (!sent.success) {
+    throw new Error(sent.message);
+  }
   return sent.deviceSecret;
 }
 
@@ -496,7 +520,9 @@ test("the apps sign in with a 6-digit emailed code", async () => {
     code: code.slice(0, 3) + " " + code.slice(3),
     deviceSecret,
   });
-  if (!done.success) throw new Error(done.message);
+  if (!done.success) {
+    throw new Error(done.message);
+  }
   const me = await signedIn(t, done.tokens).query(api.users.me, {});
   // The address keeps the case it was first typed in, as with links.
   expect(me?.email).toBe("Ada@Example.com");
@@ -581,7 +607,9 @@ test("the App Review demo account signs in with its fixed code", async () => {
       code: "246810",
       deviceSecret,
     });
-    if (!done.success) throw new Error(done.message);
+    if (!done.success) {
+      throw new Error(done.message);
+    }
     expect(await signedIn(t, done.tokens).query(api.users.me, {})).toEqual(me);
   } finally {
     vi.stubEnv("REVIEW_EMAIL", undefined);

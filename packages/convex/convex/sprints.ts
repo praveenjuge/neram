@@ -81,9 +81,13 @@ export const current = query({
   handler: async (ctx) => {
     const access = await requireOrganization(ctx);
     const settings = await getSettings(ctx, access.organization.organizationId);
-    if (!settings?.currentSprintId) return null;
+    if (!settings?.currentSprintId) {
+      return null;
+    }
     const currentSprint = await ctx.db.get(settings.currentSprintId);
-    if (!currentSprint || currentSprint.state !== "current") return null;
+    if (!currentSprint || currentSprint.state !== "current") {
+      return null;
+    }
     const rows = await ctx.db
       .query("tasks")
       .withIndex("by_organization_and_current_sprint", (q) =>
@@ -161,7 +165,9 @@ export const plan = mutation({
           message: "Reopen a completed task before adding it.",
         });
       }
-      if (taskDoc.currentSprintId === sprintId) continue;
+      if (taskDoc.currentSprintId === sprintId) {
+        continue;
+      }
       const project = await ctx.db.get(taskDoc.projectId);
       if (!project) {
         throw new ConvexError({
@@ -197,7 +203,9 @@ export const remove = mutation({
       if (!taskDoc || taskDoc.organizationId !== access.organization.organizationId) {
         throw new ConvexError({ code: "NOT_FOUND", message: "Task not found." });
       }
-      if (!taskDoc.currentSprintId) continue;
+      if (!taskDoc.currentSprintId) {
+        continue;
+      }
       if (taskDoc.status === "done") {
         throw new ConvexError({
           code: "TASK_COMPLETED",
@@ -309,7 +317,9 @@ export const updateDuration = mutation({
     const selectedDuration = validateDuration(args.duration);
     const access = await requireOrganization(ctx);
     const settings = await ensureSettings(ctx, access.organization.organizationId);
-    if (settings.sprintDuration === selectedDuration) return null;
+    if (settings.sprintDuration === selectedDuration) {
+      return null;
+    }
     const now = Date.now();
     await ctx.db.patch(settings._id, {
       sprintDuration: selectedDuration,

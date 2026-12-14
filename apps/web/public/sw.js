@@ -15,7 +15,9 @@ self.addEventListener("activate", (event) => {
   event.waitUntil(
     (async () => {
       for (const name of await caches.keys()) {
-        if (name !== ASSETS && name !== PAGES) await caches.delete(name);
+        if (name !== ASSETS && name !== PAGES) {
+          await caches.delete(name);
+        }
       }
       await self.clients.claim();
     })(),
@@ -32,7 +34,9 @@ async function trim(cache) {
 async function assetFirst(request) {
   const cache = await caches.open(ASSETS);
   const cached = await cache.match(request);
-  if (cached) return cached;
+  if (cached) {
+    return cached;
+  }
   const response = await fetch(request);
   if (response.ok) {
     await cache.put(request, response.clone());
@@ -44,26 +48,36 @@ async function assetFirst(request) {
 async function pageNetworkFirst(request) {
   const cache = await caches.open(PAGES);
   const network = fetch(request).then(async (response) => {
-    if (response.ok) await cache.put(request, response.clone());
+    if (response.ok) {
+      await cache.put(request, response.clone());
+    }
     return response;
   });
   const timeout = new Promise((resolve) => setTimeout(resolve, NETWORK_TIMEOUT, null));
   try {
     const first = await Promise.race([network, timeout]);
-    if (first) return first;
+    if (first) {
+      return first;
+    }
     return (await cache.match(request)) ?? (await network);
   } catch {
     const cached = await cache.match(request);
-    if (cached) return cached;
+    if (cached) {
+      return cached;
+    }
     throw new Error("offline");
   }
 }
 
 self.addEventListener("fetch", (event) => {
   const { request } = event;
-  if (request.method !== "GET") return;
+  if (request.method !== "GET") {
+    return;
+  }
   const url = new URL(request.url);
-  if (url.origin !== self.location.origin) return;
+  if (url.origin !== self.location.origin) {
+    return;
+  }
   if (url.pathname.startsWith("/assets/")) {
     event.respondWith(assetFirst(request));
   } else if (request.mode === "navigate" && url.pathname.startsWith("/w")) {

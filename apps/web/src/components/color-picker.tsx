@@ -1,11 +1,7 @@
 import { Check } from "vadivam-react";
 
-import {
-  getProjectColorLabel,
-  PROJECT_COLORS,
-  PROJECT_COLOR_NAMES,
-  type ProjectColorName,
-} from "@/lib/project-colors";
+import { getProjectColorLabel, PROJECT_COLORS, PROJECT_COLOR_NAMES } from "@/lib/project-colors";
+import type { ProjectColorName } from "@/lib/project-colors";
 import { cn } from "@/lib/utils";
 
 type ColorPickerProps = {

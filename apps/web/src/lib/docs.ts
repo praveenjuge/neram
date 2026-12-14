@@ -68,18 +68,18 @@ export const navPages = docsPages.filter((page) => NAV_ORDER.includes(page.slug)
 
 /** Looks a page up by its splat (`""` or `index` for the docs home). */
 export function getDocsPage(splat: string | undefined): DocsPage | undefined {
-  const slug = (splat ?? "").replace(/^\/+|\/+$/g, "") || "index";
+  const slug = (splat ?? "").replaceAll(/^\/+|\/+$/g, "") || "index";
   return pagesBySlug.get(slug);
 }
 
 function slugify(text: string) {
   return text
     .toLowerCase()
-    .replace(/<[^>]*>/g, "")
-    .replace(/[`*_~]/g, "")
+    .replaceAll(/<[^>]*>/g, "")
+    .replaceAll(/[`*_~]/g, "")
     .trim()
-    .replace(/[^\p{L}\p{N}\s-]/gu, "")
-    .replace(/\s+/g, "-");
+    .replaceAll(/[^\p{L}\p{N}\s-]/gu, "")
+    .replaceAll(/\s+/g, "-");
 }
 
 const markdown = new Marked({

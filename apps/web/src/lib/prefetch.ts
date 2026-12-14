@@ -26,13 +26,19 @@ export function usePrefetch() {
       for (const [query, args = {}] of queries) {
         const key = `${getFunctionName(query)}:${JSON.stringify(args)}`;
         const previous = lastPrefetched.get(key);
-        if (previous && now - previous < PREFETCH_TTL) continue;
+        if (previous && now - previous < PREFETCH_TTL) {
+          continue;
+        }
         lastPrefetched.set(key, now);
         unsubscribers.push(convex.watchQuery(query, args).onUpdate(() => {}));
       }
-      if (unsubscribers.length === 0) return;
+      if (unsubscribers.length === 0) {
+        return;
+      }
       setTimeout(() => {
-        for (const unsubscribe of unsubscribers) unsubscribe();
+        for (const unsubscribe of unsubscribers) {
+          unsubscribe();
+        }
       }, PREFETCH_TTL);
     },
     [convex],
@@ -58,7 +64,9 @@ export function useTaskPrefetch() {
   return useCallback(
     (taskId: Id<"tasks">) => {
       // Tasks added a moment ago have a temporary id until the server answers.
-      if (taskId.includes("-")) return;
+      if (taskId.includes("-")) {
+        return;
+      }
       prefetch([
         [api.tasks.get, { taskId }],
         [api.subtasks.list, { taskId }],

@@ -14,7 +14,8 @@ import { cn } from "@/lib/utils";
 import { Button } from "@/components/ui/button";
 import { DialogTrigger } from "@/components/ui/dialog";
 
-import { columns, DropIndicator, type BoardTask, type Status } from "./board-shared";
+import { columns, DropIndicator } from "./board-shared";
+import type { BoardTask, Status } from "./board-shared";
 import { TaskCard } from "./task-card";
 import { NewTaskDialog } from "./new-task-dialog";
 
@@ -31,13 +32,13 @@ export function KanbanBoard({
   renderTaskAction,
   projectId,
 }: {
-  tasks: BoardTask[];
+  tasks: Array<BoardTask>;
   onDrop: (taskId: Id<"tasks">, status: Status, insertIndex: number) => void | Promise<void>;
   onOpenTask: (taskId: Id<"tasks">) => void;
   /** Show each card's project chip (cross-project Tasks board). */
   showProject?: boolean;
   /** Limit the board to the statuses that belong on this surface. */
-  visibleStatuses?: Status[];
+  visibleStatuses?: Array<Status>;
   /** Optional per-card action rendered separately from the card's open target. */
   renderTaskAction?: (task: BoardTask) => ReactNode;
   /** Pin new-task creation to this project (project board). Omit for global picker. */
@@ -88,10 +89,14 @@ export function KanbanBoard({
               }
             }}
             onDragOver={(event) => {
-              if (!draggingId) return;
+              if (!draggingId) {
+                return;
+              }
               event.preventDefault();
               event.dataTransfer.dropEffect = "move";
-              if (overColumn !== column.key) setOverColumn(column.key);
+              if (overColumn !== column.key) {
+                setOverColumn(column.key);
+              }
             }}
             onDrop={(event) => {
               event.preventDefault();
@@ -101,7 +106,9 @@ export function KanbanBoard({
               setOverColumn(null);
               setOverIndex(null);
               setDraggingId(null);
-              if (taskId) void onDrop(taskId, column.key, insertIndex);
+              if (taskId) {
+                void onDrop(taskId, column.key, insertIndex);
+              }
             }}
           >
             <div className="flex items-center justify-between px-1">
@@ -179,7 +186,9 @@ export function KanbanBoard({
                 aria-hidden
                 className="min-h-8 flex-1"
                 onDragOver={(event) => {
-                  if (!draggingId) return;
+                  if (!draggingId) {
+                    return;
+                  }
                   event.preventDefault();
                   event.dataTransfer.dropEffect = "move";
                   setOverColumn(column.key);
@@ -206,7 +215,9 @@ function QuickAddTask({ projectId }: { projectId: Id<"projects"> }) {
 
   function add() {
     const next = title.trim();
-    if (!next) return;
+    if (!next) {
+      return;
+    }
     setTitle("");
     void createTask({ projectId, title: next.slice(0, 120) }).catch((error) => {
       setTitle(next);

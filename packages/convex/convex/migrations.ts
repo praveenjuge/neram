@@ -2,7 +2,8 @@ import { v } from "convex/values";
 
 import { internal } from "./_generated/api";
 import type { Doc } from "./_generated/dataModel";
-import { internalMutation, type MutationCtx } from "./_generated/server";
+import { internalMutation } from "./_generated/server";
+import type { MutationCtx } from "./_generated/server";
 
 // One-time backfill: accounts no longer have names, and Neram shows people by
 // email. This rewrites the names stored on older rows to emails, one page of
@@ -28,9 +29,13 @@ async function emailOf(
   cache: Map<string, string | null>,
   key: string | undefined,
 ) {
-  if (!key) return null;
+  if (!key) {
+    return null;
+  }
   const cached = cache.get(key);
-  if (cached !== undefined) return cached;
+  if (cached !== undefined) {
+    return cached;
+  }
   const legacy = await ctx.db
     .query("users")
     .withIndex("by_legacy_clerk_user_id", (q) => q.eq("legacyClerkUserId", key))
@@ -56,9 +61,13 @@ async function patchFor(
     key: string | undefined,
     fallback?: string,
   ) => {
-    if (current === undefined) return;
+    if (current === undefined) {
+      return;
+    }
     const email = (await emailOf(ctx, cache, key)) ?? fallback;
-    if (email && email !== current) patch[field] = email;
+    if (email && email !== current) {
+      patch[field] = email;
+    }
   };
   switch (table) {
     case "organizationMembers": {
@@ -95,7 +104,9 @@ async function patchFor(
     }
     case "users": {
       const user = row as Doc<"users">;
-      if (user.name !== undefined) patch.name = undefined;
+      if (user.name !== undefined) {
+        patch.name = undefined;
+      }
       break;
     }
   }
@@ -110,14 +121,18 @@ export const namesToEmails = internalMutation({
   returns: v.null(),
   handler: async (ctx, args) => {
     const table = (args.table ?? tables[0]) as Table;
-    if (!tables.includes(table)) throw new Error(`Unknown table ${table}`);
+    if (!tables.includes(table)) {
+      throw new Error(`Unknown table ${table}`);
+    }
     const page = await ctx.db
       .query(table)
       .paginate({ numItems: PAGE_SIZE, cursor: args.cursor ?? null });
     const cache = new Map<string, string | null>();
     for (const row of page.page) {
       const patch = await patchFor(ctx, cache, table, row);
-      if (patch) await ctx.db.patch(row._id, patch);
+      if (patch) {
+        await ctx.db.patch(row._id, patch);
+      }
     }
     if (!page.isDone) {
       await ctx.scheduler.runAfter(0, internal.migrations.namesToEmails, {

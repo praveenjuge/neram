@@ -29,7 +29,8 @@ import {
 import { UserAvatar } from "@/components/user-avatar";
 import { XIcon } from "vadivam-react";
 
-import { columns, type Status } from "./board-shared";
+import { columns } from "./board-shared";
+import type { Status } from "./board-shared";
 
 /*
  * The building blocks of the one task dialog. Creating a task and opening an
@@ -273,9 +274,15 @@ const QUICK_PICKS = [
 /** "Today", "Tomorrow", "Mar 4" this year, or "Mar 4, 2027". */
 function dueLabel(date: Date) {
   const days = calendarDaysBetween(new Date(), date);
-  if (days === 0) return "Today";
-  if (days === 1) return "Tomorrow";
-  if (days === -1) return "Yesterday";
+  if (days === 0) {
+    return "Today";
+  }
+  if (days === 1) {
+    return "Tomorrow";
+  }
+  if (days === -1) {
+    return "Yesterday";
+  }
   return date.getFullYear() === new Date().getFullYear() ? formatMonthDay(date) : formatDate(date);
 }
 
@@ -339,7 +346,9 @@ export function DueDateField({
             aria-label="Pick a due date"
             className="h-8 rounded-lg border bg-transparent px-2 text-sm text-foreground outline-none focus-visible:ring-3 focus-visible:ring-ring/30"
             onChange={(event) => {
-              if (parseDueDate(event.target.value)) pick(event.target.value);
+              if (parseDueDate(event.target.value)) {
+                pick(event.target.value);
+              }
             }}
             type="date"
             value={value}

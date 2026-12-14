@@ -4,7 +4,8 @@ import { fileURLToPath } from "node:url";
 import { Client, InMemoryTransport } from "@modelcontextprotocol/client";
 import { describe, expect, test, vi } from "vite-plus/test";
 
-import { AgentError, createConvexApi, type NeramApi } from "../src/agent.js";
+import { AgentError, createConvexApi } from "../src/agent.js";
+import type { NeramApi } from "../src/agent.js";
 import { createNeramMcpServer } from "../src/mcp.js";
 
 function fakeApi(overrides: Partial<NeramApi> = {}): NeramApi {
@@ -139,7 +140,7 @@ async function connect(api: NeramApi) {
 }
 
 function packageVersion() {
-  const path = join(dirname(fileURLToPath(import.meta.url)), "../package.json");
+  const path = join(import.meta.dirname, "../package.json");
   return JSON.parse(readFileSync(path, "utf8")).version as string;
 }
 
@@ -277,7 +278,7 @@ describe("neram mcp server", () => {
       expect(result.isError).toBe(true);
       const text = (result.content as Array<{ type: string; text: string }>)[0].text;
       const payload = JSON.parse(text) as {
-        error: { code: string; details?: { matches?: unknown[] } };
+        error: { code: string; details?: { matches?: Array<unknown> } };
       };
       expect(payload.error.code).toBe("AMBIGUOUS");
       expect(payload.error.details?.matches).toBeDefined();
@@ -436,7 +437,7 @@ describe("neram mcp server", () => {
     expect(payload[0]).toMatchObject({
       jsonrpc: "2.0",
       id: 1,
-      error: { code: -32000 },
+      error: { code: -32_000 },
     });
 
     const matched = new Request("https://mcp.test/mcp", {
@@ -503,7 +504,7 @@ describe("neram mcp server", () => {
     expect(payload).toMatchObject({
       jsonrpc: "2.0",
       id: null,
-      error: { code: -32000 },
+      error: { code: -32_000 },
     });
   });
 });

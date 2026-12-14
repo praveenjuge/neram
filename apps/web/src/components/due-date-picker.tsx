@@ -81,7 +81,9 @@ export function DueDatePicker({
               aria-label="Due date"
               className="h-8 rounded-lg border bg-transparent px-2 text-sm text-foreground outline-none focus-visible:ring-3 focus-visible:ring-ring/30"
               onChange={(event) => {
-                if (parseDueDate(event.target.value)) pick(event.target.value);
+                if (parseDueDate(event.target.value)) {
+                  pick(event.target.value);
+                }
               }}
               type="date"
               value={value}

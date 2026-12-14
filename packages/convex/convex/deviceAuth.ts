@@ -29,7 +29,7 @@ function fail(code: string, message: string): never {
 }
 
 function newUserCode() {
-  const letters: string[] = [];
+  const letters: Array<string> = [];
   while (letters.length < 8) {
     for (const byte of crypto.getRandomValues(new Uint8Array(16))) {
       // 240 is the largest multiple of 20 under 256: no letter is favored.
@@ -43,24 +43,32 @@ function newUserCode() {
 
 /** "bcdf ghjk", "BCDFGHJK" and "BCDF-GHJK" are the same code. */
 export function normalizeUserCode(input: string) {
-  const letters = input.toUpperCase().replace(/[^A-Z]/g, "");
-  if (letters.length !== 8) return null;
+  const letters = input.toUpperCase().replaceAll(/[^A-Z]/g, "");
+  if (letters.length !== 8) {
+    return null;
+  }
   return `${letters.slice(0, 4)}-${letters.slice(4)}`;
 }
 
 /** The session id an access token is for: Convex Auth puts it in `sub`. */
 function sessionIdOf(accessToken: string) {
   const payload = accessToken.split(".")[1];
-  if (!payload) throw new Error("Malformed access token");
-  const json = atob(payload.replace(/-/g, "+").replace(/_/g, "/"));
+  if (!payload) {
+    throw new Error("Malformed access token");
+  }
+  const json = atob(payload.replaceAll("-", "+").replaceAll("_", "/"));
   const sub = (JSON.parse(json) as { sub?: unknown }).sub;
-  if (typeof sub !== "string") throw new Error("Access token has no subject");
+  if (typeof sub !== "string") {
+    throw new Error("Access token has no subject");
+  }
   return sub;
 }
 
 async function byUserCode(ctx: Parameters<typeof currentUser>[0], input: string) {
   const userCode = normalizeUserCode(input);
-  if (!userCode) return null;
+  if (!userCode) {
+    return null;
+  }
   return await ctx.db
     .query("deviceAuthorizations")
     .withIndex("by_user_code", (q) => q.eq("userCode", userCode))
@@ -123,7 +131,9 @@ export const expire = internalMutation({
   args: { id: v.id("deviceAuthorizations") },
   returns: v.null(),
   handler: async (ctx, args) => {
-    if (await ctx.db.get(args.id)) await ctx.db.delete(args.id);
+    if (await ctx.db.get(args.id)) {
+      await ctx.db.delete(args.id);
+    }
     return null;
   },
 });
@@ -147,9 +157,13 @@ export const lookup = query({
     }),
   ),
   handler: async (ctx, args) => {
-    if (!(await currentUser(ctx))) return null;
+    if (!(await currentUser(ctx))) {
+      return null;
+    }
     const row = await byUserCode(ctx, args.userCode);
-    if (!row) return null;
+    if (!row) {
+      return null;
+    }
     return {
       userCode: row.userCode,
       clientName: row.clientName,
@@ -174,7 +188,9 @@ export const approve = mutation({
   returns: v.null(),
   handler: async (ctx, args) => {
     const current = await currentUser(ctx);
-    if (!current) fail("UNAUTHENTICATED", "Sign in required.");
+    if (!current) {
+      fail("UNAUTHENTICATED", "Sign in required.");
+    }
     const row = await pendingRequest(ctx, args.userCode);
     const organization = await ctx.db
       .query("organizations")
@@ -200,7 +216,9 @@ export const deny = mutation({
   args: { userCode: v.string() },
   returns: v.null(),
   handler: async (ctx, args) => {
-    if (!(await currentUser(ctx))) fail("UNAUTHENTICATED", "Sign in required.");
+    if (!(await currentUser(ctx))) {
+      fail("UNAUTHENTICATED", "Sign in required.");
+    }
     const row = await pendingRequest(ctx, args.userCode);
     await ctx.db.patch(row._id, { status: "denied" });
     return null;
@@ -233,7 +251,9 @@ export const poll = mutation({
       .unique();
     const now = Date.now();
     if (!row || row.expiresAt <= now) {
-      if (row) await ctx.db.delete(row._id);
+      if (row) {
+        await ctx.db.delete(row._id);
+      }
       return { status: "expired" as const };
     }
     if (row.status === "denied") {

@@ -31,7 +31,7 @@ export type TasksBoardSearch = TaskSearch & {
   group?: "due";
 };
 
-const dueFilters: readonly DueFilter[] = ["overdue", "dueSoon", "noDueDate"];
+const dueFilters: ReadonlyArray<DueFilter> = ["overdue", "dueSoon", "noDueDate"];
 
 export function parseDueFilters(due: string | undefined): Set<DueFilter> {
   const wanted = new Set((due ?? "").split(","));

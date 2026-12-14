@@ -167,8 +167,10 @@ test("activity filters private notifications before paginating", async () => {
   });
   await t.run(async (ctx) => {
     const project = await ctx.db.get(projectId);
-    if (!project) throw new Error("Missing project fixture");
-    const newest = Date.now() + 1_000;
+    if (!project) {
+      throw new Error("Missing project fixture");
+    }
+    const newest = Date.now() + 1000;
     for (let index = 0; index < 20; index += 1) {
       await ctx.db.insert("organizationActivity", {
         organizationId: project.organizationId,

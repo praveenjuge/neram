@@ -94,7 +94,9 @@ export const setCompleted = mutation({
       });
     }
     const { task } = await requireTaskAccess(ctx, current.taskId);
-    if (current.completed === args.completed) return null;
+    if (current.completed === args.completed) {
+      return null;
+    }
     const now = await touchTask(ctx, task);
     await ctx.db.patch(args.subtaskId, {
       completed: args.completed,

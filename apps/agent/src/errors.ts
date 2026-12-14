@@ -13,7 +13,9 @@ export class AgentError extends Error {
 }
 
 export function toAgentError(error: unknown) {
-  if (error instanceof AgentError) return error;
+  if (error instanceof AgentError) {
+    return error;
+  }
   if (error instanceof z.ZodError) {
     return new AgentError("VALIDATION", error.issues[0]?.message ?? "Invalid input.", {
       issues: error.issues,

@@ -34,7 +34,9 @@ export async function primaryEmail(ctx: QueryCtx, userId: Id<"users">) {
 /** Refresh the user's copy of their primary address, and return the user. */
 export async function syncEmail(ctx: MutationCtx, user: Doc<"users">) {
   const email = (await primaryEmail(ctx, user._id)) ?? undefined;
-  if (email === user.email) return user;
+  if (email === user.email) {
+    return user;
+  }
   await ctx.db.patch(user._id, { email, updatedAt: Date.now() });
   return { ...user, email };
 }
@@ -42,9 +44,13 @@ export async function syncEmail(ctx: MutationCtx, user: Doc<"users">) {
 /** The signed-in user and their session, or null. */
 export async function currentUser(ctx: QueryCtx) {
   const identity = await ctx.auth.getUserIdentity();
-  if (!identity) return null;
+  if (!identity) {
+    return null;
+  }
   const userId = await getAuthUserId(ctx);
-  if (userId === null) return null;
+  if (userId === null) {
+    return null;
+  }
   const user = await ctx.db.get(userId);
   return user ? { user, sessionId: identity.subject } : null;
 }
@@ -63,7 +69,9 @@ export const onSignIn = internalMutation({
   returns: v.null(),
   handler: async (ctx, args) => {
     const user = await ctx.db.get(args.userId);
-    if (!user) return null;
+    if (!user) {
+      return null;
+    }
     const emails = await ctx.runQuery(components.authEmail.verifiedEmails.getEmails, {
       userId: user._id,
     });
@@ -90,7 +98,9 @@ export const me = query({
   ),
   handler: async (ctx) => {
     const current = await currentUser(ctx);
-    if (!current) return null;
+    if (!current) {
+      return null;
+    }
     const { user } = current;
     return {
       userId: user._id,

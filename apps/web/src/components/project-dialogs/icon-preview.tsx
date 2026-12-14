@@ -1,5 +1,7 @@
-import { getProjectColorBox, type ProjectColorName } from "@/lib/project-colors";
-import { ProjectIcon, type ProjectIconName } from "@/lib/project-icons";
+import { getProjectColorBox } from "@/lib/project-colors";
+import type { ProjectColorName } from "@/lib/project-colors";
+import { ProjectIcon } from "@/lib/project-icons";
+import type { ProjectIconName } from "@/lib/project-icons";
 import { cn } from "@/lib/utils";
 
 const SIZES = {

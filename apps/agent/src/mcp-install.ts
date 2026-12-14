@@ -43,7 +43,7 @@ function snippet(client: string) {
  */
 export function parentDir(configPath: string): string {
   const isWindowsPath = /^[A-Za-z]:[\\/]|^\\\\/.test(configPath);
-  return dirname(isWindowsPath ? configPath.replace(/\\/g, "/") : configPath);
+  return dirname(isWindowsPath ? configPath.replaceAll("\\", "/") : configPath);
 }
 
 /** Write the stdio snippet into a client config file (opt-in only). */

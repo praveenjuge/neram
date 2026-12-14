@@ -1,6 +1,7 @@
 import { useSendEmailMagicLink } from "@convex-dev/auth/methods/email-magic-link/react";
 import { createFileRoute } from "@tanstack/react-router";
-import { type FormEvent, useState } from "react";
+import { useState } from "react";
+import type { FormEvent } from "react";
 
 import { api } from "@neram/convex/api";
 import {
@@ -41,11 +42,16 @@ function SignInPage() {
     setError(null);
     rememberAfterAuth(destination);
     const result = await sendMagicLink({ email: address });
-    if (result.success) setSentTo(address);
-    else setError(authErrorMessage(result.userError));
+    if (result.success) {
+      setSentTo(address);
+    } else {
+      setError(authErrorMessage(result.userError));
+    }
   }
 
-  if (signedIn) return <AuthSpinner />;
+  if (signedIn) {
+    return <AuthSpinner />;
+  }
   if (sentTo) {
     return (
       <CheckEmail
@@ -53,7 +59,9 @@ function SignInPage() {
         onBack={() => setSentTo(null)}
         onResend={async () => {
           const result = await sendMagicLink({ email: sentTo });
-          if (!result.success) setError(authErrorMessage(result.userError));
+          if (!result.success) {
+            setError(authErrorMessage(result.userError));
+          }
         }}
         what="a sign-in link"
       />

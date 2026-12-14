@@ -38,9 +38,11 @@ function patchListAllTasks(
 ) {
   for (const args of LIST_ALL_ARG_VARIANTS) {
     const tasks = store.getQuery(api.tasks.listAll, args);
-    if (!tasks) continue;
+    if (!tasks) {
+      continue;
+    }
     let changed = false;
-    const next: TaskWithProject[] = [];
+    const next: Array<TaskWithProject> = [];
     for (const task of tasks) {
       if (task._id !== taskId) {
         next.push(task);
@@ -48,9 +50,13 @@ function patchListAllTasks(
       }
       changed = true;
       const updated = update(task);
-      if (updated) next.push(updated);
+      if (updated) {
+        next.push(updated);
+      }
     }
-    if (changed) store.setQuery(api.tasks.listAll, args, next);
+    if (changed) {
+      store.setQuery(api.tasks.listAll, args, next);
+    }
   }
 }
 
@@ -71,7 +77,9 @@ function patchProjectSummaries(
   update: (summary: ProjectSummary) => ProjectSummary,
 ) {
   const single = store.getQuery(api.projects.get, { projectId });
-  if (single) store.setQuery(api.projects.get, { projectId }, update(single));
+  if (single) {
+    store.setQuery(api.projects.get, { projectId }, update(single));
+  }
 
   const list = store.getQuery(api.projects.list, {});
   if (list) {
@@ -134,7 +142,9 @@ export function moveTaskOptimistic(projectId: Id<"projects">) {
 
     // Keep the cross-project Tasks board in sync when it's cached.
     patchListAllTasks(store, args.taskId, (task) => {
-      if (!from) from = task.status;
+      if (!from) {
+        from = task.status;
+      }
       return {
         ...task,
         status: args.status,
@@ -206,7 +216,9 @@ export function createProjectOptimistic(
   args: { name: string; icon?: string; color?: string },
 ) {
   const list = store.getQuery(api.projects.list, {});
-  if (!list) return;
+  if (!list) {
+    return;
+  }
   const now = Date.now();
   const temp: ProjectSummary = {
     _id: crypto.randomUUID() as Id<"projects">,
@@ -262,10 +274,16 @@ function removeFromArchivedPages(
 ): ProjectSummary | undefined {
   let removed: ProjectSummary | undefined;
   for (const { args, value } of store.getAllQueries(api.projects.listArchived)) {
-    if (!value) continue;
+    if (!value) {
+      continue;
+    }
     const found = value.page.find((project) => project._id === projectId);
-    if (found) removed = found;
-    if (!found) continue;
+    if (found) {
+      removed = found;
+    }
+    if (!found) {
+      continue;
+    }
     store.setQuery(api.projects.listArchived, args, {
       ...value,
       page: value.page.filter((project) => project._id !== projectId),
@@ -293,7 +311,9 @@ export function removeProjectOptimistic(
   }
   removeFromArchivedPages(store, args.projectId);
   const single = store.getQuery(api.projects.get, { projectId: args.projectId });
-  if (single) store.setQuery(api.projects.get, { projectId: args.projectId }, null);
+  if (single) {
+    store.setQuery(api.projects.get, { projectId: args.projectId }, null);
+  }
 }
 
 /**
@@ -392,9 +412,13 @@ function patchTaskEverywhere(
     ...update(task),
   });
   const single = store.getQuery(api.tasks.get, { taskId });
-  if (single) store.setQuery(api.tasks.get, { taskId }, apply(single));
+  if (single) {
+    store.setQuery(api.tasks.get, { taskId }, apply(single));
+  }
   for (const { args, value } of store.getAllQueries(api.tasks.list)) {
-    if (!value?.some((task) => task._id === taskId)) continue;
+    if (!value?.some((task) => task._id === taskId)) {
+      continue;
+    }
     store.setQuery(
       api.tasks.list,
       args,
@@ -421,14 +445,20 @@ function cachedProjectOf(
   taskId: Id<"tasks">,
 ): Id<"projects"> | undefined {
   const single = store.getQuery(api.tasks.get, { taskId });
-  if (single) return single.projectId;
+  if (single) {
+    return single.projectId;
+  }
   for (const { value } of store.getAllQueries(api.tasks.list)) {
     const task = value?.find((t) => t._id === taskId);
-    if (task) return task.projectId;
+    if (task) {
+      return task.projectId;
+    }
   }
   for (const args of LIST_ALL_ARG_VARIANTS) {
     const task = store.getQuery(api.tasks.listAll, args)?.find((t) => t._id === taskId);
-    if (task) return task.projectId;
+    if (task) {
+      return task.projectId;
+    }
   }
   return store.getQuery(api.sprints.current, {})?.tasks.find((t: SprintTask) => t._id === taskId)
     ?.projectId;
@@ -448,9 +478,15 @@ export function updateTaskOptimistic(
 ) {
   patchTaskEverywhere(store, args.taskId, () => {
     const fields: TaskFields = { updatedAt: Date.now() };
-    if (args.title !== undefined) fields.title = args.title.trim();
-    if (args.description !== undefined) fields.description = args.description.trim() || undefined;
-    if (args.dueDate !== undefined) fields.dueDate = args.dueDate || undefined;
+    if (args.title !== undefined) {
+      fields.title = args.title.trim();
+    }
+    if (args.description !== undefined) {
+      fields.description = args.description.trim() || undefined;
+    }
+    if (args.dueDate !== undefined) {
+      fields.dueDate = args.dueDate || undefined;
+    }
     if (args.assigneeSubject !== undefined) {
       fields.assigneeSubject = args.assigneeSubject || undefined;
       fields.assigneeName = args.assigneeSubject ? args.assigneeName : undefined;
@@ -465,7 +501,9 @@ export function moveTaskAnywhereOptimistic(
   args: { taskId: Id<"tasks">; status: Status; position?: number },
 ) {
   const projectId = cachedProjectOf(store, args.taskId);
-  if (projectId) moveTaskOptimistic(projectId)(store, args);
+  if (projectId) {
+    moveTaskOptimistic(projectId)(store, args);
+  }
   const single = store.getQuery(api.tasks.get, { taskId: args.taskId });
   const sprint = store.getQuery(api.sprints.current, {});
   const position = args.position ?? Date.now();
@@ -495,7 +533,9 @@ export function moveTaskAnywhereOptimistic(
 /** Deleting a task takes it off every cached list right away. */
 export function removeTaskOptimistic(store: OptimisticLocalStore, args: { taskId: Id<"tasks"> }) {
   for (const { args: listArgs, value } of store.getAllQueries(api.tasks.list)) {
-    if (!value?.some((task) => task._id === args.taskId)) continue;
+    if (!value?.some((task) => task._id === args.taskId)) {
+      continue;
+    }
     store.setQuery(
       api.tasks.list,
       listArgs,
@@ -519,10 +559,12 @@ export function removeTaskOptimistic(store: OptimisticLocalStore, args: { taskId
 function patchSubtasks(
   store: OptimisticLocalStore,
   taskId: Id<"tasks"> | undefined,
-  update: (rows: Subtask[], hideCompleted: boolean) => Subtask[],
+  update: (rows: Array<Subtask>, hideCompleted: boolean) => Array<Subtask>,
 ) {
   for (const { args, value } of store.getAllQueries(api.subtasks.list)) {
-    if (!value || (taskId && args.taskId !== taskId)) continue;
+    if (!value || (taskId && args.taskId !== taskId)) {
+      continue;
+    }
     store.setQuery(api.subtasks.list, args, update(value, args.hideCompleted ?? false));
   }
 }
@@ -530,7 +572,9 @@ function patchSubtasks(
 function taskOfSubtask(store: OptimisticLocalStore, subtaskId: Id<"subtasks">) {
   for (const { value } of store.getAllQueries(api.subtasks.list)) {
     const row = value?.find((r) => r._id === subtaskId);
-    if (row) return row;
+    if (row) {
+      return row;
+    }
   }
   return undefined;
 }
@@ -561,7 +605,9 @@ export function setSubtaskCompletedOptimistic(
   args: { subtaskId: Id<"subtasks">; completed: boolean },
 ) {
   const row = taskOfSubtask(store, args.subtaskId);
-  if (!row || row.completed === args.completed) return;
+  if (!row || row.completed === args.completed) {
+    return;
+  }
   patchSubtasks(store, row.taskId, (rows, hideCompleted) =>
     rows.flatMap((r) =>
       r._id !== args.subtaskId
@@ -590,7 +636,9 @@ export function removeSubtaskOptimistic(
   args: { subtaskId: Id<"subtasks"> },
 ) {
   const row = taskOfSubtask(store, args.subtaskId);
-  if (!row) return;
+  if (!row) {
+    return;
+  }
   patchSubtasks(store, row.taskId, (rows) => rows.filter((r) => r._id !== args.subtaskId));
   patchTaskEverywhere(store, row.taskId, (task) => ({
     totalSubtasks: Math.max(0, (task.totalSubtasks ?? 0) - 1),
@@ -610,7 +658,9 @@ export function addCommentOptimistic(
     store: OptimisticLocalStore,
     args: { body: string; mentions: CommentRow["mentions"] },
   ) => {
-    if (!author) return;
+    if (!author) {
+      return;
+    }
     const now = Date.now();
     const comment: CommentRow = {
       _id: `optimistic-${now}` as Id<"taskComments">,
@@ -628,8 +678,13 @@ export function addCommentOptimistic(
     // Append to the thread's last page, if it's loaded; otherwise the
     // comment shows up when that page loads.
     for (const { args: pageArgs, value } of store.getAllQueries(api.taskComments.list)) {
-      if (!value?.isDone || pageArgs.taskId !== taskId || pageArgs.parentCommentId !== parent?._id)
+      if (
+        !value?.isDone ||
+        pageArgs.taskId !== taskId ||
+        pageArgs.parentCommentId !== parent?._id
+      ) {
         continue;
+      }
       store.setQuery(api.taskComments.list, pageArgs, {
         ...value,
         page: [...value.page, comment],
@@ -647,7 +702,9 @@ function patchComment(
   update: (row: CommentRow) => CommentRow,
 ) {
   for (const { args, value } of store.getAllQueries(api.taskComments.list)) {
-    if (!value?.page.some((row) => row._id === comment._id)) continue;
+    if (!value?.page.some((row) => row._id === comment._id)) {
+      continue;
+    }
     store.setQuery(api.taskComments.list, args, {
       ...value,
       page: value.page.map((row) => (row._id === comment._id ? update(row) : row)),

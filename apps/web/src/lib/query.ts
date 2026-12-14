@@ -8,7 +8,8 @@ import {
   usePaginatedQuery as useCachedPaginatedQuery,
   useQuery as useCachedQuery,
 } from "convex-helpers/react/cache";
-import { type FunctionReference, type FunctionReturnType, getFunctionName } from "convex/server";
+import { getFunctionName } from "convex/server";
+import type { FunctionReference, FunctionReturnType } from "convex/server";
 import { createContext, useContext, useEffect, useMemo } from "react";
 
 /**
@@ -46,8 +47,11 @@ function flushWrites() {
   for (const [key, value] of pendingWrites) {
     try {
       const raw = JSON.stringify(value);
-      if (raw.length > MAX_ENTRY) localStorage.removeItem(key);
-      else localStorage.setItem(key, raw);
+      if (raw.length > MAX_ENTRY) {
+        localStorage.removeItem(key);
+      } else {
+        localStorage.setItem(key, raw);
+      }
     } catch {
       // Storage is full: start over rather than keep stale entries.
       clearSavedQueries();
@@ -65,7 +69,9 @@ const marked = new Set<string>();
 
 /** Timing marks for the first data a page shows (see DevTools > Performance). */
 function markOnce(name: string) {
-  if (marked.has(name) || typeof performance === "undefined") return;
+  if (marked.has(name) || typeof performance === "undefined") {
+    return;
+  }
   marked.add(name);
   performance.mark(name);
 }
@@ -75,7 +81,9 @@ export function clearSavedQueries() {
   pendingWrites.clear();
   try {
     for (const key of Object.keys(localStorage)) {
-      if (key.startsWith(PREFIX)) localStorage.removeItem(key);
+      if (key.startsWith(PREFIX)) {
+        localStorage.removeItem(key);
+      }
     }
   } catch {
     // No storage, nothing to clear.
@@ -88,10 +96,10 @@ export function readSavedQuery<Query extends FunctionReference<"query">>(
   args: Query["_args"],
   scope = "_",
 ): FunctionReturnType<Query> | undefined {
-  if (typeof window === "undefined") return undefined;
-  return readSaved(storageKey(scope, getFunctionName(query), args)) as
-    | FunctionReturnType<Query>
-    | undefined;
+  if (typeof window === "undefined") {
+    return undefined;
+  }
+  return readSaved(storageKey(scope, getFunctionName(query), args));
 }
 
 /**
@@ -106,7 +114,7 @@ export function useQueryWithStatus<Query extends FunctionReference<"query">>(
   const enabled = useContext(QueriesEnabledContext);
   const scope = useParams({ strict: false }).organizationSlug ?? "_";
   const skip = args[0] === "skip";
-  const liveArgs = (enabled && !skip ? args : ["skip"]) as OptionalRestArgsOrSkip<Query>;
+  const liveArgs = enabled && !skip ? args : ["skip"];
   const live = useCachedQuery(query, ...liveArgs);
   const name = getFunctionName(query);
   const argsKey = skip ? null : JSON.stringify(args[0] ?? {});
@@ -116,15 +124,19 @@ export function useQueryWithStatus<Query extends FunctionReference<"query">>(
     [key],
   );
   useEffect(() => {
-    if (key && live !== undefined) saveLater(key, live);
+    if (key && live !== undefined) {
+      saveLater(key, live);
+    }
   }, [key, live]);
   if (live !== undefined) {
     markOnce("neram:first-live-data");
     return { data: live, fresh: true };
   }
-  if (saved !== undefined) markOnce("neram:first-saved-data");
+  if (saved !== undefined) {
+    markOnce("neram:first-saved-data");
+  }
   return {
-    data: saved as FunctionReturnType<Query> | undefined,
+    data: saved,
     fresh: false,
   };
 }

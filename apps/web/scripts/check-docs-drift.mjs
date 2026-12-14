@@ -3,7 +3,7 @@ import { readFileSync } from "node:fs";
 import { resolve, dirname } from "node:path";
 import { fileURLToPath } from "node:url";
 
-const __dirname = dirname(fileURLToPath(import.meta.url));
+const __dirname = import.meta.dirname;
 const root = resolve(__dirname, "..");
 const agent = resolve(root, "../agent/src");
 
@@ -12,7 +12,9 @@ function extractMcpTools() {
   const re = /register\(\s*"([^"]+)"/g;
   const tools = [];
   let m;
-  while ((m = re.exec(content))) tools.push(m[1]);
+  while ((m = re.exec(content))) {
+    tools.push(m[1]);
+  }
   return tools;
 }
 

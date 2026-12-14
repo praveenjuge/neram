@@ -44,7 +44,9 @@ export type Caller = {
  */
 export async function caller(ctx: QueryCtx | MutationCtx): Promise<Caller> {
   const current = await currentUser(ctx);
-  if (!current) unauthenticated();
+  if (!current) {
+    unauthenticated();
+  }
   const { user, sessionId } = current;
   const chosen = await ctx.db
     .query("sessionWorkspaces")
@@ -65,7 +67,9 @@ export async function caller(ctx: QueryCtx | MutationCtx): Promise<Caller> {
  */
 export async function actor(ctx: QueryCtx | MutationCtx): Promise<Actor> {
   const who = await caller(ctx);
-  if (!who.organizationId) organizationRequired();
+  if (!who.organizationId) {
+    organizationRequired();
+  }
   return {
     subject: who.userId,
     userId: who.userId,

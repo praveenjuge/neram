@@ -1,4 +1,5 @@
-import { Fragment, type ReactNode } from "react";
+import { Fragment } from "react";
+import type { ReactNode } from "react";
 
 // A small Markdown subset for task descriptions: paragraphs, "-" or "*"
 // lists, `code`, **bold**, *italic*, [links](https://…) and bare URLs. It
@@ -7,13 +8,15 @@ import { Fragment, type ReactNode } from "react";
 const INLINE =
   /(`[^`]+`)|(\*\*[^*]+\*\*)|(\*[^*\s][^*]*\*)|(\[[^\]]+\]\(https?:\/\/[^\s)]+\))|(https?:\/\/[^\s<]+[^\s<.,;:!?)\]'"])/g;
 
-function inline(text: string, keyPrefix: string): ReactNode[] {
-  const out: ReactNode[] = [];
+function inline(text: string, keyPrefix: string): Array<ReactNode> {
+  const out: Array<ReactNode> = [];
   let last = 0;
   let index = 0;
   for (const match of text.matchAll(INLINE)) {
     const start = match.index ?? 0;
-    if (start > last) out.push(text.slice(last, start));
+    if (start > last) {
+      out.push(text.slice(last, start));
+    }
     const token = match[0];
     const key = `${keyPrefix}-${index++}`;
     if (match[1]) {
@@ -44,7 +47,9 @@ function inline(text: string, keyPrefix: string): ReactNode[] {
     }
     last = start + token.length;
   }
-  if (last < text.length) out.push(text.slice(last));
+  if (last < text.length) {
+    out.push(text.slice(last));
+  }
   return out;
 }
 

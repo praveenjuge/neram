@@ -2,8 +2,10 @@
 export function randomToken(bytes: number) {
   const data = crypto.getRandomValues(new Uint8Array(bytes));
   let binary = "";
-  for (const byte of data) binary += String.fromCharCode(byte);
-  return btoa(binary).replace(/\+/g, "-").replace(/\//g, "_").replace(/=+$/, "");
+  for (const byte of data) {
+    binary += String.fromCharCode(byte);
+  }
+  return btoa(binary).replaceAll("+", "-").replaceAll("/", "_").replace(/=+$/, "");
 }
 
 /** Hex SHA-256, for storing secrets only as hashes. */

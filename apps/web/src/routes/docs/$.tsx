@@ -25,7 +25,9 @@ export const Route = createFileRoute("/docs/$")({
   loader: async ({ params }) => {
     const { getDocsPage, LEGAL_SLUGS, navPages, renderMarkdown } = await import("@/lib/docs");
     const page = getDocsPage(params._splat);
-    if (!page) throw notFound();
+    if (!page) {
+      throw notFound();
+    }
     const reading = navPages.filter((p) => !LEGAL_SLUGS.includes(p.slug));
     const index = reading.findIndex((p) => p.slug === page.slug);
     const link = (p: { slug: string; title: string } | undefined) =>
@@ -42,7 +44,9 @@ export const Route = createFileRoute("/docs/$")({
     };
   },
   head: ({ loaderData: page }) => {
-    if (!page) return {};
+    if (!page) {
+      return {};
+    }
     const url = `${SITE_URL}${page.path}`;
     return {
       meta: [

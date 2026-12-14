@@ -7,12 +7,10 @@ import { toast } from "sonner";
 import { api } from "@neram/convex/api";
 import { messageFromError } from "@/lib/errors";
 import { createProjectOptimistic } from "@/lib/optimistic";
-import {
-  getProjectColorLabel,
-  type ProjectColorName,
-  randomProjectColor,
-} from "@/lib/project-colors";
-import { type ProjectIconName, randomProjectIcon } from "@/lib/project-icons";
+import { getProjectColorLabel, randomProjectColor } from "@/lib/project-colors";
+import type { ProjectColorName } from "@/lib/project-colors";
+import { randomProjectIcon } from "@/lib/project-icons";
+import type { ProjectIconName } from "@/lib/project-icons";
 import { ColorPicker } from "@/components/color-picker";
 import { IconPicker } from "@/components/icon-picker";
 import { Button } from "@/components/ui/button";
@@ -29,7 +27,8 @@ import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 
 import { ProjectPreview } from "./project-preview";
-import { type DialogControlProps, useControlledOpen } from "./shared";
+import { useControlledOpen } from "./shared";
+import type { DialogControlProps } from "./shared";
 
 export function NewProjectDialog({ open: openProp, onOpenChange, trigger }: DialogControlProps) {
   const createProject = useMutation(api.projects.create).withOptimisticUpdate(

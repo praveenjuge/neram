@@ -5,8 +5,8 @@ import { beforeEach, describe, expect, test, vi } from "vite-plus/test";
 const mock = vi.hoisted(() => ({
   setAuth: vi.fn(),
   query: vi.fn(async () => [] as unknown),
-  mutation: vi.fn(async () => "ok" as unknown),
-  action: vi.fn(async () => null as unknown),
+  mutation: vi.fn(async () => "ok"),
+  action: vi.fn(async () => null),
 }));
 
 vi.mock("convex/browser", () => ({

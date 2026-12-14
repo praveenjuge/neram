@@ -1,4 +1,5 @@
-import { type ReactNode, useCallback, useState } from "react";
+import { useCallback, useState } from "react";
+import type { ReactNode } from "react";
 
 import type { Id } from "@neram/convex/data-model";
 
@@ -30,7 +31,9 @@ export function useControlledOpen(
   const open = controlledOpen ?? internalOpen;
   const setOpen = useCallback(
     (next: boolean) => {
-      if (controlledOpen === undefined) setInternalOpen(next);
+      if (controlledOpen === undefined) {
+        setInternalOpen(next);
+      }
       onControlledOpenChange?.(next);
     },
     [controlledOpen, onControlledOpenChange],

@@ -1,12 +1,8 @@
 import { Search } from "vadivam-react";
 import { useMemo, useState } from "react";
 
-import {
-  getProjectIconLabel,
-  PROJECT_ICON_NAMES,
-  ProjectIcon,
-  type ProjectIconName,
-} from "@/lib/project-icons";
+import { getProjectIconLabel, PROJECT_ICON_NAMES, ProjectIcon } from "@/lib/project-icons";
+import type { ProjectIconName } from "@/lib/project-icons";
 import { cn } from "@/lib/utils";
 
 type IconPickerProps = {
@@ -20,7 +16,9 @@ export function IconPicker({ value, onChange, disabled }: IconPickerProps) {
 
   const matches = useMemo(() => {
     const q = query.trim().toLowerCase();
-    if (!q) return PROJECT_ICON_NAMES;
+    if (!q) {
+      return PROJECT_ICON_NAMES;
+    }
     return PROJECT_ICON_NAMES.filter((name) => getProjectIconLabel(name).includes(q));
   }, [query]);
 

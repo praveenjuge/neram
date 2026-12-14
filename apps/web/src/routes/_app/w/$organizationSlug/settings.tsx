@@ -4,7 +4,8 @@ import { useMutation } from "convex/react";
 import { clearSavedQueries, useQuery } from "@/lib/query";
 import type { FunctionReturnType } from "convex/server";
 import { Send, Trash as Trash2, X } from "vadivam-react";
-import { type FormEvent, type ReactNode, useState } from "react";
+import { useState } from "react";
+import type { FormEvent, ReactNode } from "react";
 import { toast } from "sonner";
 
 import { api } from "@neram/convex/api";
@@ -40,7 +41,7 @@ const roleLabels: Record<Role, string> = {
 };
 
 /** A section's anchor id, from its title: "Workspace name" -> "workspace-name". */
-const sectionId = (title: string) => title.toLowerCase().replace(/\s+/g, "-");
+const sectionId = (title: string) => title.toLowerCase().replaceAll(/\s+/g, "-");
 
 function Section({
   title,
@@ -126,8 +127,8 @@ function RenameWorkspace({ name: initialName }: { name: string }) {
     try {
       await rename({ name: name.trim() });
       toast.success("Workspace renamed.");
-    } catch (reason) {
-      setError(messageFromError(reason, "Could not rename the workspace."));
+    } catch (error_) {
+      setError(messageFromError(error_, "Could not rename the workspace."));
     } finally {
       setWorking(false);
     }
@@ -205,14 +206,14 @@ function InviteMembers() {
     event.preventDefault();
     setWorking(true);
     setError(null);
-    const failed: string[] = [];
-    const errors: string[] = [];
+    const failed: Array<string> = [];
+    const errors: Array<string> = [];
     for (const address of addresses) {
       try {
         await invite({ email: address, role });
-      } catch (reason) {
+      } catch (error_) {
         failed.push(address);
-        errors.push(`${address}: ${messageFromError(reason, "Could not send the invitation.")}`);
+        errors.push(`${address}: ${messageFromError(error_, "Could not send the invitation.")}`);
       }
     }
     const sent = addresses.length - failed.length;
@@ -233,8 +234,8 @@ function InviteMembers() {
       // A new invitation replaces the pending one and sends a fresh email.
       await invite({ email: address, role: inviteRole });
       toast.success(`Sent the invitation to ${address} again.`);
-    } catch (reason) {
-      toast.error(messageFromError(reason, "Could not resend the invitation."));
+    } catch (error_) {
+      toast.error(messageFromError(error_, "Could not resend the invitation."));
     }
   }
 
@@ -242,8 +243,8 @@ function InviteMembers() {
     try {
       await revoke({ invitationId });
       toast.success("Invitation withdrawn.");
-    } catch (reason) {
-      toast.error(messageFromError(reason, "Could not withdraw the invitation."));
+    } catch (error_) {
+      toast.error(messageFromError(error_, "Could not withdraw the invitation."));
     }
   }
 
@@ -320,18 +321,20 @@ function Members({ current }: { current: Current }) {
     try {
       await updateRole({ userId, role });
       toast.success("Role changed.");
-    } catch (reason) {
-      toast.error(messageFromError(reason, "Could not change the role."));
+    } catch (error) {
+      toast.error(messageFromError(error, "Could not change the role."));
     }
   }
 
   async function onRemove(userId: string, name: string) {
-    if (!window.confirm(`Remove ${name} from this workspace?`)) return;
+    if (!window.confirm(`Remove ${name} from this workspace?`)) {
+      return;
+    }
     try {
       await removeMember({ userId });
       toast.success(`${name} was removed.`);
-    } catch (reason) {
-      toast.error(messageFromError(reason, "Could not remove the member."));
+    } catch (error) {
+      toast.error(messageFromError(error, "Could not remove the member."));
     }
   }
 
@@ -393,8 +396,8 @@ function LeaveWorkspace() {
       await leave({});
       toast.success("You left the workspace.");
       await navigate({ to: "/w" });
-    } catch (reason) {
-      toast.error(messageFromError(reason, "Could not leave the workspace."));
+    } catch (error) {
+      toast.error(messageFromError(error, "Could not leave the workspace."));
     } finally {
       setWorking(false);
     }
@@ -433,8 +436,8 @@ function DeleteWorkspace({ current }: { current: Current }) {
       await beginDeletion({ organizationId, slug, confirm: true });
       toast.success("The workspace is being deleted.");
       await navigate({ to: "/w" });
-    } catch (reason) {
-      setError(messageFromError(reason, "Could not delete the workspace."));
+    } catch (error_) {
+      setError(messageFromError(error_, "Could not delete the workspace."));
       setWorking(false);
     }
   }
@@ -487,8 +490,8 @@ function DeleteAccount() {
     setError(null);
     try {
       await deleteAccount({ confirm: true });
-    } catch (reason) {
-      setError(messageFromError(reason, "Could not delete your account."));
+    } catch (error_) {
+      setError(messageFromError(error_, "Could not delete your account."));
       setWorking(false);
       return;
     }

@@ -8,8 +8,12 @@ const AFTER_AUTH_KEY = "neram.afterAuth";
  * that could leave the site (`//host`, `https:`, `\\`) is ignored.
  */
 export function safeRedirect(value: unknown): string {
-  if (typeof value !== "string") return DEFAULT_AFTER_AUTH;
-  if (!value.startsWith("/") || value.startsWith("//")) return DEFAULT_AFTER_AUTH;
+  if (typeof value !== "string") {
+    return DEFAULT_AFTER_AUTH;
+  }
+  if (!value.startsWith("/") || value.startsWith("//")) {
+    return DEFAULT_AFTER_AUTH;
+  }
   if (value.includes("\\") || [...value].some((c) => c.charCodeAt(0) < 0x20)) {
     return DEFAULT_AFTER_AUTH;
   }

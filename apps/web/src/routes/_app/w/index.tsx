@@ -35,10 +35,14 @@ function WorkspacePicker() {
   const active = savedOrLive?.find((workspace) => workspace.active);
 
   useEffect(() => {
-    if (active) void navigate({ href: workspaceHref(active.slug), replace: true });
+    if (active) {
+      void navigate({ href: workspaceHref(active.slug), replace: true });
+    }
   }, [active, navigate]);
 
-  if (workspaces === undefined || active) return <AuthSpinner />;
+  if (workspaces === undefined || active) {
+    return <AuthSpinner />;
+  }
 
   const footer = (
     <>

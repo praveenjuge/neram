@@ -100,7 +100,7 @@ export const PROJECT_COLORS = {
 
 export type ProjectColorName = keyof typeof PROJECT_COLORS;
 
-export const PROJECT_COLOR_NAMES = Object.keys(PROJECT_COLORS) as ProjectColorName[];
+export const PROJECT_COLOR_NAMES = Object.keys(PROJECT_COLORS) as Array<ProjectColorName>;
 
 export const DEFAULT_PROJECT_COLOR: ProjectColorName = "slate";
 

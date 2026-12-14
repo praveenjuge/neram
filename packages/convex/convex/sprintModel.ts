@@ -8,9 +8,13 @@ export const MAX_SPRINT_TASKS = 1000;
 type SprintActor = Pick<Actor, "userId" | "name">;
 
 export function cleanGoal(goal?: string) {
-  if (goal === undefined) return undefined;
+  if (goal === undefined) {
+    return undefined;
+  }
   const value = goal.trim();
-  if (!value) return undefined;
+  if (!value) {
+    return undefined;
+  }
   if (value.length > 500) {
     throw new ConvexError({
       code: "INVALID_GOAL",
@@ -29,7 +33,9 @@ export async function getSettings(ctx: MutationCtx | QueryCtx, organizationId: s
 
 export async function ensureSettings(ctx: MutationCtx, organizationId: string, now = Date.now()) {
   const existing = await getSettings(ctx, organizationId);
-  if (existing) return existing;
+  if (existing) {
+    return existing;
+  }
   const id = await ctx.db.insert("organizationSettings", {
     organizationId,
     sprintDuration: 2,
@@ -42,7 +48,9 @@ export async function ensureSettings(ctx: MutationCtx, organizationId: string, n
 }
 
 export async function activeSprintId(ctx: MutationCtx, settings: Doc<"organizationSettings">) {
-  if (!settings.currentSprintId) return undefined;
+  if (!settings.currentSprintId) {
+    return undefined;
+  }
   const sprint = await ctx.db.get(settings.currentSprintId);
   return sprint?.state === "current" ? sprint._id : undefined;
 }
@@ -143,7 +151,9 @@ export async function removeTaskFromSprint(
 ) {
   const entry = await activeEntry(ctx, args.sprintId, args.task._id);
   const placed = args.task.currentSprintId === args.sprintId;
-  if (!entry && !placed) return;
+  if (!entry && !placed) {
+    return;
+  }
   await assertWritable(ctx, args.task.organizationId);
   const now = args.now ?? Date.now();
   if (entry) {
@@ -188,13 +198,19 @@ export async function applyStatusSprintRules(
   },
 ) {
   const { task, project, actor, nextStatus, now } = args;
-  if (task.status === nextStatus) return {};
+  if (task.status === nextStatus) {
+    return {};
+  }
   const settings = await ensureSettings(ctx, task.organizationId, now);
   const sprintId = await activeSprintId(ctx, settings);
 
   if (!sprintId) {
-    if (nextStatus === "done") return { completedAt: now };
-    if (task.status === "done") return { completedAt: undefined };
+    if (nextStatus === "done") {
+      return { completedAt: now };
+    }
+    if (task.status === "done") {
+      return { completedAt: undefined };
+    }
     return {};
   }
 
@@ -212,7 +228,9 @@ export async function applyStatusSprintRules(
       });
     }
     const entry = await activeEntry(ctx, sprintId, task._id);
-    if (entry) await ctx.db.patch(entry._id, { creditedCompletionAt: undefined });
+    if (entry) {
+      await ctx.db.patch(entry._id, { creditedCompletionAt: undefined });
+    }
     return { completedAt: undefined, currentSprintId: sprintId };
   }
 
@@ -230,7 +248,9 @@ export async function applyStatusSprintRules(
 
   if (nextStatus === "done") {
     const entry = await activeEntry(ctx, sprintId, task._id);
-    if (entry) await ctx.db.patch(entry._id, { creditedCompletionAt: now });
+    if (entry) {
+      await ctx.db.patch(entry._id, { creditedCompletionAt: now });
+    }
     return { completedAt: now, currentSprintId: sprintId };
   }
   // Only starting or finishing work joins the Sprint. Moving Backlog work to

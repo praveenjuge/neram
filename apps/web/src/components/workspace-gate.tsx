@@ -2,7 +2,8 @@ import { Link, useParams } from "@tanstack/react-router";
 import { useMutation } from "convex/react";
 import { AppLayout } from "@/components/app-shell";
 import { QueriesEnabledContext, useQueryWithStatus } from "@/lib/query";
-import { type ReactNode, useCallback, useContext, useEffect, useRef, useState } from "react";
+import { useCallback, useContext, useEffect, useRef, useState } from "react";
+import type { ReactNode } from "react";
 
 import { api } from "@neram/convex/api";
 import { Button } from "@/components/ui/button";
@@ -72,8 +73,8 @@ export function WorkspaceGate({ children }: { children: ReactNode }) {
       try {
         await setActive({ organizationId });
         setActivatedId(organizationId);
-      } catch (reason) {
-        setError(messageFromError(reason, "Could not open this workspace."));
+      } catch (error_) {
+        setError(messageFromError(error_, "Could not open this workspace."));
       } finally {
         inFlight.current = null;
       }
@@ -83,7 +84,9 @@ export function WorkspaceGate({ children }: { children: ReactNode }) {
 
   const activateId = state.kind === "activate" ? state.organizationId : null;
   useEffect(() => {
-    if (!activateId || inFlight.current === activateId || error) return;
+    if (!activateId || inFlight.current === activateId || error) {
+      return;
+    }
     void activate(activateId);
   }, [activate, activateId, error]);
 

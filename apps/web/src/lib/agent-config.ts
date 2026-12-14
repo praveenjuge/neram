@@ -6,7 +6,9 @@ const corsHeaders = {
 };
 
 function envValue(value: string | undefined) {
-  if (!value) return undefined;
+  if (!value) {
+    return undefined;
+  }
   const trimmed = value.trim().replace(/^"(.*)"$/, "$1");
   return trimmed.length > 0 ? trimmed : undefined;
 }

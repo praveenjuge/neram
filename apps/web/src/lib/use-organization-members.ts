@@ -12,7 +12,9 @@ export function useOrganizationMembers(enabled = true) {
     { initialNumItems: MEMBER_PAGE_SIZE },
   );
   useEffect(() => {
-    if (status === "CanLoadMore") loadMore(MEMBER_PAGE_SIZE);
+    if (status === "CanLoadMore") {
+      loadMore(MEMBER_PAGE_SIZE);
+    }
   }, [loadMore, status]);
   return {
     members: results,

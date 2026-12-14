@@ -20,7 +20,9 @@ function useOffline() {
 export function OfflineBanner() {
   const isOffline = useOffline();
 
-  if (!isOffline) return null;
+  if (!isOffline) {
+    return null;
+  }
 
   return (
     <div

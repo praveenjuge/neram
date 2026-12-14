@@ -12,8 +12,8 @@ import {
   requireProjectAccess,
   resolveAssignee,
   statusCountField,
-  type ProjectCounts,
 } from "./model";
+import type { ProjectCounts } from "./model";
 import { accessibleProjects, inboxProjectId } from "./projects";
 import { status } from "./schema";
 import { applyStatusSprintRules, markTaskEntriesRemoved } from "./sprintModel";
@@ -53,9 +53,13 @@ function cleanTitle(title: string) {
 // Description is free-form and optional. Trim it, drop it when empty, and cap
 // the length so a single task can't store an unbounded blob.
 function cleanDescription(description?: string) {
-  if (description === undefined) return undefined;
+  if (description === undefined) {
+    return undefined;
+  }
   const trimmed = description.trim();
-  if (trimmed.length === 0) return undefined;
+  if (trimmed.length === 0) {
+    return undefined;
+  }
   if (trimmed.length > 2000) {
     throw new ConvexError({
       code: "INVALID_DESCRIPTION",
@@ -66,7 +70,9 @@ function cleanDescription(description?: string) {
 }
 
 function cleanDueDate(dueDate?: string) {
-  if (!dueDate) return undefined;
+  if (!dueDate) {
+    return undefined;
+  }
   if (!/^\d{4}-\d{2}-\d{2}$/.test(dueDate)) {
     throw new ConvexError({
       code: "INVALID_DUE_DATE",
@@ -101,7 +107,9 @@ export const get = query({
     // for missing/inaccessible task links in visual clients.
     await actor(ctx);
     const taskDoc = await ctx.db.get(args.taskId);
-    if (!taskDoc) return null;
+    if (!taskDoc) {
+      return null;
+    }
     try {
       await requireProjectAccess(ctx, taskDoc.projectId);
     } catch {
@@ -275,11 +283,15 @@ export const update = mutation({
         latestValue: current.description ?? null,
       });
     }
-    if (args.title !== undefined) patch.title = cleanTitle(args.title);
+    if (args.title !== undefined) {
+      patch.title = cleanTitle(args.title);
+    }
     if (args.description !== undefined) {
       patch.description = cleanDescription(args.description);
     }
-    if (args.dueDate !== undefined) patch.dueDate = cleanDueDate(args.dueDate);
+    if (args.dueDate !== undefined) {
+      patch.dueDate = cleanDueDate(args.dueDate);
+    }
 
     let newlyAssigned: { subject: string; name: string } | null = null;
     if (args.assigneeSubject !== undefined) {
@@ -398,7 +410,9 @@ export const changeProject = mutation({
       throw new ConvexError({ code: "NOT_FOUND", message: "Task not found." });
     }
     // Already there: nothing to move.
-    if (current.projectId === args.projectId) return null;
+    if (current.projectId === args.projectId) {
+      return null;
+    }
 
     // The caller must be able to access both ends of the move.
     const { project: source } = await requireProjectAccess(ctx, current.projectId);
@@ -539,15 +553,21 @@ export const purgeTaskData = internalMutation({
         .withIndex("by_task_and_created", (q) => q.eq("taskId", args.taskId))
         .take(PURGE_BATCH),
     ]);
-    for (const row of subtasks) await ctx.db.delete(row._id);
-    for (const row of comments) await ctx.db.delete(row._id);
+    for (const row of subtasks) {
+      await ctx.db.delete(row._id);
+    }
+    for (const row of comments) {
+      await ctx.db.delete(row._id);
+    }
 
     if (subtasks.length === PURGE_BATCH || comments.length === PURGE_BATCH) {
       await ctx.scheduler.runAfter(0, internal.tasks.purgeTaskData, args);
       return null;
     }
     const stats = await taskStats(ctx, args.taskId);
-    if (stats) await ctx.db.delete(stats._id);
+    if (stats) {
+      await ctx.db.delete(stats._id);
+    }
     return null;
   },
 });

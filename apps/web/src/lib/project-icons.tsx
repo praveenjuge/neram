@@ -1,11 +1,8 @@
 import type { VadivamIcon } from "vadivam-react";
 import { createElement, useSyncExternalStore } from "react";
 
-import {
-  DEFAULT_PROJECT_ICON,
-  PROJECT_ICON_NAMES,
-  type ProjectIconName,
-} from "@/lib/project-icon-names";
+import { DEFAULT_PROJECT_ICON, PROJECT_ICON_NAMES } from "@/lib/project-icon-names";
+import type { ProjectIconName } from "@/lib/project-icon-names";
 
 export {
   DEFAULT_PROJECT_ICON,
@@ -24,7 +21,9 @@ const listeners = new Set<() => void>();
 function loadIcons() {
   loading ??= import("@/lib/project-icon-set").then((mod) => {
     iconSet = mod.PROJECT_ICONS;
-    for (const listener of listeners) listener();
+    for (const listener of listeners) {
+      listener();
+    }
   });
   return loading;
 }
@@ -41,7 +40,7 @@ export function preloadProjectIcons() {
 }
 
 function isIconName(name: string | undefined): name is ProjectIconName {
-  return (PROJECT_ICON_NAMES as readonly string[]).includes(name ?? "");
+  return (PROJECT_ICON_NAMES as ReadonlyArray<string>).includes(name ?? "");
 }
 
 /**

@@ -8,7 +8,8 @@ import { createFileRoute, useNavigate, useRouter } from "@tanstack/react-router"
 import { api } from "@neram/convex/api";
 import { boardOrder } from "@/components/project-board/board-shared";
 import type { Id } from "@neram/convex/data-model";
-import { positionFor, type Status } from "@/components/project-board/board-shared";
+import { positionFor } from "@/components/project-board/board-shared";
+import type { Status } from "@/components/project-board/board-shared";
 import { KanbanBoard } from "@/components/project-board/kanban-board";
 import { incompleteSubtasksToast } from "@/components/project-board/incomplete-subtasks-toast";
 import { AddTaskButton } from "@/components/project-board/new-task-dialog";
@@ -20,13 +21,8 @@ import { TaskItem } from "@/components/task-item";
 import { dataFromError, messageFromError } from "@/lib/errors";
 import { moveTaskOptimistic } from "@/lib/optimistic";
 import { cn } from "@/lib/utils";
-import {
-  type AssigneeView,
-  type DueFilter,
-  formatDueFilters,
-  parseDueFilters,
-  validateTasksBoardSearch,
-} from "@/lib/task-search";
+import { formatDueFilters, parseDueFilters, validateTasksBoardSearch } from "@/lib/task-search";
+import type { AssigneeView, DueFilter } from "@/lib/task-search";
 
 export const Route = createFileRoute("/_app/w/$organizationSlug/tasks")({
   validateSearch: validateTasksBoardSearch,
@@ -49,29 +45,45 @@ function addDays(date: Date, days: number) {
 }
 
 function isOverdue(task: Task, today: Date) {
-  if (task.status === "done" || !task.dueDate) return false;
+  if (task.status === "done" || !task.dueDate) {
+    return false;
+  }
   const due = parseDueDate(task.dueDate);
-  if (!due) return false;
+  if (!due) {
+    return false;
+  }
   return due < today;
 }
 
 function isDueSoon(task: Task, today: Date) {
-  if (task.status === "done" || !task.dueDate) return false;
+  if (task.status === "done" || !task.dueDate) {
+    return false;
+  }
   const due = parseDueDate(task.dueDate);
-  if (!due) return false;
+  if (!due) {
+    return false;
+  }
   const soonEnd = addDays(today, 7);
   return due >= today && due <= soonEnd;
 }
 
 function matchesDueFilters(task: Task, dueFilters: Set<DueFilter>, today: Date) {
-  if (dueFilters.size === 0) return true;
-  if (dueFilters.has("overdue") && isOverdue(task, today)) return true;
-  if (dueFilters.has("dueSoon") && isDueSoon(task, today)) return true;
-  if (dueFilters.has("noDueDate") && !task.dueDate) return true;
+  if (dueFilters.size === 0) {
+    return true;
+  }
+  if (dueFilters.has("overdue") && isOverdue(task, today)) {
+    return true;
+  }
+  if (dueFilters.has("dueSoon") && isDueSoon(task, today)) {
+    return true;
+  }
+  if (dueFilters.has("noDueDate") && !task.dueDate) {
+    return true;
+  }
   return false;
 }
 
-const assigneeViews: { value: AssigneeView; label: string }[] = [
+const assigneeViews: Array<{ value: AssigneeView; label: string }> = [
   { value: "all", label: "All" },
   { value: "mine", label: "Assigned to me" },
   { value: "unassigned", label: "Unassigned" },
@@ -187,11 +199,17 @@ function TasksPage() {
   });
 
   const filteredTasks = useMemo(() => {
-    if (!tasks) return undefined;
+    if (!tasks) {
+      return undefined;
+    }
     const today = startOfToday();
     return tasks.filter((task) => {
-      if (assigneeView === "unassigned" && task.assigneeSubject) return false;
-      if (!matchesDueFilters(task, dueFilters, today)) return false;
+      if (assigneeView === "unassigned" && task.assigneeSubject) {
+        return false;
+      }
+      if (!matchesDueFilters(task, dueFilters, today)) {
+        return false;
+      }
       return true;
     });
   }, [tasks, assigneeView, dueFilters]);
@@ -204,8 +222,11 @@ function TasksPage() {
 
   function toggleDueFilter(filter: DueFilter) {
     const next = new Set(dueFilters);
-    if (next.has(filter)) next.delete(filter);
-    else next.add(filter);
+    if (next.has(filter)) {
+      next.delete(filter);
+    } else {
+      next.add(filter);
+    }
     setFilters({ due: next });
   }
 
@@ -213,7 +234,9 @@ function TasksPage() {
     // Drop indices come from the filtered board the user is looking at.
     const board = filteredTasks ?? [];
     const moving = board.find((item) => item._id === taskId);
-    if (!moving) return;
+    if (!moving) {
+      return;
+    }
 
     const visualDest = board
       .filter((item) => item.status === status)
@@ -366,15 +389,15 @@ function TasksPage() {
 type ListTask = NonNullable<FunctionReturnType<typeof api.tasks.listAll>>[number];
 
 /** Overdue, Today, This week, Later and No date, earliest first. */
-function dueGroups(tasks: ListTask[]) {
+function dueGroups(tasks: Array<ListTask>) {
   const today = toDueDate(new Date());
   const weekEnd = dueDateFromToday(7);
   const groups = [
-    { label: "Overdue", tasks: [] as ListTask[] },
-    { label: "Today", tasks: [] as ListTask[] },
-    { label: "Next 7 days", tasks: [] as ListTask[] },
-    { label: "Later", tasks: [] as ListTask[] },
-    { label: "No due date", tasks: [] as ListTask[] },
+    { label: "Overdue", tasks: [] as Array<ListTask> },
+    { label: "Today", tasks: [] as Array<ListTask> },
+    { label: "Next 7 days", tasks: [] as Array<ListTask> },
+    { label: "Later", tasks: [] as Array<ListTask> },
+    { label: "No due date", tasks: [] as Array<ListTask> },
   ];
   const open = tasks.filter((task) => task.status !== "done");
   for (const task of open) {
@@ -401,7 +424,7 @@ function DueDateList({
   tasks,
   onOpenTask,
 }: {
-  tasks: ListTask[];
+  tasks: Array<ListTask>;
   onOpenTask: (taskId: Id<"tasks">) => void;
 }) {
   const groups = dueGroups(tasks);

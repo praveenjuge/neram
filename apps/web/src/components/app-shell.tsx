@@ -10,7 +10,8 @@ import {
   Ellipsis as MoreHorizontal,
   Plus,
 } from "vadivam-react";
-import { lazy, type ReactNode, Suspense, useEffect, useState } from "react";
+import { lazy, Suspense, useEffect, useState } from "react";
+import type { ReactNode } from "react";
 
 import { api } from "@neram/convex/api";
 import { Button } from "@/components/ui/button";
@@ -98,7 +99,9 @@ export function Protected({ children }: { children: ReactNode }) {
       </QueriesEnabledContext.Provider>
     );
   }
-  if (isLoading) return <LoadingScreen />;
+  if (isLoading) {
+    return <LoadingScreen />;
+  }
   return <RedirectToSignIn />;
 }
 
@@ -321,14 +324,20 @@ function GlobalAddTask() {
 
   useEffect(() => {
     function onKeyDown(event: KeyboardEvent) {
-      if (event.defaultPrevented) return;
+      if (event.defaultPrevented) {
+        return;
+      }
       if ((event.metaKey || event.ctrlKey) && !event.altKey && event.key.toLowerCase() === "k") {
         event.preventDefault();
         setPalette((value) => !value);
         return;
       }
-      if (event.metaKey || event.ctrlKey || event.altKey) return;
-      if (isTyping(event.target)) return;
+      if (event.metaKey || event.ctrlKey || event.altKey) {
+        return;
+      }
+      if (isTyping(event.target)) {
+        return;
+      }
       if (event.key.toLowerCase() === "c" && !open) {
         event.preventDefault();
         setOpen(true);

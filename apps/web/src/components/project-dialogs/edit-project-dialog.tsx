@@ -15,10 +15,11 @@ import {
 import {
   DEFAULT_PROJECT_COLOR,
   getProjectColorLabel,
-  type ProjectColorName,
   randomProjectColor,
 } from "@/lib/project-colors";
-import { DEFAULT_PROJECT_ICON, type ProjectIconName, randomProjectIcon } from "@/lib/project-icons";
+import type { ProjectColorName } from "@/lib/project-colors";
+import { DEFAULT_PROJECT_ICON, randomProjectIcon } from "@/lib/project-icons";
+import type { ProjectIconName } from "@/lib/project-icons";
 import { cn } from "@/lib/utils";
 import { ColorPicker } from "@/components/color-picker";
 import { IconPicker } from "@/components/icon-picker";
@@ -36,7 +37,8 @@ import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 
 import { ProjectPreview } from "./project-preview";
-import { type DialogControlProps, useControlledOpen } from "./shared";
+import { useControlledOpen } from "./shared";
+import type { DialogControlProps } from "./shared";
 
 type EditProjectDialogProps = DialogControlProps & {
   id: Id<"projects">;

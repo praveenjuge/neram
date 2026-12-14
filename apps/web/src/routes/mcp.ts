@@ -18,7 +18,9 @@ function unauthorized(code: string, message: string, scope?: string) {
 
 function bearer(request: Request) {
   const header = request.headers.get("authorization");
-  if (!header?.startsWith("Bearer ")) return null;
+  if (!header?.startsWith("Bearer ")) {
+    return null;
+  }
   return header.slice("Bearer ".length).trim();
 }
 

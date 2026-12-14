@@ -2,7 +2,8 @@ import { useAuthActions } from "@convex-dev/auth/react";
 import { createFileRoute, Link, useNavigate } from "@tanstack/react-router";
 import { useConvexAuth, useMutation } from "convex/react";
 import { useQuery } from "@/lib/query";
-import { type ReactNode, useState } from "react";
+import { useState } from "react";
+import type { ReactNode } from "react";
 
 import { api } from "@neram/convex/api";
 import { AuthCard, AuthSpinner, FormError } from "@/components/auth-card";
@@ -25,7 +26,9 @@ function InvitePage() {
   const invitation = useQuery(api.workspaces.invitation, token ? { token } : "skip");
   const { isAuthenticated, isLoading } = useConvexAuth();
 
-  if (token && (invitation === undefined || isLoading)) return <AuthSpinner />;
+  if (token && (invitation === undefined || isLoading)) {
+    return <AuthSpinner />;
+  }
   if (!token || invitation === null || invitation === undefined) {
     return (
       <AuthCard
@@ -114,8 +117,8 @@ function AcceptInvitation({
     try {
       const { slug } = await accept({ token });
       await navigate({ href: workspaceHref(slug), replace: true });
-    } catch (reason) {
-      setError(messageFromError(reason, "Could not accept the invitation."));
+    } catch (error_) {
+      setError(messageFromError(error_, "Could not accept the invitation."));
       setWorking(false);
     }
   }

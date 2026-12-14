@@ -69,7 +69,9 @@ async function rpc(method, params = {}) {
 // Streamable HTTP may answer JSON directly or as an SSE data frame; accept both.
 function parseBody(text) {
   const trimmed = text.trim();
-  if (!trimmed) throw new Error("empty response body");
+  if (!trimmed) {
+    throw new Error("empty response body");
+  }
   try {
     return JSON.parse(trimmed);
   } catch {
@@ -78,7 +80,9 @@ function parseBody(text) {
       .filter((line) => line.startsWith("data:"))
       .map((line) => line.slice("data:".length).trim())
       .join("\n");
-    if (!data) throw new Error(`non-JSON response: ${trimmed.slice(0, 200)}`);
+    if (!data) {
+      throw new Error(`non-JSON response: ${trimmed.slice(0, 200)}`);
+    }
     return JSON.parse(data);
   }
 }
@@ -91,7 +95,9 @@ function assertOk(label, { id, status, text }, check) {
   if (payload.jsonrpc !== "2.0" || payload.id !== id) {
     throw new Error(`${label}: not a matching JSON-RPC response: ${text.slice(0, 300)}`);
   }
-  if (payload.error) throw new Error(`${label}: error: ${JSON.stringify(payload.error)}`);
+  if (payload.error) {
+    throw new Error(`${label}: error: ${JSON.stringify(payload.error)}`);
+  }
   check?.(payload.result);
   console.log(`ok: ${label} (http 200, id ${id})`);
   return payload.result;
@@ -103,7 +109,9 @@ const init = await rpc("initialize", {
   clientInfo: { name: "live-hosted-handshake", version: "1.0.0" },
 });
 assertOk("initialize", init, (result) => {
-  if (!result?.serverInfo) throw new Error("initialize missing serverInfo");
+  if (!result?.serverInfo) {
+    throw new Error("initialize missing serverInfo");
+  }
   if (typeof result.protocolVersion !== "string") {
     throw new Error("initialize missing negotiated protocolVersion");
   }

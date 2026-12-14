@@ -1,6 +1,7 @@
 import type { Id } from "@neram/convex/data-model";
 import { Archive, Pencil, Plus } from "vadivam-react";
-import { lazy, type ReactNode, Suspense, useState } from "react";
+import { lazy, Suspense, useState } from "react";
+import type { ReactNode } from "react";
 
 import {
   DropdownMenu,
@@ -55,7 +56,9 @@ export function ProjectActions({
 }) {
   const [dialog, setDialog] = useState<DialogKind | null>(null);
   const onOpenChange = (next: boolean) => {
-    if (!next) setDialog(null);
+    if (!next) {
+      setDialog(null);
+    }
   };
 
   return (

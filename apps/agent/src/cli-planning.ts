@@ -1,6 +1,7 @@
 import type { Command } from "commander";
 
-import { AgentError, createTools } from "./agent.js";
+import type { createTools } from "./agent.js";
+import { AgentError } from "./agent.js";
 
 type OutputOptions = { json?: boolean };
 type Tools = ReturnType<typeof createTools>;
@@ -38,9 +39,13 @@ function sprintLines(result: Awaited<ReturnType<Tools["list_sprint_tasks"]>>) {
 }
 
 function sprintDuration(value: string) {
-  if (value === "open") return value;
+  if (value === "open") {
+    return value;
+  }
   const weeks = toInt(value);
-  if (weeks === 1 || weeks === 2 || weeks === 4) return weeks;
+  if (weeks === 1 || weeks === 2 || weeks === 4) {
+    return weeks;
+  }
   throw new AgentError("VALIDATION", "Use duration 1, 2, 4, or open.");
 }
 

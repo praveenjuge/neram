@@ -104,8 +104,12 @@ test("listArchived paginates across every archived project", async () => {
     const result: ArchivedResult = await alice.query(api.projects.listArchived, {
       paginationOpts: { numItems: 2, cursor },
     });
-    for (const project of result.page) seen.add(project._id);
-    if (result.isDone) break;
+    for (const project of result.page) {
+      seen.add(project._id);
+    }
+    if (result.isDone) {
+      break;
+    }
     cursor = result.continueCursor;
   }
 

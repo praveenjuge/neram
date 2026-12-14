@@ -16,13 +16,15 @@ import {
   UserCheck,
   UserMinus,
   UserPlus,
-  type VadivamIcon,
 } from "vadivam-react";
+import type { VadivamIcon } from "vadivam-react";
 import { createFileRoute, Link } from "@tanstack/react-router";
-import { type ReactNode, useState } from "react";
+import { useState } from "react";
+import type { ReactNode } from "react";
 
 import { api } from "@neram/convex/api";
-import { statusMeta, type Status } from "@/components/project-board/board-shared";
+import { statusMeta } from "@/components/project-board/board-shared";
+import type { Status } from "@/components/project-board/board-shared";
 import { Button } from "@/components/ui/button";
 import { Card, CardContent } from "@/components/ui/card";
 import { ActivitySkeleton } from "@/components/route-skeleton";
@@ -60,7 +62,9 @@ const typeIcon: Partial<Record<ActivityItem["type"], VadivamIcon>> = {
 function iconFor(item: ActivityItem): VadivamIcon {
   if (item.type === "task.moved") {
     const status = statusMeta[item.toStatus as Status];
-    if (status) return status.icon;
+    if (status) {
+      return status.icon;
+    }
   }
   return typeIcon[item.type] ?? History;
 }
@@ -127,8 +131,12 @@ function dayLabel(timestamp: number): string {
   const today = new Date();
   const yesterday = new Date(today);
   yesterday.setDate(today.getDate() - 1);
-  if (date.toDateString() === today.toDateString()) return "Today";
-  if (date.toDateString() === yesterday.toDateString()) return "Yesterday";
+  if (date.toDateString() === today.toDateString()) {
+    return "Today";
+  }
+  if (date.toDateString() === yesterday.toDateString()) {
+    return "Yesterday";
+  }
   return date.toLocaleDateString(undefined, {
     month: "short",
     day: "numeric",
@@ -139,9 +147,15 @@ function dayLabel(timestamp: number): string {
 /** "Just now", "5m ago", "3h ago" for the last day, then the clock time. */
 function timeLabel(timestamp: number): string {
   const diff = Math.max(0, Date.now() - timestamp);
-  if (diff < 60_000) return "Just now";
-  if (diff < 3_600_000) return `${Math.floor(diff / 60_000)}m ago`;
-  if (diff < 86_400_000) return `${Math.floor(diff / 3_600_000)}h ago`;
+  if (diff < 60_000) {
+    return "Just now";
+  }
+  if (diff < 3_600_000) {
+    return `${Math.floor(diff / 60_000)}m ago`;
+  }
+  if (diff < 86_400_000) {
+    return `${Math.floor(diff / 3_600_000)}h ago`;
+  }
   return new Date(timestamp).toLocaleTimeString(undefined, {
     hour: "numeric",
     minute: "2-digit",
@@ -174,12 +188,15 @@ function ActivityPage() {
   );
 
   // Consecutive rows from the same day share a heading and a timeline.
-  const days: { key: string; items: ActivityItem[] }[] = [];
+  const days: Array<{ key: string; items: ActivityItem[] }> = [];
   for (const item of shown) {
     const key = dayKey(item.createdAt);
     const last = days.at(-1);
-    if (last?.key === key) last.items.push(item);
-    else days.push({ key, items: [item] });
+    if (last?.key === key) {
+      last.items.push(item);
+    } else {
+      days.push({ key, items: [item] });
+    }
   }
 
   return (

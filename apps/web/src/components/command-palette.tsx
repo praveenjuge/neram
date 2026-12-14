@@ -7,7 +7,6 @@ import {
   FolderPlus,
   Keyboard,
   ListTodo,
-  type VadivamIcon,
   IterationCcw,
   Moon,
   Plus,
@@ -15,8 +14,10 @@ import {
   Settings,
   SquareCheck,
 } from "vadivam-react";
+import type { VadivamIcon } from "vadivam-react";
 import { useTheme } from "next-themes";
-import { lazy, type ReactNode, Suspense, useMemo, useRef, useState } from "react";
+import { lazy, Suspense, useMemo, useRef, useState } from "react";
+import type { ReactNode } from "react";
 
 import { api } from "@neram/convex/api";
 import type { Id } from "@neram/convex/data-model";
@@ -54,7 +55,9 @@ export function requestShortcuts() {
 }
 
 function matches(command: Command, query: string) {
-  if (!query) return true;
+  if (!query) {
+    return true;
+  }
   const haystack = `${command.label} ${command.group} ${command.keywords ?? ""}`.toLowerCase();
   return query
     .toLowerCase()
@@ -97,8 +100,8 @@ export function CommandPalette({
     void navigate({ href: workspaceHref(slug, path) });
   }
 
-  const commands = useMemo<Command[]>(() => {
-    const list: Command[] = [
+  const commands = useMemo<Array<Command>>(() => {
+    const list: Array<Command> = [
       {
         id: "new-task",
         group: "Actions",
@@ -200,7 +203,9 @@ export function CommandPalette({
       });
     }
     for (const workspace of workspaces ?? []) {
-      if (workspace.slug === slug) continue;
+      if (workspace.slug === slug) {
+        continue;
+      }
       list.push({
         id: `workspace-${workspace.organizationId}`,
         group: "Workspaces",
@@ -226,7 +231,7 @@ export function CommandPalette({
             to: "/w/$organizationSlug/projects/$projectId",
             params: {
               organizationSlug: slug,
-              projectId: task.projectId as Id<"projects">,
+              projectId: task.projectId,
             },
             search: { task: task._id },
           });
@@ -320,7 +325,9 @@ export function CommandPalette({
                       onClick={() => command.run()}
                       onMouseMove={() => setActive(index)}
                       ref={(node) => {
-                        if (node && index === current) node.scrollIntoView({ block: "nearest" });
+                        if (node && index === current) {
+                          node.scrollIntoView({ block: "nearest" });
+                        }
                       }}
                       role="option"
                     >

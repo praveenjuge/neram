@@ -97,7 +97,7 @@ test("authClientSession never refreshes (or touches the network) at startup", as
     // imported module carries a distinct AgentError class identity)
     const err = await started.getToken!().then(
       () => null,
-      (e: unknown) => e,
+      (error: unknown) => error,
     );
     expect((err as { code?: string }).code).toBe("UNAUTHENTICATED");
   });
@@ -142,7 +142,7 @@ test("an expiring access token is refreshed once and the session is rotated", as
   await withFakeHome(async (home) => {
     const file = writeCredentials(
       home,
-      storedSession("https://example.convex.cloud", Date.now() + 1_000),
+      storedSession("https://example.convex.cloud", Date.now() + 1000),
     );
     vi.resetModules();
     const { authClientSession } = await import("../src/auth.js");

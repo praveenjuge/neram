@@ -8,15 +8,8 @@ import {
 import { StdioServerTransport } from "@modelcontextprotocol/server/stdio";
 import type { ToolAnnotations } from "@modelcontextprotocol/server";
 import * as z from "zod";
-import {
-  createConvexApi,
-  createTools,
-  outputSchemas,
-  schemas,
-  toAgentError,
-  type NeramApi,
-  type TokenProvider,
-} from "./agent.js";
+import { createConvexApi, createTools, outputSchemas, schemas, toAgentError } from "./agent.js";
+import type { NeramApi, TokenProvider } from "./agent.js";
 import { packageVersion } from "./version.js";
 
 type JsonObject = Record<string, unknown>;
@@ -723,12 +716,14 @@ function mcpHeaderMismatch(
     typeof (headers as { get?: unknown }).get === "function"
       ? (name: string) => (headers as { get(n: string): string | null }).get(name)
       : (name: string) => {
-          const v = (headers as Record<string, unknown>)[name.toLowerCase()] as unknown;
+          const v = (headers as Record<string, unknown>)[name.toLowerCase()];
           return typeof v === "string" ? v : null;
         };
   const headerMethod = get("mcp-method");
   const headerName = get("mcp-name");
-  if (!headerMethod && !headerName) return null;
+  if (!headerMethod && !headerName) {
+    return null;
+  }
   // JSON-RPC batches carry one routing header pair for N elements, so every
   // element must agree with the headers — otherwise a batch labeled for one
   // operation could dispatch another.
@@ -775,7 +770,7 @@ function isNotificationOnlyBody(body: unknown): boolean {
 
 /** JSON-RPC error envelope for transport-level rejections on a POST body. */
 function headerMismatchResponse(body: unknown, message: string) {
-  const error = { code: -32000, message: `Header mismatch: ${message}` };
+  const error = { code: -32_000, message: `Header mismatch: ${message}` };
   // Batch rejections answer per request id so no element hangs; a batch of
   // notifications (no ids) gets a single null-id error.
   if (Array.isArray(body)) {
@@ -799,9 +794,7 @@ function headerMismatchResponse(body: unknown, message: string) {
     body !== null &&
     typeof body === "object" &&
     "id" in body &&
-    (typeof (body as { id: unknown }).id === "string" ||
-      typeof (body as { id: unknown }).id === "number" ||
-      (body as { id: unknown }).id === null)
+    (typeof body.id === "string" || typeof body.id === "number" || body.id === null)
       ? (body as { id: string | number | null }).id
       : null;
   return JSON.stringify({ jsonrpc: "2.0", id, error });
@@ -827,7 +820,7 @@ export async function handleHttpMcp(
     );
     return;
   }
-  const mismatch = mcpHeaderMismatch(req.headers as Record<string, unknown>, req.body);
+  const mismatch = mcpHeaderMismatch(req.headers, req.body);
   if (mismatch) {
     // A notification-only batch must not receive a response body: ack it.
     if (isNotificationOnlyBody(req.body)) {

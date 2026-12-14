@@ -2,7 +2,7 @@ import type { FunctionReturnType } from "convex/server";
 import type { VadivamIcon } from "vadivam-react";
 import { Circle, CircleCheck, CircleDot } from "vadivam-react";
 
-import { api } from "@neram/convex/api";
+import type { api } from "@neram/convex/api";
 import type { Id } from "@neram/convex/data-model";
 
 const statuses = ["todo", "inProgress", "done"] as const;
@@ -47,13 +47,21 @@ export function positionFor(
   const list = dest.filter((task) => task._id !== movingId);
   let adjusted = 0;
   for (let i = 0; i < insertIndex && i < dest.length; i++) {
-    if (dest[i]._id !== movingId) adjusted++;
+    if (dest[i]._id !== movingId) {
+      adjusted++;
+    }
   }
   const before = list[adjusted - 1];
   const after = list[adjusted];
-  if (!before && !after) return Date.now();
-  if (!before) return after.position - 1;
-  if (!after) return before.position + 1;
+  if (!before && !after) {
+    return Date.now();
+  }
+  if (!before) {
+    return after.position - 1;
+  }
+  if (!after) {
+    return before.position + 1;
+  }
   return (before.position + after.position) / 2;
 }
 

@@ -15,20 +15,26 @@ import { normalizeEmail } from "./emailAddress";
 export async function claimImport(
   ctx: MutationCtx,
   user: Doc<"users">,
-  verifiedEmails: string[],
+  verifiedEmails: Array<string>,
 ): Promise<Doc<"users">> {
-  if (user.legacyClerkUserId) return user;
+  if (user.legacyClerkUserId) {
+    return user;
+  }
   for (const address of verifiedEmails) {
     const row = await ctx.db
       .query("clerkImports")
       .withIndex("by_email", (q) => q.eq("email", normalizeEmail(address)))
       .first();
-    if (!row) continue;
+    if (!row) {
+      continue;
+    }
     const taken = await ctx.db
       .query("users")
       .withIndex("by_legacy_clerk_user_id", (q) => q.eq("legacyClerkUserId", row.clerkUserId))
       .first();
-    if (taken) continue;
+    if (taken) {
+      continue;
+    }
     const membership = await ctx.db
       .query("organizationMembers")
       .withIndex("by_user", (q) => q.eq("userId", row.clerkUserId))

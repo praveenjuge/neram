@@ -32,9 +32,9 @@ function slugify(name: string) {
   const slug = name
     .toLowerCase()
     .normalize("NFKD")
-    .replace(/[̀-ͯ]/g, "")
-    .replace(/[^a-z0-9]+/g, "-")
-    .replace(/^-+|-+$/g, "")
+    .replaceAll(/[̀-ͯ]/g, "")
+    .replaceAll(/[^a-z0-9]+/g, "-")
+    .replaceAll(/^-+|-+$/g, "")
     .slice(0, 40)
     .replace(/-+$/, "");
   return slug || "workspace";
@@ -51,7 +51,9 @@ async function uniqueSlug(ctx: MutationCtx, name: string) {
       .query("organizations")
       .withIndex("by_slug", (q) => q.eq("slug", slug))
       .first();
-    if (!taken) return slug;
+    if (!taken) {
+      return slug;
+    }
   }
   fail("SLUG_UNAVAILABLE", "Try another workspace name.");
 }
@@ -96,7 +98,9 @@ async function addMember(
   role: Doc<"organizationMembers">["role"],
 ) {
   const key = userKey(user);
-  if (await membershipOf(ctx, organizationId, key)) return;
+  if (await membershipOf(ctx, organizationId, key)) {
+    return;
+  }
   const now = Date.now();
   await ctx.db.insert("organizationMembers", {
     organizationId,
@@ -135,7 +139,9 @@ export const listMine = query({
         .query("organizations")
         .withIndex("by_organization_id", (q) => q.eq("organizationId", membership.organizationId))
         .unique();
-      if (!organization || organization.state !== "active") continue;
+      if (!organization || organization.state !== "active") {
+        continue;
+      }
       workspaces.push({
         organizationId: organization.organizationId,
         slug: organization.slug,
@@ -256,7 +262,9 @@ export const invite = mutation({
     const access = await requireOrganizationAdmin(ctx);
     const organizationId = access.organization.organizationId;
     const email = normalizeEmail(args.email);
-    if (!validEmail(email)) fail("INVALID_EMAIL", "Enter a valid email.");
+    if (!validEmail(email)) {
+      fail("INVALID_EMAIL", "Enter a valid email.");
+    }
 
     const members = await ctx.db
       .query("organizationMembers")
@@ -333,7 +341,9 @@ export const revokeInvitation = mutation({
 });
 
 async function invitationByToken(ctx: QueryCtx, token: string) {
-  if (token.length < 20 || token.length > 100) return null;
+  if (token.length < 20 || token.length > 100) {
+    return null;
+  }
   const tokenHash = await sha256(token);
   return await ctx.db
     .query("workspaceInvitations")
@@ -367,9 +377,13 @@ export const invitation = query({
   ),
   handler: async (ctx, args) => {
     const row = await invitationByToken(ctx, args.token);
-    if (!row) return null;
+    if (!row) {
+      return null;
+    }
     const organization = await organizationById(ctx, row.organizationId);
-    if (!organization || organization.state !== "active") return null;
+    if (!organization || organization.state !== "active") {
+      return null;
+    }
     return {
       workspaceName: organization.name,
       email: row.email,
@@ -426,8 +440,12 @@ export const updateRole = mutation({
     const access = await requireOrganizationAdmin(ctx);
     const organizationId = access.organization.organizationId;
     const membership = await membershipOf(ctx, organizationId, args.userId);
-    if (!membership) fail("NOT_FOUND", "Member not found.");
-    if (membership.role === args.role) return null;
+    if (!membership) {
+      fail("NOT_FOUND", "Member not found.");
+    }
+    if (membership.role === args.role) {
+      return null;
+    }
     if (membership.role === "org:admin" && (await adminCount(ctx, organizationId)) <= 1) {
       fail("LAST_ADMIN", "A workspace needs at least one admin.");
     }
@@ -478,7 +496,9 @@ export const leave = mutation({
       .query("sessionWorkspaces")
       .withIndex("by_session", (q) => q.eq("sessionId", sessionId))
       .unique();
-    if (chosen) await ctx.db.delete(chosen._id);
+    if (chosen) {
+      await ctx.db.delete(chosen._id);
+    }
     if (user.lastOrganizationId === organizationId) {
       await ctx.db.patch(user._id, {
         lastOrganizationId: undefined,

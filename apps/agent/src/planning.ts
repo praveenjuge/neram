@@ -1,4 +1,4 @@
-import * as z from "zod";
+import type * as z from "zod";
 
 import { AgentError } from "./errors.js";
 import { schemas } from "./schemas.js";
@@ -70,14 +70,14 @@ export type SprintTask = {
   updatedAt: number;
 };
 
-type Page<T> = { page: T[]; isDone: boolean; continueCursor: string };
-type SprintView = { sprint: Sprint; tasks: SprintTask[] };
+type Page<T> = { page: Array<T>; isDone: boolean; continueCursor: string };
+type SprintView = { sprint: Sprint; tasks: Array<SprintTask> };
 
 export type PlanningApi = {
   currentWorkspace(): Promise<WorkspaceContext>;
-  listWorkspaces(): Promise<WorkspaceSummary[]>;
+  listWorkspaces(): Promise<Array<WorkspaceSummary>>;
   switchWorkspace(organizationId: string): Promise<void>;
-  workspaceMembers(): Promise<OrganizationMember[]>;
+  workspaceMembers(): Promise<Array<OrganizationMember>>;
   createWorkspace(args: { name: string }): Promise<Organization>;
   inviteWorkspaceMember(args: {
     email: string;
@@ -96,10 +96,10 @@ export type PlanningApi = {
     confirm: boolean;
   }): Promise<string>;
   currentSprint(): Promise<SprintView | null>;
-  backlogTasks(): Promise<SprintTask[]>;
+  backlogTasks(): Promise<Array<SprintTask>>;
   sprintHistory(args: { cursor: string | null; pageSize: number }): Promise<Page<Sprint>>;
-  planSprintTasks(args: { taskIds: string[] }): Promise<void>;
-  removeSprintTasks(args: { taskIds: string[] }): Promise<void>;
+  planSprintTasks(args: { taskIds: Array<string> }): Promise<void>;
+  removeSprintTasks(args: { taskIds: Array<string> }): Promise<void>;
   updateSprintGoal(args: { goal?: string }): Promise<void>;
   updateSprintDuration(args: { duration: SprintDuration }): Promise<void>;
   startSprint(args: { goal?: string; duration?: SprintDuration }): Promise<string>;
@@ -119,14 +119,16 @@ export function createPlanningApi(
       await calls.mutation(api.workspaces.setActive, { organizationId });
     },
     workspaceMembers: async () => {
-      const members: OrganizationMember[] = [];
+      const members: Array<OrganizationMember> = [];
       let cursor: string | null = null;
       for (;;) {
         const result: Page<OrganizationMember> = await calls.query(api.organizations.members, {
           paginationOpts: { cursor, numItems: 100 },
         });
         members.push(...result.page);
-        if (result.isDone) return members;
+        if (result.isDone) {
+          return members;
+        }
         cursor = result.continueCursor;
       }
     },
@@ -253,7 +255,9 @@ export function createPlanningTools(neram: PlanningApi) {
           { available: workspaces.map((w) => w.slug) },
         );
       }
-      if (!target.active) await neram.switchWorkspace(target.organizationId);
+      if (!target.active) {
+        await neram.switchWorkspace(target.organizationId);
+      }
       return {
         switched: true as const,
         organization: {

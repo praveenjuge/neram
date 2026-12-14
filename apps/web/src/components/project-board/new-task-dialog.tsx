@@ -58,7 +58,9 @@ export function NewTaskDialog({
   const createTask = useMutation(api.tasks.create).withOptimisticUpdate((store, args) => {
     // Without a project the server picks the Inbox, so there's no board to
     // update ahead of it.
-    if (args.projectId) createTaskOptimistic(args.projectId)(store, args);
+    if (args.projectId) {
+      createTaskOptimistic(args.projectId)(store, args);
+    }
   });
   const [open, setOpen] = useControlledOpen(openProp, onOpenChange);
   const [selectedProjectId, setSelectedProjectId] = useState<Id<"projects"> | undefined>(projectId);
@@ -84,12 +86,16 @@ export function NewTaskDialog({
   const [prevOpen, setPrevOpen] = useState(open);
   if (open !== prevOpen) {
     setPrevOpen(open);
-    if (open) reset();
+    if (open) {
+      reset();
+    }
   }
 
   function submit() {
     const nextTitle = title.trim();
-    if (!nextTitle) return;
+    if (!nextTitle) {
+      return;
+    }
 
     // Fire optimistically: the card appears instantly and is its own
     // confirmation, so no success toast; only failures surface.
@@ -113,7 +119,9 @@ export function NewTaskDialog({
     <Dialog
       onOpenChange={(nextOpen) => {
         setOpen(nextOpen);
-        if (nextOpen) reset();
+        if (nextOpen) {
+          reset();
+        }
       }}
       open={open}
     >
@@ -178,7 +186,7 @@ export function NewTaskDialog({
               <TaskTitleInput
                 autoFocus
                 data-testid="task-title-input"
-                onChange={(event) => setTitle(event.target.value.replace(/\n/g, " "))}
+                onChange={(event) => setTitle(event.target.value.replaceAll("\n", " "))}
                 onKeyDown={(event) => {
                   // Enter adds the task; the title never holds a line break.
                   if (event.key === "Enter" && !event.nativeEvent.isComposing) {

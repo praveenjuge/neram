@@ -59,8 +59,12 @@ export function GoalEditor({ initialGoal }: { initialGoal?: string }) {
         maxLength={500}
         onChange={(event) => setGoal(event.target.value)}
         onKeyDown={(event) => {
-          if (event.key === "Enter") save();
-          if (event.key === "Escape") setEditing(false);
+          if (event.key === "Enter") {
+            save();
+          }
+          if (event.key === "Escape") {
+            setEditing(false);
+          }
         }}
         placeholder="What outcome should this Sprint achieve?"
         value={goal}

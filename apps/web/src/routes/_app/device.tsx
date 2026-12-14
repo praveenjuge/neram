@@ -2,7 +2,8 @@ import { createFileRoute, Link, useNavigate } from "@tanstack/react-router";
 import { useMutation } from "convex/react";
 import { useQuery } from "@/lib/query";
 import { CircleCheck, CircleX } from "vadivam-react";
-import { type FormEvent, useEffect, useState } from "react";
+import { useEffect, useState } from "react";
+import type { FormEvent } from "react";
 
 import { api } from "@neram/convex/api";
 import { Protected } from "@/components/app-shell";
@@ -55,7 +56,9 @@ function DeviceApproval() {
   } | null>(null);
   const request = useQuery(api.deviceAuth.lookup, code && !outcome ? { userCode: code } : "skip");
 
-  if (outcome?.returnToApp) return <ReturnToApp outcome={outcome.outcome} />;
+  if (outcome?.returnToApp) {
+    return <ReturnToApp outcome={outcome.outcome} />;
+  }
   if (outcome?.outcome === "approved") {
     return (
       <AuthCard
@@ -76,8 +79,12 @@ function DeviceApproval() {
       </AuthCard>
     );
   }
-  if (!code) return <CodeForm />;
-  if (request === undefined) return <AuthSpinner />;
+  if (!code) {
+    return <CodeForm />;
+  }
+  if (request === undefined) {
+    return <AuthSpinner />;
+  }
   if (request === null) {
     return <CodeForm error="No sign-in request has this code. Check it and try again." />;
   }
@@ -189,7 +196,9 @@ function ApproveRequest({
   const [working, setWorking] = useState(false);
   const [error, setError] = useState<string | null>(null);
 
-  if (workspaces === undefined) return <AuthSpinner />;
+  if (workspaces === undefined) {
+    return <AuthSpinner />;
+  }
   if (workspaces.length === 0) {
     return (
       <AuthCard
@@ -222,8 +231,8 @@ function ApproveRequest({
         await deny({ userCode });
       }
       onDone(action);
-    } catch (reason) {
-      setError(messageFromError(reason, "Something went wrong. Try again."));
+    } catch (error_) {
+      setError(messageFromError(error_, "Something went wrong. Try again."));
       setWorking(false);
     }
   }

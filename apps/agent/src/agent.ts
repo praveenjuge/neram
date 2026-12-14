@@ -1,15 +1,11 @@
 import { ConvexHttpClient } from "convex/browser";
 import { anyApi } from "convex/server";
-import * as z from "zod";
+import type * as z from "zod";
 
-import {
-  commentBodySchema,
-  commentSegmentSchema,
-  projectRefSchema,
-  schemas,
-  taskRefSchema,
-} from "./schemas.js";
-import { createPlanningApi, createPlanningTools, type PlanningApi } from "./planning.js";
+import type { commentSegmentSchema, projectRefSchema, taskRefSchema } from "./schemas.js";
+import { commentBodySchema, schemas } from "./schemas.js";
+import { createPlanningApi, createPlanningTools } from "./planning.js";
+import type { PlanningApi } from "./planning.js";
 import type {
   Activity,
   CommentPage,
@@ -42,9 +38,9 @@ function iso(value?: number) {
 
 type CommentSegment = z.infer<typeof commentSegmentSchema>;
 
-function commentPayload(segments: CommentSegment[]) {
+function commentPayload(segments: Array<CommentSegment>) {
   let body = "";
-  const mentions: Mention[] = [];
+  const mentions: Array<Mention> = [];
   for (const segment of segments) {
     if (segment.type === "text") {
       body += segment.text;
@@ -64,9 +60,9 @@ function commentPayload(segments: CommentSegment[]) {
 }
 
 /** Parse CLI syntax `@[Label](subject)` into ordered MCP-compatible segments. */
-export function parseInlineMentions(input: string): CommentSegment[] {
+export function parseInlineMentions(input: string): Array<CommentSegment> {
   commentBodySchema.parse(input);
-  const segments: CommentSegment[] = [];
+  const segments: Array<CommentSegment> = [];
   const pattern = /@\[([^\]]+)]\(([^)]+)\)/g;
   let offset = 0;
   for (const match of input.matchAll(pattern)) {
@@ -160,11 +156,11 @@ export type CompactTask = ReturnType<typeof compactTask>;
 export type CompactActivity = ReturnType<typeof compactActivity>;
 
 export type NeramApi = PlanningApi & {
-  projects(): Promise<Project[]>;
-  tasks(projectId: string): Promise<Task[]>;
+  projects(): Promise<Array<Project>>;
+  tasks(projectId: string): Promise<Array<Task>>;
   task(taskId: string): Promise<Task | null>;
   assignedTasks(): Promise<Array<Task & { projectName: string }>>;
-  activity(limit: number): Promise<Activity[]>;
+  activity(limit: number): Promise<Array<Activity>>;
   createTask(args: z.input<typeof schemas.capture_task> & { projectId?: string }): Promise<string>;
   updateTask(args: {
     taskId: string;
@@ -186,7 +182,7 @@ export type NeramApi = PlanningApi & {
     taskId: string;
     confirmCascade?: boolean;
   }): Promise<{ subtaskCount: number; commentCount: number }>;
-  subtasks(taskId: string, hideCompleted?: boolean): Promise<Subtask[]>;
+  subtasks(taskId: string, hideCompleted?: boolean): Promise<Array<Subtask>>;
   createSubtask(args: { taskId: string; title: string }): Promise<string>;
   renameSubtask(args: { subtaskId: string; title: string }): Promise<void>;
   setSubtaskCompleted(args: { subtaskId: string; completed: boolean }): Promise<void>;
@@ -202,9 +198,13 @@ export type NeramApi = PlanningApi & {
     cursor: string | null;
     pageSize: number;
   }): Promise<CommentPage>;
-  createComment(args: { taskId: string; body: string; mentions: Mention[] }): Promise<string>;
-  replyToComment(args: { commentId: string; body: string; mentions: Mention[] }): Promise<string>;
-  editComment(args: { commentId: string; body: string; mentions: Mention[] }): Promise<void>;
+  createComment(args: { taskId: string; body: string; mentions: Array<Mention> }): Promise<string>;
+  replyToComment(args: {
+    commentId: string;
+    body: string;
+    mentions: Array<Mention>;
+  }): Promise<string>;
+  editComment(args: { commentId: string; body: string; mentions: Array<Mention> }): Promise<void>;
   removeComment(commentId: string): Promise<void>;
   createProject(args: { name: string; icon?: string; color?: string }): Promise<string>;
   updateProject(args: {
@@ -238,12 +238,12 @@ export function createConvexApi(convexUrl: string, token: TokenProvider): NeramA
   }
   return {
     ...createPlanningApi(api, { query, mutation }),
-    projects: () => query<Project[]>(api.projects.list, {}),
-    tasks: (projectId) => query<Task[]>(api.tasks.list, { projectId }),
+    projects: () => query<Array<Project>>(api.projects.list, {}),
+    tasks: (projectId) => query<Array<Task>>(api.tasks.list, { projectId }),
     task: (taskId) => query<Task | null>(api.tasks.get, { taskId }),
     assignedTasks: () => query<Array<Task & { projectName: string }>>(api.tasks.listAll, {}),
     activity: async (limit) => {
-      const page = await query<{ page: Activity[] }>(api.activity.list, {
+      const page = await query<{ page: Array<Activity> }>(api.activity.list, {
         paginationOpts: { cursor: null, numItems: limit },
       });
       return page.page;
@@ -261,7 +261,7 @@ export function createConvexApi(convexUrl: string, token: TokenProvider): NeramA
     removeTask: (args) =>
       mutation<{ subtaskCount: number; commentCount: number }>(api.tasks.remove, args),
     subtasks: (taskId, hideCompleted) =>
-      query<Subtask[]>(api.subtasks.list, { taskId, hideCompleted }),
+      query<Array<Subtask>>(api.subtasks.list, { taskId, hideCompleted }),
     createSubtask: (args) => mutation<string>(api.subtasks.create, args),
     renameSubtask: async (args) => {
       await mutation(api.subtasks.rename, args);
@@ -308,16 +308,22 @@ export function createTools(neram: NeramApi) {
     const list = await projects();
     if (ref.projectId) {
       const found = list.find((p) => p._id === ref.projectId);
-      if (!found) throw new AgentError("NOT_FOUND", "Project not found.");
+      if (!found) {
+        throw new AgentError("NOT_FOUND", "Project not found.");
+      }
       return found;
     }
-    if (!ref.project) throw new AgentError("VALIDATION", "Provide projectId or project.");
+    if (!ref.project) {
+      throw new AgentError("VALIDATION", "Provide projectId or project.");
+    }
     const needle = ref.project.trim().toLowerCase();
     const exact = list.filter((p) => p.name.toLowerCase() === needle);
     const matches = exact.length
       ? exact
       : list.filter((p) => p.name.toLowerCase().includes(needle));
-    if (matches.length === 1) return matches[0];
+    if (matches.length === 1) {
+      return matches[0];
+    }
     if (matches.length > 1) {
       throw new AgentError("AMBIGUOUS", "Project name is ambiguous.", {
         matches: matches.map((p) => ({ projectId: p._id, name: p.name })),
@@ -326,16 +332,22 @@ export function createTools(neram: NeramApi) {
     throw new AgentError("NOT_FOUND", "Project not found.");
   }
   async function resolveTask(input: z.infer<typeof taskRefSchema>) {
-    if (input.taskId) return input.taskId;
+    if (input.taskId) {
+      return input.taskId;
+    }
     const project = await resolveProject(input);
-    if (!input.taskTitle) throw new AgentError("VALIDATION", "Provide taskId or taskTitle.");
+    if (!input.taskTitle) {
+      throw new AgentError("VALIDATION", "Provide taskId or taskTitle.");
+    }
     const tasks = await neram.tasks(project._id);
     const needle = input.taskTitle.trim().toLowerCase();
     const exact = tasks.filter((t) => t.title.toLowerCase() === needle);
     const matches = exact.length
       ? exact
       : tasks.filter((t) => t.title.toLowerCase().includes(needle));
-    if (matches.length === 1) return matches[0]._id;
+    if (matches.length === 1) {
+      return matches[0]._id;
+    }
     if (matches.length > 1) {
       throw new AgentError("AMBIGUOUS", "Task title is ambiguous.", {
         matches: matches.map((t) => ({
@@ -396,7 +408,9 @@ export function createTools(neram: NeramApi) {
         assigneeSubject: input.assigneeSubject,
       });
       const projectId = project?._id ?? (await neram.task(taskId))?.projectId;
-      if (!projectId) throw new AgentError("NOT_FOUND", "The new task wasn't found.");
+      if (!projectId) {
+        throw new AgentError("NOT_FOUND", "The new task wasn't found.");
+      }
       return {
         taskId,
         projectId,
@@ -461,7 +475,9 @@ export function createTools(neram: NeramApi) {
     async get_task(raw: z.input<typeof schemas.get_task>) {
       const { taskId } = schemas.get_task.parse(raw);
       const task = await neram.task(taskId);
-      if (!task) throw new AgentError("NOT_FOUND", "Task not found.");
+      if (!task) {
+        throw new AgentError("NOT_FOUND", "Task not found.");
+      }
       return compactTask(task);
     },
     async update_task(raw: z.input<typeof schemas.update_task>) {

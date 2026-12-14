@@ -16,7 +16,8 @@ import {
   DialogTitle,
 } from "@/components/ui/dialog";
 
-import { type ProjectRefProps, useControlledOpen } from "./shared";
+import { useControlledOpen } from "./shared";
+import type { ProjectRefProps } from "./shared";
 
 export function DeleteProjectDialog({
   id,

@@ -79,7 +79,6 @@ import {
   ChartLine as LineChart,
   ListChecks,
   Lock,
-  type VadivamIcon,
   Mail,
   Map,
   MapPin,
@@ -143,6 +142,7 @@ import {
   Wrench,
   Zap,
 } from "vadivam-react";
+import type { VadivamIcon } from "vadivam-react";
 
 import type { ProjectIconName } from "@/lib/project-icon-names";
 

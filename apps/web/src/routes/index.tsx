@@ -181,7 +181,7 @@ const agents = { name: "Agents", dot: "bg-amber-500" };
 const previewColumns: Array<{
   title: string;
   icon: typeof CircleDashed;
-  tasks: PreviewTask[];
+  tasks: Array<PreviewTask>;
 }> = [
   {
     title: "To do",

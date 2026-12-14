@@ -16,7 +16,8 @@ import { Card, CardContent } from "@/components/ui/card";
 import { BoardSkeleton } from "@/components/route-skeleton";
 import { validateTaskSearch } from "@/lib/task-search";
 
-import { positionFor, type Status } from "@/components/project-board/board-shared";
+import { positionFor } from "@/components/project-board/board-shared";
+import type { Status } from "@/components/project-board/board-shared";
 import { KanbanBoard } from "@/components/project-board/kanban-board";
 import { incompleteSubtasksToast } from "@/components/project-board/incomplete-subtasks-toast";
 import { AddTaskButton } from "@/components/project-board/new-task-dialog";
@@ -45,7 +46,9 @@ function ProjectPage() {
   const projectName = project?.name;
 
   useEffect(() => {
-    if (projectName) document.title = `${projectName} — Neram`;
+    if (projectName) {
+      document.title = `${projectName} — Neram`;
+    }
   }, [projectName]);
 
   // Drive the dialog from local state so it opens instantly on click. We
@@ -91,7 +94,9 @@ function ProjectPage() {
 
   async function handleDrop(taskId: Id<"tasks">, status: Status, insertIndex: number) {
     const moving = tasks?.find((item) => item._id === taskId);
-    if (!moving) return;
+    if (!moving) {
+      return;
+    }
     const dest = (tasks ?? [])
       .filter((item) => item.status === status)
       .sort((a, b) => a.position - b.position);
@@ -174,7 +179,9 @@ function ProjectPage() {
         onNavigate={openTask}
         siblings={tasks ? boardOrder(tasks) : undefined}
         onProjectChange={(nextProjectId) => {
-          if (!openTaskId) return;
+          if (!openTaskId) {
+            return;
+          }
           void navigate({
             params: { organizationSlug, projectId: nextProjectId },
             search: (prev) => ({ ...prev, task: openTaskId }),

@@ -6,7 +6,8 @@ import { ProjectIcon } from "@/lib/project-icons";
 import { cn } from "@/lib/utils";
 import { UserAvatar } from "@/components/user-avatar";
 
-import { statusMeta, type Status } from "@/components/project-board/board-shared";
+import { statusMeta } from "@/components/project-board/board-shared";
+import type { Status } from "@/components/project-board/board-shared";
 
 /**
  * A task as shown on board cards. The title wraps (board columns are narrow),

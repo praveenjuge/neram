@@ -9,7 +9,8 @@ import { api } from "@neram/convex/api";
 import { boardOrder } from "@/components/project-board/board-shared";
 import { moveTaskAnywhereOptimistic } from "@/lib/optimistic";
 import type { Id } from "@neram/convex/data-model";
-import { positionFor, type Status } from "@/components/project-board/board-shared";
+import { positionFor } from "@/components/project-board/board-shared";
+import type { Status } from "@/components/project-board/board-shared";
 import { KanbanBoard } from "@/components/project-board/kanban-board";
 import { TaskDialog } from "@/components/project-board/task-dialog";
 import { Button } from "@/components/ui/button";
@@ -42,8 +43,12 @@ export function CurrentSprint() {
   const moveTask = useMutation(api.tasks.move).withOptimisticUpdate(moveTaskAnywhereOptimistic);
   const [openTaskId, setOpenTaskId] = useState<Id<"tasks"> | null>(null);
 
-  if (current === undefined) return <Loading />;
-  if (current === null) return <EmptySprint />;
+  if (current === undefined) {
+    return <Loading />;
+  }
+  if (current === null) {
+    return <EmptySprint />;
+  }
 
   const sprintView = current;
   const openTasks = sprintView.tasks.filter((task) => task.status !== "done");
@@ -54,7 +59,9 @@ export function CurrentSprint() {
 
   async function handleDrop(taskId: Id<"tasks">, status: Status, insertIndex: number) {
     const moving = sprintView.tasks.find((task) => task._id === taskId);
-    if (!moving) return;
+    if (!moving) {
+      return;
+    }
     const destination = sprintView.tasks
       .filter((task) => task.status === status && task.projectId === moving.projectId)
       .sort((a, b) => a.position - b.position);
@@ -216,8 +223,12 @@ export function EndSprintDialog({
 }
 
 function timeRemaining(endsAt?: number) {
-  if (!endsAt) return "No fixed end date";
+  if (!endsAt) {
+    return "No fixed end date";
+  }
   const days = Math.max(0, calendarDaysBetween(Date.now(), endsAt));
-  if (days === 0) return "Ends today";
+  if (days === 0) {
+    return "Ends today";
+  }
   return `${days} day${days === 1 ? "" : "s"} remaining`;
 }

@@ -33,7 +33,9 @@ async function errorData(call: Promise<unknown>) {
   try {
     await call;
   } catch (error) {
-    if (error instanceof ConvexError) return error.data;
+    if (error instanceof ConvexError) {
+      return error.data;
+    }
     throw error;
   }
   throw new Error("Expected a ConvexError");
@@ -106,7 +108,9 @@ test("client contract fixtures", async () => {
     const complete = await t.run(
       async (ctx) => (await ctx.db.get(rolloverId))?.status === "completed",
     );
-    if (complete) break;
+    if (complete) {
+      break;
+    }
     await t.mutation(internal.sprintRollover.process, { jobId: rolloverId });
   }
   await alice.mutation(api.sprints.start, { duration: 1 });
