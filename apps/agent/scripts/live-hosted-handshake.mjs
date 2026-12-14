@@ -12,11 +12,13 @@
 // Usage:
 //   NERAM_ID_TOKEN=$(neram token) node scripts/live-hosted-handshake.mjs
 //   NERAM_MCP_URL=https://neram.praveenjuge.com/mcp NERAM_ID_TOKEN=... node scripts/live-hosted-handshake.mjs
+const log = (text) => process.stdout.write(`${text}\n`);
+
 const url = process.env.NERAM_MCP_URL ?? "https://neram.praveenjuge.com/mcp";
 const token = process.env.NERAM_ID_TOKEN;
 
 if (!token) {
-  console.log("SKIP: NERAM_ID_TOKEN is not set; refusing to run without a short-lived token.");
+  log("SKIP: NERAM_ID_TOKEN is not set; refusing to run without a short-lived token.");
   process.exit(0);
 }
 
@@ -99,7 +101,7 @@ function assertOk(label, { id, status, text }, check) {
     throw new Error(`${label}: error: ${JSON.stringify(payload.error)}`);
   }
   check?.(payload.result);
-  console.log(`ok: ${label} (http 200, id ${id})`);
+  log(`ok: ${label} (http 200, id ${id})`);
   return payload.result;
 }
 
@@ -117,7 +119,7 @@ assertOk("initialize", init, (result) => {
   }
   // Pin every later request to the version the server negotiated.
   protocolVersion = result.protocolVersion;
-  console.log(`  negotiated protocol version: ${protocolVersion}`);
+  log(`  negotiated protocol version: ${protocolVersion}`);
 });
 
 // Fire-and-forget per JSON-RPC: notifications get 202 with no body.
@@ -129,7 +131,7 @@ assertOk("tools/list", tools, (result) => {
   if (!names.includes("workspace_status")) {
     throw new Error(`tools/list missing workspace_status (got ${names.length} tools)`);
   }
-  console.log(`  tools: ${names.length} advertised`);
+  log(`  tools: ${names.length} advertised`);
 });
 
 // One read-only call proves the token authorizes real tool execution.
@@ -143,4 +145,4 @@ assertOk("tools/call workspace_status", call, (result) => {
   }
 });
 
-console.log("\nHOSTED HANDSHAKE PASS");
+log("\nHOSTED HANDSHAKE PASS");

@@ -27,7 +27,7 @@ afterEach(() => {
   vi.doUnmock("convex/browser");
 });
 
-function token(payload: Record<string, unknown>) {
+function token(payload: Record<string, string | number>) {
   return `header.${Buffer.from(JSON.stringify(payload)).toString("base64url")}.signature`;
 }
 
@@ -99,7 +99,7 @@ test("authClientSession never refreshes (or touches the network) at startup", as
       () => null,
       (error: unknown) => error,
     );
-    expect((err as { code?: string }).code).toBe("UNAUTHENTICATED");
+    expect(err).toMatchObject({ code: "UNAUTHENTICATED" });
   });
 });
 

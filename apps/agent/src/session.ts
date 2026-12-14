@@ -1,4 +1,8 @@
+import { z } from "zod";
+
 import { AgentError } from "./errors.js";
+
+const claimsSchema = z.record(z.string(), z.unknown());
 
 export function claims(idToken: string) {
   const [, payload] = idToken.split(".");
@@ -6,10 +10,7 @@ export function claims(idToken: string) {
     throw new AgentError("AUTH_FAILED", "Invalid id_token.");
   }
   try {
-    return JSON.parse(Buffer.from(payload, "base64url").toString("utf8")) as Record<
-      string,
-      unknown
-    >;
+    return claimsSchema.parse(JSON.parse(Buffer.from(payload, "base64url").toString("utf8")));
   } catch {
     throw new AgentError("AUTH_FAILED", "Invalid id_token.");
   }

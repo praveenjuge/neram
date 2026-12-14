@@ -29,10 +29,10 @@ describe("mcp install writer", () => {
     vi.stubEnv("HOME", dir);
     const result = await writeMcpInstall("opencode", { merge: true });
     expect(result.json).toMatchObject({ ok: true });
-    const saved = JSON.parse(
+    const saved: unknown = JSON.parse(
       readFileSync(join(dir, ".config", "opencode", "mcp.json"), "utf8"),
-    ) as { mcpServers: { neram: { command: string } } };
-    expect(saved.mcpServers.neram.command).toBe("npx");
+    );
+    expect(saved).toMatchObject({ mcpServers: { neram: { command: "npx" } } });
   });
 
   test("parentDir splits backslash-separated (Windows) paths", () => {

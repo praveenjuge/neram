@@ -2,7 +2,12 @@ import { homedir } from "node:os";
 import { dirname, join } from "node:path";
 import { mkdir, readFile, writeFile } from "node:fs/promises";
 
+import { z } from "zod";
+
 type WriteOptions = { merge?: boolean };
+
+// A client config file, or one section of it: a JSON object of any shape.
+const configSchema = z.record(z.string(), z.unknown());
 
 function targetPath(client: string): string | null {
   const home = homedir();
@@ -57,21 +62,26 @@ export async function writeMcpInstall(
     const human = `Unknown client "${target}". Supported for --write: claude-code, cursor, vscode, opencode, goose.`;
     return { human, json: { ok: false, client: target, error: human } };
   }
-  let existing: Record<string, unknown>;
+  let existing: z.infer<typeof configSchema>;
   try {
-    existing = JSON.parse(await readFile(path, "utf8")) as Record<string, unknown>;
+    const parsed = configSchema.safeParse(JSON.parse(await readFile(path, "utf8")));
+    if (!parsed.success) {
+      throw new Error("not a JSON object");
+    }
+    existing = parsed.data;
   } catch (error) {
     // Only a missing file starts from empty. A malformed or unreadable
     // config must never be silently replaced — the user could lose settings.
-    if ((error as NodeJS.ErrnoException)?.code === "ENOENT") {
+    if (error instanceof Error && "code" in error && error.code === "ENOENT") {
       existing = {};
     } else {
-      const human = `Refusing to overwrite ${path}: existing config is unreadable (${(error as Error)?.message ?? error}). Fix or back it up, then re-run.`;
+      const reason = error instanceof Error ? error.message : String(error);
+      const human = `Refusing to overwrite ${path}: existing config is unreadable (${reason}). Fix or back it up, then re-run.`;
       return { human, json: { ok: false, client: target, path, error: human } };
     }
   }
   const key = target === "vscode" ? "servers" : "mcpServers";
-  const current = (existing[key] as Record<string, unknown> | undefined) ?? {};
+  const current = configSchema.safeParse(existing[key]).data ?? {};
   if (!opts.merge && current["neram"]) {
     const human = `neram entry already exists in ${path}. Re-run with --merge to merge.`;
     return { human, json: { ok: false, client: target, path } };

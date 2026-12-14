@@ -4,9 +4,9 @@ import { join } from "node:path";
 
 import { Entry } from "@napi-rs/keyring";
 import { ConvexHttpClient } from "convex/browser";
-import { anyApi } from "convex/server";
+import { makeFunctionReference } from "convex/server";
 import open from "open";
-import * as z from "zod";
+import { z } from "zod";
 
 import { AgentError, createConvexApi } from "./agent.js";
 import type { NeramApi } from "./agent.js";
@@ -50,7 +50,10 @@ type Tokens = {
   refreshTokenExpiresAt: number;
 };
 
-const sleep = (ms: number) => new Promise((resolve) => setTimeout(resolve, ms));
+const sleep = (ms: number) =>
+  new Promise((resolve) => {
+    setTimeout(resolve, ms);
+  });
 
 async function ensureDir() {
   await mkdir(appDir(), { recursive: true, mode: 0o700 });
@@ -103,10 +106,10 @@ async function readCredentialsFile() {
 // The OS keychain on macOS and Windows. On Linux the keyring often lives only
 // as long as the login session (or the process tree) when no Secret Service
 // runs, so sessions there go to the chmod-600 file instead.
-const useKeyring = () => process.platform === "darwin" || process.platform === "win32";
+const keyringEnabled = () => process.platform === "darwin" || process.platform === "win32";
 
 function readKeyring() {
-  if (!useKeyring()) {
+  if (!keyringEnabled()) {
     return null;
   }
   try {
@@ -134,7 +137,7 @@ async function readSession(): Promise<Session | null> {
 
 async function writeSession(session: Session) {
   const value = JSON.stringify(session);
-  if (useKeyring() && (await readCredentialsFile()) === null) {
+  if (keyringEnabled() && (await readCredentialsFile()) === null) {
     try {
       const entry = new Entry(service, account);
       entry.setPassword(value);
@@ -184,7 +187,7 @@ async function withRefreshLock<T>(fn: () => Promise<T>): Promise<T> {
       await mkdir(lockDir());
       break;
     } catch (error) {
-      if ((error as NodeJS.ErrnoException).code !== "EEXIST") {
+      if (!(error instanceof Error && "code" in error && error.code === "EEXIST")) {
         throw error;
       }
       const info = await stat(lockDir()).catch(() => null);
@@ -221,6 +224,30 @@ type DeviceStart = {
   interval: number;
 };
 
+// The Convex functions this file calls, with the results the backend returns.
+const deviceAuthStart = makeFunctionReference<"mutation", { clientName: string }, DeviceStart>(
+  "deviceAuth:start",
+);
+const deviceAuthPoll = makeFunctionReference<"mutation", { deviceCode: string }, DevicePoll>(
+  "deviceAuth:poll",
+);
+const usersMe = makeFunctionReference<
+  "query",
+  Record<string, never>,
+  { email: string | null } | null
+>("users:me");
+const organizationsCurrent = makeFunctionReference<
+  "query",
+  Record<string, never>,
+  { organization: { name: string; slug: string }; membership: { role: string } }
+>("organizations:current");
+const refreshSession = makeFunctionReference<
+  "mutation",
+  { refreshToken: string },
+  { kind: "rotated"; tokens: Tokens } | { kind: "noSession" }
+>("auth:refreshSession");
+const signOut = makeFunctionReference<"mutation", { refreshToken: string }>("auth:signOut");
+
 export type LoginPrompt = Pick<
   DeviceStart,
   "userCode" | "verificationUri" | "verificationUriComplete"
@@ -233,8 +260,8 @@ export type LoginIdentity = {
 
 /** Default prompt: printed to stderr so `--json` output stays clean. */
 function printPrompt(prompt: LoginPrompt) {
-  console.error(
-    [
+  process.stderr.write(
+    `${[
       "To sign in, open this link and approve the code:",
       "",
       `  ${prompt.verificationUriComplete}`,
@@ -242,7 +269,7 @@ function printPrompt(prompt: LoginPrompt) {
       `  Code: ${prompt.userCode}`,
       "",
       "Waiting for approval…",
-    ].join("\n"),
+    ].join("\n")}\n`,
   );
 }
 
@@ -259,9 +286,9 @@ export async function login(
 ) {
   const config = await loadPublicConfig(overrides);
   const client = new ConvexHttpClient(config.convexUrl);
-  const started = (await client.mutation(anyApi.deviceAuth.start, {
+  const started = await client.mutation(deviceAuthStart, {
     clientName: `neram CLI on ${hostname()}`.slice(0, 80),
-  })) as DeviceStart;
+  });
   (options.onPrompt ?? printPrompt)(started);
   if (options.browser !== false) {
     void open(started.verificationUriComplete).catch(() => undefined);
@@ -277,9 +304,7 @@ export async function login(
     await sleep(interval);
     let result: DevicePoll;
     try {
-      result = (await client.mutation(anyApi.deviceAuth.poll, {
-        deviceCode: started.deviceCode,
-      })) as DevicePoll;
+      result = await client.mutation(deviceAuthPoll, { deviceCode: started.deviceCode });
     } catch {
       // A dropped request is retried at the next interval.
       continue;
@@ -306,13 +331,8 @@ export async function login(
 async function whoAmI(convexUrl: string, accessToken: string): Promise<LoginIdentity> {
   const client = new ConvexHttpClient(convexUrl);
   client.setAuth(accessToken);
-  const me = (await client.query(anyApi.users.me, {})) as {
-    email: string | null;
-  } | null;
-  const current = (await client.query(anyApi.organizations.current, {})) as {
-    organization: { name: string; slug: string };
-    membership: { role: string };
-  };
+  const me = await client.query(usersMe, {});
+  const current = await client.query(organizationsCurrent, {});
   return {
     user: { email: me?.email ?? undefined },
     organization: {
@@ -334,9 +354,9 @@ async function refresh(): Promise<Session> {
       return latest;
     }
     const client = new ConvexHttpClient(latest.config.convexUrl);
-    const result = (await client.mutation(anyApi.auth.refreshSession, {
+    const result = await client.mutation(refreshSession, {
       refreshToken: latest.refreshToken,
-    })) as { kind: "rotated"; tokens: Tokens } | { kind: "noSession" };
+    });
     if (result.kind !== "rotated") {
       throw new AgentError(
         "UNAUTHENTICATED",
@@ -425,7 +445,7 @@ export async function logout(): Promise<{
   let revocation: RevocationResult = "skipped";
   if (session) {
     try {
-      await new ConvexHttpClient(session.config.convexUrl).mutation(anyApi.auth.signOut, {
+      await new ConvexHttpClient(session.config.convexUrl).mutation(signOut, {
         refreshToken: session.refreshToken,
       });
       revocation = "succeeded";

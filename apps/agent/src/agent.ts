@@ -1,11 +1,12 @@
 import { ConvexHttpClient } from "convex/browser";
-import { anyApi } from "convex/server";
-import type * as z from "zod";
+import { anyApi, getFunctionName, makeFunctionReference } from "convex/server";
+import type { FunctionReference, FunctionType } from "convex/server";
+import type { z } from "zod";
 
 import type { commentSegmentSchema, projectRefSchema, taskRefSchema } from "./schemas.js";
 import { commentBodySchema, schemas } from "./schemas.js";
 import { createPlanningApi, createPlanningTools } from "./planning.js";
-import type { PlanningApi } from "./planning.js";
+import type { ConvexArgs, PlanningApi } from "./planning.js";
 import type {
   Activity,
   CommentPage,
@@ -31,6 +32,7 @@ export {
 } from "./schemas.js";
 
 const api = anyApi;
+type ConvexFunction = FunctionReference<FunctionType>;
 
 function iso(value?: number) {
   return value ? new Date(value).toISOString() : undefined;
@@ -228,16 +230,21 @@ export function createConvexApi(convexUrl: string, token: TokenProvider): NeramA
   async function auth() {
     client.setAuth(await resolveToken());
   }
-  async function query<T>(fn: unknown, args: Record<string, unknown>): Promise<T> {
+  // The backend's generated types live in another package, so each call names
+  // the result type it expects from the function it calls.
+  async function query<T>(fn: ConvexFunction, args: ConvexArgs): Promise<T> {
     await auth();
-    return client.query(fn as typeof api.projects.list, args) as Promise<T>;
+    return client.query(makeFunctionReference<"query", ConvexArgs, T>(getFunctionName(fn)), args);
   }
-  async function mutation<T>(fn: unknown, args: Record<string, unknown>): Promise<T> {
+  async function mutation<T>(fn: ConvexFunction, args: ConvexArgs): Promise<T> {
     await auth();
-    return client.mutation(fn as typeof api.tasks.create, args) as Promise<T>;
+    return client.mutation(
+      makeFunctionReference<"mutation", ConvexArgs, T>(getFunctionName(fn)),
+      args,
+    );
   }
   return {
-    ...createPlanningApi(api, { query, mutation }),
+    ...createPlanningApi<ConvexFunction>(api, { query, mutation }),
     projects: () => query<Array<Project>>(api.projects.list, {}),
     tasks: (projectId) => query<Array<Task>>(api.tasks.list, { projectId }),
     task: (taskId) => query<Task | null>(api.tasks.get, { taskId }),
@@ -490,7 +497,7 @@ export function createTools(neram: NeramApi) {
         dueDate: input.dueDate,
         // An empty string clears the assignee on the backend; omit the field
         // entirely to leave the current assignment untouched.
-        ...(input.clearAssignee ? { assigneeSubject: "" } : {}),
+        ...(input.clearAssignee ? { assigneeSubject: "" } : null),
       });
       return { taskId };
     },

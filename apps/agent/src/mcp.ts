@@ -7,12 +7,10 @@ import {
 } from "@modelcontextprotocol/server";
 import { StdioServerTransport } from "@modelcontextprotocol/server/stdio";
 import type { ToolAnnotations } from "@modelcontextprotocol/server";
-import * as z from "zod";
+import { z } from "zod";
 import { createConvexApi, createTools, outputSchemas, schemas, toAgentError } from "./agent.js";
 import type { NeramApi, TokenProvider } from "./agent.js";
 import { packageVersion } from "./version.js";
-
-type JsonObject = Record<string, unknown>;
 
 // Short guidance surfaced to the calling agent alongside the tool list.
 // Aligned with MCP 2026-07-28: stateless, header-routed, cacheable lists.
@@ -43,10 +41,22 @@ const destructive: ToolAnnotations = {
   destructiveHint: true,
 };
 
-function result(output: JsonObject) {
+function result(output: object) {
   return {
     content: [{ type: "text" as const, text: JSON.stringify(output, null, 2) }],
     structuredContent: output,
+  };
+}
+
+function resourceText(payload: unknown, uri: string) {
+  return {
+    contents: [
+      {
+        uri,
+        mimeType: "application/json",
+        text: JSON.stringify(payload, null, 2),
+      },
+    ],
   };
 }
 
@@ -65,7 +75,7 @@ export function createNeramMcpServer(client: NeramApi) {
     description: string,
     schema: Schema,
     annotations: ToolAnnotations,
-    run: (input: unknown) => Promise<JsonObject>,
+    run: (input: unknown) => Promise<object>,
     outputSchema?: Schema,
   ) =>
     server.registerTool(
@@ -75,7 +85,7 @@ export function createNeramMcpServer(client: NeramApi) {
         description,
         inputSchema: schema,
         annotations,
-        ...(outputSchema ? { outputSchema } : {}),
+        ...(outputSchema ? { outputSchema } : null),
       },
       async (input: unknown) => {
         // Surface tool errors as MCP results so the agent sees stable codes and the
@@ -514,15 +524,6 @@ export function createNeramMcpServer(client: NeramApi) {
   // --- Resources (MCP 2026-07-28 server concepts) ---------------------------
   // Read-only, application-driven context. Same canonical implementation as
   // the tools above so stdio and Streamable HTTP stay in sync.
-  const resourceText = (payload: unknown, uri: string) => ({
-    contents: [
-      {
-        uri,
-        mimeType: "application/json",
-        text: JSON.stringify(payload, null, 2),
-      },
-    ],
-  });
   server.registerResource(
     "workspace-status",
     "neram://workspace/status",
@@ -682,7 +683,7 @@ export function createNeramMcpServer(client: NeramApi) {
   );
 
   server.server.onerror = (error) => {
-    console.error(toAgentError(error).message);
+    process.stderr.write(`${toAgentError(error).message}\n`);
   };
   return server;
 }
@@ -702,6 +703,40 @@ export async function runStdioMcp(convexUrl: string, getToken: TokenProvider): P
   await server.connect(new StdioServerTransport());
 }
 
+/** The fields of one JSON-RPC message that the routing checks read. */
+type RpcFields = {
+  hasId: boolean;
+  id?: string | number;
+  jsonrpc?: string;
+  method?: string;
+  /** `params.name`: the tool name for tools/call, the prompt name for prompts/get. */
+  name?: string;
+  /** `params.uri`: the resource URI for resources/read. */
+  uri?: string;
+};
+
+function rpcFields(element: unknown): RpcFields {
+  if (typeof element !== "object" || element === null) {
+    return { hasId: false };
+  }
+  const params =
+    "params" in element && typeof element.params === "object" && element.params !== null
+      ? element.params
+      : {};
+  return {
+    hasId: "id" in element,
+    id:
+      "id" in element && (typeof element.id === "string" || typeof element.id === "number")
+        ? element.id
+        : undefined,
+    jsonrpc:
+      "jsonrpc" in element && typeof element.jsonrpc === "string" ? element.jsonrpc : undefined,
+    method: "method" in element && typeof element.method === "string" ? element.method : undefined,
+    name: "name" in params && typeof params.name === "string" ? params.name : undefined,
+    uri: "uri" in params && typeof params.uri === "string" ? params.uri : undefined,
+  };
+}
+
 /**
  * Validate 2026-07-28 Streamable HTTP routing headers when present.
  * Gateways route on Mcp-Method/Mcp-Name without body inspection; a mismatch
@@ -709,41 +744,26 @@ export async function runStdioMcp(convexUrl: string, getToken: TokenProvider): P
  * for project A can never execute as project B.
  */
 function mcpHeaderMismatch(
-  headers: { get(name: string): string | null } | Record<string, unknown>,
+  getHeader: (name: string) => string | null,
   body: unknown,
 ): string | null {
-  const get =
-    typeof (headers as { get?: unknown }).get === "function"
-      ? (name: string) => (headers as { get(n: string): string | null }).get(name)
-      : (name: string) => {
-          const v = (headers as Record<string, unknown>)[name.toLowerCase()];
-          return typeof v === "string" ? v : null;
-        };
-  const headerMethod = get("mcp-method");
-  const headerName = get("mcp-name");
+  const headerMethod = getHeader("mcp-method");
+  const headerName = getHeader("mcp-name");
   if (!headerMethod && !headerName) {
     return null;
   }
   // JSON-RPC batches carry one routing header pair for N elements, so every
   // element must agree with the headers — otherwise a batch labeled for one
   // operation could dispatch another.
-  const elements = Array.isArray(body) ? body : [body];
+  const elements: Array<unknown> = Array.isArray(body) ? body : [body];
   for (const element of elements) {
-    const payload = (element ?? {}) as {
-      method?: unknown;
-      params?: { name?: unknown; uri?: unknown };
-    };
-    if (headerMethod && typeof payload.method === "string" && headerMethod !== payload.method) {
-      return `Mcp-Method "${headerMethod}" does not match body method "${payload.method}".`;
+    const { method, name, uri } = rpcFields(element);
+    if (headerMethod && method !== undefined && headerMethod !== method) {
+      return `Mcp-Method "${headerMethod}" does not match body method "${method}".`;
     }
     // Mcp-Name carries the tool name for tools/call, the resource URI for
     // resources/read, or the prompt name for prompts/get.
-    const bodyName =
-      typeof payload.params?.name === "string"
-        ? payload.params.name
-        : typeof payload.params?.uri === "string"
-          ? payload.params.uri
-          : null;
+    const bodyName = name ?? uri ?? null;
     if (headerName && bodyName && headerName !== bodyName) {
       return `Mcp-Name "${headerName}" does not match body target "${bodyName}".`;
     }
@@ -751,17 +771,22 @@ function mcpHeaderMismatch(
   return null;
 }
 
+function isNotification(element: unknown) {
+  const fields = rpcFields(element);
+  return (
+    element !== null &&
+    typeof element === "object" &&
+    !fields.hasId &&
+    fields.jsonrpc === "2.0" &&
+    fields.method !== undefined
+  );
+}
+
 /** JSON-RPC notifications carry no id and must receive no response body. Only
  * well-formed notifications (jsonrpc "2.0" + string method, no id) take the
  * empty-response path — malformed id-less payloads fall through to rejection
  * so clients can diagnose the invalid request. */
 function isNotificationOnlyBody(body: unknown): boolean {
-  const isNotification = (element: unknown) =>
-    element !== null &&
-    typeof element === "object" &&
-    !("id" in element) &&
-    (element as { jsonrpc?: unknown }).jsonrpc === "2.0" &&
-    typeof (element as { method?: unknown }).method === "string";
   if (Array.isArray(body)) {
     return body.length > 0 && body.every(isNotification);
   }
@@ -775,33 +800,19 @@ function headerMismatchResponse(body: unknown, message: string) {
   // notifications (no ids) gets a single null-id error.
   if (Array.isArray(body)) {
     const ids = body
-      .map((element) =>
-        element !== null &&
-        typeof element === "object" &&
-        "id" in element &&
-        (typeof (element as { id: unknown }).id === "string" ||
-          typeof (element as { id: unknown }).id === "number")
-          ? (element as { id: string | number }).id
-          : null,
-      )
-      .filter((id): id is string | number => id !== null);
+      .map((element: unknown) => rpcFields(element).id)
+      .filter((id) => id !== undefined);
     if (ids.length > 0) {
       return JSON.stringify(ids.map((id) => ({ jsonrpc: "2.0", id, error })));
     }
     return JSON.stringify({ jsonrpc: "2.0", id: null, error });
   }
-  const id =
-    body !== null &&
-    typeof body === "object" &&
-    "id" in body &&
-    (typeof body.id === "string" || typeof body.id === "number" || body.id === null)
-      ? (body as { id: string | number | null }).id
-      : null;
+  const id = rpcFields(body).id ?? null;
   return JSON.stringify({ jsonrpc: "2.0", id, error });
 }
 
 export async function handleHttpMcp(
-  req: IncomingMessage & { body?: unknown; headers: Record<string, unknown> },
+  req: IncomingMessage & { body?: unknown },
   res: ServerResponse,
   client: NeramApi,
 ) {
@@ -820,7 +831,10 @@ export async function handleHttpMcp(
     );
     return;
   }
-  const mismatch = mcpHeaderMismatch(req.headers, req.body);
+  const mismatch = mcpHeaderMismatch((name) => {
+    const value = req.headers[name.toLowerCase()];
+    return typeof value === "string" ? value : null;
+  }, req.body);
   if (mismatch) {
     // A notification-only batch must not receive a response body: ack it.
     if (isNotificationOnlyBody(req.body)) {
@@ -869,7 +883,7 @@ export async function handleFetchMcp(request: Request, client: NeramApi): Promis
   } catch {
     body = undefined;
   }
-  const mismatch = mcpHeaderMismatch({ get: (name: string) => request.headers.get(name) }, body);
+  const mismatch = mcpHeaderMismatch((name) => request.headers.get(name), body);
   if (mismatch) {
     // A notification-only batch must not receive a response body: ack it.
     if (isNotificationOnlyBody(body)) {

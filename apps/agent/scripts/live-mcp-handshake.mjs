@@ -3,8 +3,9 @@
 // Spawns `node dist/cli.js mcp`, speaks real JSON-RPC over stdin/stdout,
 // and verifies the server stays alive and healthy even when unauthenticated.
 import { spawn } from "node:child_process";
-import { join, dirname } from "node:path";
-import { fileURLToPath } from "node:url";
+import { join } from "node:path";
+
+const log = (text) => process.stdout.write(`${text}\n`);
 
 const dist = process.env.NERAM_CLI || join(import.meta.dirname, "..", "dist", "cli.js");
 
@@ -37,7 +38,7 @@ function parseOut() {
     try {
       obj = JSON.parse(line);
     } catch {
-      console.log("NON-JSON ON STDOUT (protocol corruption!):", line);
+      log(`NON-JSON ON STDOUT (protocol corruption!): ${line}`);
       continue;
     }
     if (obj.id && pending.has(obj.id)) {
@@ -60,7 +61,7 @@ child.stdout.on("data", (d) => {
 const stderrChunks = [];
 child.stderr.on("data", (d) => stderrChunks.push(d.toString()));
 child.on("exit", (code) => {
-  console.log(`\n[process exited with code ${code}]`);
+  log(`\n[process exited with code ${code}]`);
 });
 
 const results = {};
@@ -72,9 +73,7 @@ try {
   });
   results.initialize = init.serverInfo ?? "ok";
 
-  await child.stdin.write(
-    JSON.stringify({ jsonrpc: "2.0", method: "notifications/initialized" }) + "\n",
-  );
+  child.stdin.write(JSON.stringify({ jsonrpc: "2.0", method: "notifications/initialized" }) + "\n");
 
   const tools = await send("tools/list");
   results.toolCount = tools.tools?.length ?? -1;
@@ -88,8 +87,8 @@ try {
 } catch (error) {
   results.error = String(error);
 } finally {
-  console.log(JSON.stringify(results, null, 2));
-  console.log("\n[stderr]", stderrChunks.join("").slice(0, 400) || "(clean)");
+  log(JSON.stringify(results, null, 2));
+  log(`\n[stderr] ${stderrChunks.join("").slice(0, 400) || "(clean)"}`);
   child.kill();
   process.exit(0);
 }

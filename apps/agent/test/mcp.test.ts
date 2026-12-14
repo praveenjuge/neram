@@ -2,6 +2,7 @@ import { readFileSync } from "node:fs";
 import { join } from "node:path";
 import { Client, InMemoryTransport } from "@modelcontextprotocol/client";
 import { describe, expect, test, vi } from "vite-plus/test";
+import { z } from "zod";
 
 import { AgentError, createConvexApi } from "../src/agent.js";
 import type { NeramApi } from "../src/agent.js";
@@ -140,7 +141,16 @@ async function connect(api: NeramApi) {
 
 function packageVersion() {
   const path = join(import.meta.dirname, "../package.json");
-  return JSON.parse(readFileSync(path, "utf8")).version as string;
+  return z.object({ version: z.string() }).parse(JSON.parse(readFileSync(path, "utf8"))).version;
+}
+
+const textResultSchema = z.object({
+  content: z.array(z.object({ type: z.literal("text"), text: z.string() })).min(1),
+});
+
+/** The text of a tool result's first content block. */
+function firstText(result: unknown) {
+  return textResultSchema.parse(result).content[0].text;
 }
 
 describe("neram mcp server", () => {
@@ -275,12 +285,10 @@ describe("neram mcp server", () => {
         arguments: { project: "agent" },
       });
       expect(result.isError).toBe(true);
-      const text = (result.content as Array<{ type: string; text: string }>)[0].text;
-      const payload = JSON.parse(text) as {
-        error: { code: string; details?: { matches?: Array<unknown> } };
-      };
-      expect(payload.error.code).toBe("AMBIGUOUS");
-      expect(payload.error.details?.matches).toBeDefined();
+      const payload: unknown = JSON.parse(firstText(result));
+      expect(payload).toMatchObject({
+        error: { code: "AMBIGUOUS", details: { matches: expect.anything() } },
+      });
     } finally {
       await client.close();
       await server.close();
@@ -300,7 +308,7 @@ describe("neram mcp server", () => {
         arguments: { name: "Launch" },
       });
       expect(result.isError).toBe(true);
-      const text = (result.content as Array<{ type: string; text: string }>)[0].text;
+      const text = firstText(result);
       expect(JSON.parse(text)).toMatchObject({
         error: { code: "FORBIDDEN", message: "Nope." },
       });
@@ -330,7 +338,7 @@ describe("neram mcp server", () => {
         arguments: {},
       });
       expect(result.isError).toBe(true);
-      const text = (result.content as Array<{ type: string; text: string }>)[0].text;
+      const text = firstText(result);
       expect(JSON.parse(text)).toMatchObject({
         error: { code: "UNAUTHENTICATED" },
       });
@@ -427,17 +435,15 @@ describe("neram mcp server", () => {
     });
     const rejected = await handleFetchMcp(mismatched, api);
     expect(rejected.status).toBe(400);
-    const payload = (await rejected.json()) as Array<{
-      jsonrpc: string;
-      id: number;
-      error: { code: number };
-    }>;
-    expect(payload).toHaveLength(1);
-    expect(payload[0]).toMatchObject({
-      jsonrpc: "2.0",
-      id: 1,
-      error: { code: -32_000 },
-    });
+    const payload: unknown = await rejected.json();
+    // An array matches only when its length matches too.
+    expect(payload).toMatchObject([
+      {
+        jsonrpc: "2.0",
+        id: 1,
+        error: { code: -32_000 },
+      },
+    ]);
 
     const matched = new Request("https://mcp.test/mcp", {
       method: "POST",
@@ -495,11 +501,7 @@ describe("neram mcp server", () => {
     });
     const rejected = await handleFetchMcp(malformed, api);
     expect(rejected.status).toBe(400);
-    const payload = (await rejected.json()) as {
-      jsonrpc: string;
-      id: null;
-      error: { code: number };
-    };
+    const payload: unknown = await rejected.json();
     expect(payload).toMatchObject({
       jsonrpc: "2.0",
       id: null,

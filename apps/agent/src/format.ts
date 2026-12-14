@@ -1,4 +1,6 @@
 import type { WorkspaceStatus } from "./agent-types.js";
+import type { AgentError } from "./errors.js";
+import type { claims } from "./session.js";
 
 /** How to reach the MCP server, surfaced in both human and JSON output. */
 export const MCP_INFO = {
@@ -10,21 +12,21 @@ export const MCP_INFO = {
 export type RevocationResult = "succeeded" | "skipped" | "failed";
 
 /** Minimal user shape (name, email) used for display. */
-type Claims = Record<string, unknown>;
+type Claims = ReturnType<typeof claims>;
 
 // Small, dependency-free TTY styling. When stdout is not a terminal (pipes,
 // CI, tests) these become no-ops, so machine-readable and test output stays
 // clean and deterministic.
-function useColor() {
+function colorEnabled() {
   return Boolean(process.stdout.isTTY) && !process.env.NO_COLOR;
 }
 
 function bold(text: string) {
-  return useColor() ? `\u001b[1m${text}\u001b[22m` : text;
+  return colorEnabled() ? `\u001b[1m${text}\u001b[22m` : text;
 }
 
 function dim(text: string) {
-  return useColor() ? `\u001b[2m${text}\u001b[22m` : text;
+  return colorEnabled() ? `\u001b[2m${text}\u001b[22m` : text;
 }
 
 function asString(value: unknown) {
@@ -443,7 +445,7 @@ export type DoctorReport =
         error: {
           code: string;
           message: string;
-          details?: Record<string, unknown>;
+          details?: AgentError["details"];
         };
       };
       mcp: { stdio: string; hosted: string };

@@ -183,7 +183,16 @@ describe("agent tools", () => {
 
   test("creates a task in the Inbox when no project is named", async () => {
     const api = fakeApi({
-      task: vi.fn(async () => ({ projectId: "pinbox" }) as never),
+      task: vi.fn(async () => ({
+        _id: "tc",
+        projectId: "pinbox",
+        title: "Buy milk",
+        status: "todo" as const,
+        totalSubtasks: 0,
+        completedSubtasks: 0,
+        activeCommentCount: 0,
+        updatedAt: 3,
+      })),
     });
     const output = await createTools(api).capture_task({ title: "Buy milk" });
     expect(output).toEqual({
@@ -391,7 +400,8 @@ describe("project mutation tools", () => {
     const api = fakeApi();
     // No projectId: the schema requires an explicit id since deletion purges tasks.
     await expect(
-      createTools(api).delete_project({ project: "Agent" } as never),
+      // @ts-expect-error -- the input is invalid on purpose: no projectId
+      createTools(api).delete_project({ project: "Agent" }),
     ).rejects.toBeDefined();
     expect(api.removeProject).not.toHaveBeenCalled();
   });
@@ -497,7 +507,8 @@ describe("Organization and Sprint tools", () => {
         organizationId: "org_1",
         organizationSlug: "acme",
         userId: "user_2",
-        confirm: false as never,
+        // @ts-expect-error -- the input is invalid on purpose: confirm must be true
+        confirm: false,
       }),
     ).rejects.toMatchObject({ issues: expect.any(Array) });
     expect(api.removeWorkspaceMember).not.toHaveBeenCalled();

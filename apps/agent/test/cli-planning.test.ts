@@ -1,9 +1,10 @@
 import { Command } from "commander";
 import { expect, test, vi } from "vite-plus/test";
+import type { Mock } from "vite-plus/test";
 
 import { registerPlanningCommands } from "../src/cli-planning.js";
 
-function setup(tools: Record<string, unknown>) {
+function setup(tools: Record<string, Mock>) {
   const program = new Command();
   program.exitOverride();
   const emit = vi.fn();

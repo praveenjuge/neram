@@ -1,4 +1,5 @@
-import type * as z from "zod";
+import type { Value } from "convex/values";
+import type { z } from "zod";
 
 import { AgentError } from "./errors.js";
 import { schemas } from "./schemas.js";
@@ -106,11 +107,15 @@ export type PlanningApi = {
   endSprint(args: { confirm: boolean }): Promise<string>;
 };
 
-type Call = <T>(fn: unknown, args: Record<string, unknown>) => Promise<T>;
+/** Arguments for a Convex query or mutation. */
+export type ConvexArgs = Record<string, Value | undefined>;
 
-export function createPlanningApi(
-  api: Record<string, Record<string, unknown>>,
-  calls: { query: Call; mutation: Call },
+type Call<Ref> = <T>(fn: Ref, args: ConvexArgs) => Promise<T>;
+
+/** `Ref` is however the caller names a Convex function, such as `anyApi` entries. */
+export function createPlanningApi<Ref>(
+  api: Record<string, Record<string, Ref>>,
+  calls: { query: Call<Ref>; mutation: Call<Ref> },
 ): PlanningApi {
   return {
     currentWorkspace: () => calls.query(api.organizations.current, {}),

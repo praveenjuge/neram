@@ -10,6 +10,7 @@ on:
       - "apps/agent/vite.config.ts"
       - "packages/convex/convex/_generated/**"
       - "bun.lock"
+      - ".node-version"
       - ".github/workflows/publish-cli.yml"
   workflow_dispatch:
 
@@ -22,21 +23,17 @@ jobs:
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v7
-      - uses: oven-sh/setup-bun@v2
+      - uses: voidzero-dev/setup-vp@v1.22.1
         with:
-          bun-version: 1.3.14
-      - uses: actions/setup-node@v6
-        with:
-          node-version: 24
+          node-version-file: .node-version
+          cache: true
           registry-url: https://registry.npmjs.org/
       - run: npm install -g npm@latest
-      - run: bun install --frozen-lockfile
-      # Vite+ runs format, lint and type checks, tests and the package build.
-      - run: bunx vp check
+      - run: vp check
         working-directory: apps/agent
-      - run: bunx vp test run
+      - run: vp test run
         working-directory: apps/agent
-      - run: bunx vp pack
+      - run: vp pack
         working-directory: apps/agent
       - name: Publish when package.json version is new
         working-directory: apps/agent
