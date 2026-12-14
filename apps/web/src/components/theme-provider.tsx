@@ -15,7 +15,7 @@ type ThemeProviderState = {
   setTheme: (theme: Theme) => void;
 };
 
-const THEME_VALUES: Array<Theme> = new Set(["dark", "light", "system"]);
+const THEME_VALUES = new Set<string | undefined>(["dark", "light", "system"]);
 
 function isTheme(value: string | undefined): value is Theme {
   return THEME_VALUES.has(value);

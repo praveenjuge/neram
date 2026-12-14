@@ -114,7 +114,7 @@ export function useQueryWithStatus<Query extends FunctionReference<"query">>(
   const enabled = useContext(QueriesEnabledContext);
   const scope = useParams({ strict: false }).organizationSlug ?? "_";
   const skip = args[0] === "skip";
-  const liveArgs = enabled && !skip ? args : ["skip"];
+  const liveArgs = (enabled && !skip ? args : ["skip"]) as OptionalRestArgsOrSkip<Query>;
   const live = useCachedQuery(query, ...liveArgs);
   const name = getFunctionName(query);
   const argsKey = skip ? null : JSON.stringify(args[0] ?? {});

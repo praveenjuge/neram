@@ -20,7 +20,6 @@ import { lazy, Suspense, useMemo, useRef, useState } from "react";
 import type { ReactNode } from "react";
 
 import { api } from "@neram/convex/api";
-import type { Id } from "@neram/convex/data-model";
 import { Dialog, DialogContent, DialogTitle } from "@/components/ui/dialog";
 import { ProjectIcon } from "@/lib/project-icons";
 import { getProjectColorText } from "@/lib/project-colors";
