@@ -139,7 +139,7 @@ Neram includes a workspace-first agent package at `apps/agent`.
 
 ```bash
 bun install --frozen-lockfile
-bun --cwd apps/agent run build
+bunx vp run --filter neram build
 neram login
 neram workspace current --json
 neram workspace switch
