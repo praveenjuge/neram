@@ -5,17 +5,7 @@ import type { Doc } from "./_generated/dataModel";
 import { internalMutation, mutation } from "./_generated/server";
 import type { MutationCtx } from "./_generated/server";
 import { caller } from "./model";
-import { removeMember } from "./organizations";
-
-// Deleting an account (App Store guideline 5.1.1(v) asks for it in the app).
-//
-// - A workspace the person is the only member of is deleted with everything
-//   in it (removing the last member starts the workspace purge).
-// - In a shared workspace where they are the only admin, the longest-standing
-//   other member becomes admin first, so the team keeps its work.
-// - Their comments, activity, Sprint history and finished tasks stay, but
-//   every copy of their email in them reads DELETED_NAME instead.
-// - Their sessions, verified emails and user row are deleted.
+import { removeMemberAndDeleteEmptyWorkspace } from "./organizations";
 
 export const DELETED_NAME = "Deleted user";
 const TASK_BATCH = 20;
@@ -46,12 +36,16 @@ export const deleteAccount = mutation({
   handler: async (ctx) => {
     const who = await caller(ctx);
     const { user } = who;
-    const key = who.userId;
 
-    const memberships = await ctx.db
-      .query("organizationMembers")
-      .withIndex("by_user", (q) => q.eq("userId", key))
-      .take(500);
+    const memberships = [];
+    for (const key of who.keys) {
+      memberships.push(
+        ...(await ctx.db
+          .query("organizationMembers")
+          .withIndex("by_user", (q) => q.eq("userId", key))
+          .take(500)),
+      );
+    }
     for (const membership of memberships) {
       const others = await ctx.db
         .query("organizationMembers")
@@ -59,14 +53,15 @@ export const deleteAccount = mutation({
         .take(2);
       const shared = others.length > 1;
       await handOverAdmin(ctx, membership);
-      await removeMember(ctx, membership.organizationId, key);
-      // A solo workspace is purged, so there is nothing left to rename.
+      await removeMemberAndDeleteEmptyWorkspace(ctx, membership.organizationId, who.keys);
       if (shared) {
-        await ctx.scheduler.runAfter(0, internal.account.anonymize, {
-          organizationId: membership.organizationId,
-          userKey: key,
-          phase: "tasks",
-        });
+        for (const key of who.keys) {
+          await ctx.scheduler.runAfter(0, internal.account.anonymize, {
+            organizationId: membership.organizationId,
+            userKey: key,
+            phase: "tasks",
+          });
+        }
       }
     }
 
@@ -94,7 +89,6 @@ export const deleteAccount = mutation({
   },
 });
 
-/** Replace each mention of `key` in a comment body with DELETED_NAME. */
 export function scrubMentions(comment: Doc<"taskComments">, key: string) {
   if (!comment.mentions.some((mention) => mention.subject === key)) {
     return null;

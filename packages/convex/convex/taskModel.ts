@@ -20,7 +20,6 @@ export async function requireTaskAccess(
   return { ...access, task };
 }
 
-/** Bump the task and its project's updatedAt in one shared timestamp. */
 export async function touchTask(ctx: MutationCtx, task: Doc<"tasks">) {
   const now = Date.now();
   await ctx.db.patch(task._id, { updatedAt: now });
@@ -40,8 +39,6 @@ const ZERO_TASK_COUNTS: TaskCounts = {
   activeCommentCount: 0,
 };
 
-// Shared public task shape. The base form is the project board payload; adding
-// the project's display fields yields the cross-project / sprint payloads.
 const taskBase = {
   _id: v.id("tasks"),
   _creationTime: v.number(),
@@ -71,7 +68,6 @@ export const taskWithProjectValidator = v.object({
   projectColor: v.optional(v.string()),
 });
 
-/** The board/list task payload without project display fields. */
 export function publicTask(taskDoc: Doc<"tasks">, counts: TaskCounts) {
   return {
     _id: taskDoc._id,
@@ -92,7 +88,6 @@ export function publicTask(taskDoc: Doc<"tasks">, counts: TaskCounts) {
   };
 }
 
-/** The cross-project payload with the parent project's display fields. */
 export async function publicTaskWithProject(
   ctx: QueryCtx | MutationCtx,
   taskDoc: Doc<"tasks">,

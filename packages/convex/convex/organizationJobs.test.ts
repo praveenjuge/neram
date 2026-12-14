@@ -8,7 +8,6 @@ import type { TestConvex } from "../test-utils/organization";
 
 const modules = import.meta.glob("./**/*.ts");
 
-/** Stand-in for the removed `organizationJobs.running` debug query. */
 async function runningJob(t: TestConvex, kind: "member_cleanup" | "workspace_deletion") {
   const jobs = await t.run(async (ctx) => {
     const rows: Array<Doc<"organizationJobs">> = [];
@@ -161,10 +160,17 @@ test("member removal unassigns open work and preserves completed attribution", a
   expect(job).not.toBeNull();
   await t.mutation(internal.organizationJobs.cleanupMember, { jobId: job!._id });
 
+  const memberId = await t.run(async (ctx) => {
+    const user = await ctx.db
+      .query("users")
+      .withIndex("by_legacy_clerk_user_id", (q) => q.eq("legacyClerkUserId", "user_member"))
+      .unique();
+    return user?._id;
+  });
   const tasks = await admin.query(api.tasks.list, { projectId });
   expect(tasks.find((task) => task._id === openTask)).not.toHaveProperty("assigneeSubject");
   expect(tasks.find((task) => task._id === completedTask)).toMatchObject({
-    assigneeSubject: "user_member",
+    assigneeSubject: memberId,
     assigneeName: "Bob",
   });
 });
@@ -191,7 +197,6 @@ test("workspace deletion drains task children before the workspace", async () =>
     confirm: true,
   });
   await drainDeletion(t);
-  // The tasks phase drains children via the shared scheduled purger; drive it.
   await t.mutation(internal.tasks.purgeTaskData, { taskId });
 
   const remaining = await t.run(async (ctx) => ({

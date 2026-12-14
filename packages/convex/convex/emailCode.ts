@@ -2,62 +2,27 @@ import { createFunctionHandle } from "convex/server";
 import { v } from "convex/values";
 
 import { components, internal } from "./_generated/api";
+import type { Doc } from "./_generated/dataModel";
 import { env, internalMutation, mutation } from "./_generated/server";
 import type { MutationCtx } from "./_generated/server";
-import { SESSION_TTL } from "./auth";
+import { signInClaims, startSessionForVerifiedUser } from "./auth";
+import type { SessionTokens } from "./auth";
 import { emailFrom, siteUrl } from "./email";
 import { randomToken, sha256 } from "./tokens";
 
-// Sign-in with a 6-digit emailed code, for the apps.
-//
-// Convex Auth only sends links, so this rides on its email challenge: the
-// challenge is started as for a link, but its email goes to `deliverCode`,
-// which keeps the link's code here and emails a 6-digit code instead. The
-// right 6 digits, together with the secret `send` gave the device, unlock the
-// link's code, and the sign-in completes exactly as a link would, so new
-// addresses get an account and a verified address the same way.
-//
-// A code works for 10 minutes, on the device that asked for it, for at most
-// MAX_ATTEMPTS guesses. An address gets at most MAX_SENDS_PER_HOUR codes.
-//
-// App Review: the demo address (REVIEW_EMAIL) gets no email; its code is the
-// fixed 6-digit REVIEW_CODE, under the same limits. The account must exist
-// already: sign in as REVIEW_EMAIL once and set up its workspace by hand.
-
-const METHOD_NAME = "emailCode";
 const PURPOSE = "neram/emailCode/signIn";
 const TTL_MS = 10 * 60 * 1000;
 const MAX_ATTEMPTS = 5;
 const MAX_SENDS_PER_HOUR = 10;
 const HOUR_MS = 60 * 60 * 1000;
 
-const claims = { method: METHOD_NAME, profile: {} };
-
-type Tokens = {
-  accessToken: string;
-  refreshToken: string;
-  refreshTokenExpiresAt: number;
-  userId: string;
-};
 type SendResult = { success: true; deviceSecret: string } | { success: false; message: string };
-type VerifyResult = { success: true; tokens: Tokens } | { success: false; message: string };
-
-/** A session for a user, as Convex Auth's methods make one. */
-async function completeSignIn(ctx: MutationCtx, userId: string): Promise<Tokens> {
-  return await ctx.runMutation(components.auth.public._internal_dangerous_signIn, {
-    claims,
-    componentPath: "authEmail",
-    userId,
-    onSignInHandle: await createFunctionHandle(internal.users.onSignIn),
-    ...SESSION_TTL,
-  });
-}
+type VerifyResult = { success: true; tokens: SessionTokens } | { success: false; message: string };
 
 export function normalizeEmail(email: string) {
   return email.trim().normalize("NFC").toLowerCase();
 }
 
-/** A uniformly random 6-digit code. */
 export function sixDigitCode() {
   const limit = Math.floor(2 ** 32 / 1_000_000) * 1_000_000;
   const value = new Uint32Array(1);
@@ -85,18 +50,27 @@ async function sendsInLastHour(ctx: MutationCtx, email: string) {
   return recent.filter((row) => row._creationTime > Date.now() - HOUR_MS).length;
 }
 
+export function isReviewCode(row: Doc<"emailCodes">) {
+  return row.kind === "review" || (row.kind === undefined && row.linkCode === undefined);
+}
+
+export function isUsedUp(row: Doc<"emailCodes">) {
+  return row.state === "used" || row.attempts >= MAX_ATTEMPTS;
+}
+
 async function insertCode(
   ctx: MutationCtx,
-  row: { email: string; code: string; linkCode?: string },
+  row: { email: string; code: string } & ({ kind: "review" } | { kind: "email"; linkCode: string }),
 ) {
   const id = await ctx.db.insert("emailCodes", {
     email: row.email,
     codeHash: await sha256(row.code),
-    linkCode: row.linkCode,
+    linkCode: row.kind === "email" ? row.linkCode : undefined,
+    kind: row.kind,
+    state: "pending",
     attempts: 0,
     expiresAt: Date.now() + TTL_MS,
   });
-  // Kept an hour, so the send limit can count it.
   await ctx.scheduler.runAfter(HOUR_MS, internal.emailCode.remove, { id });
   return id;
 }
@@ -106,7 +80,6 @@ const sendResult = v.union(
   v.object({ success: v.literal(false), message: v.string() }),
 );
 
-/** Emails a 6-digit sign-in code, and returns the secret this device keeps. */
 export const send = mutation({
   args: { email: v.string() },
   returns: sendResult,
@@ -122,12 +95,14 @@ export const send = mutation({
     const review = reviewConfig();
     if (review !== null && email === review.email) {
       const deviceSecret = randomToken(32);
-      const id = await insertCode(ctx, { email, code: review.code });
+      const id = await insertCode(ctx, { email, code: review.code, kind: "review" });
       await ctx.db.patch(id, { deviceSecretHash: await sha256(deviceSecret) });
       return { success: true as const, deviceSecret };
     }
 
-    const sendEmailHandle: string = await createFunctionHandle(internal.emailCode.deliverCode);
+    const sendEmailHandle: string = await createFunctionHandle(
+      internal.emailCode.sendCodeInsteadOfMagicLink,
+    );
     const started = await ctx.runMutation(components.authEmail.challenge.custom.start, {
       email: args.email,
       purpose: PURPOSE,
@@ -155,7 +130,6 @@ export const send = mutation({
             : "Enter a valid email address.",
       };
     }
-    // `deliverCode` stored the code in this same transaction.
     const row = await ctx.db
       .query("emailCodes")
       .withIndex("by_email", (q) => q.eq("email", email))
@@ -171,11 +145,7 @@ export const send = mutation({
   },
 });
 
-/**
- * The email challenge's sender (it takes the Resend component's arguments).
- * Keeps the link's code and emails a 6-digit code in its place.
- */
-export const deliverCode = internalMutation({
+export const sendCodeInsteadOfMagicLink = internalMutation({
   args: {
     from: v.string(),
     to: v.array(v.string()),
@@ -186,14 +156,19 @@ export const deliverCode = internalMutation({
   },
   returns: v.string(),
   handler: async (ctx, args) => {
-    const link = /(https?:\/\/\S+)/.exec(args.text ?? "")?.[1];
-    const linkCode = link ? new URL(link).searchParams.get("code") : null;
+    const magicLink = /(https?:\/\/\S+)/.exec(args.text ?? "")?.[1];
+    const magicLinkCode = magicLink ? new URL(magicLink).searchParams.get("code") : null;
     const to = args.to[0];
-    if (!linkCode || !to) {
-      throw new Error("The challenge email had no link");
+    if (!magicLinkCode || !to) {
+      throw new Error("The magic link email had no link");
     }
     const code = sixDigitCode();
-    await insertCode(ctx, { email: normalizeEmail(to), code, linkCode });
+    await insertCode(ctx, {
+      email: normalizeEmail(to),
+      code,
+      kind: "email",
+      linkCode: magicLinkCode,
+    });
     const id: string = await ctx.scheduler.runAfter(0, internal.email.deliver, {
       from: args.from,
       to: [to],
@@ -230,7 +205,6 @@ const verifyResult = v.union(
   v.object({ success: v.literal(false), message: v.string() }),
 );
 
-/** Signs in with the emailed code and this device's secret. */
 export const verify = mutation({
   args: { email: v.string(), code: v.string(), deviceSecret: v.string() },
   returns: verifyResult,
@@ -248,7 +222,7 @@ export const verify = mutation({
       !row ||
       row.email !== normalizeEmail(args.email) ||
       row.expiresAt <= Date.now() ||
-      row.attempts >= MAX_ATTEMPTS
+      isUsedUp(row)
     ) {
       return expired;
     }
@@ -263,19 +237,20 @@ export const verify = mutation({
           }
         : { success: false as const, message: "That code isn't right." };
     }
-    // Used up; the row stays until `remove` for the send limit.
-    await ctx.db.patch(row._id, { attempts: MAX_ATTEMPTS });
+    await ctx.db.patch(row._id, { state: "used" });
 
-    if (row.linkCode === undefined) {
-      // The App Review demo account.
+    if (isReviewCode(row)) {
       const found = await ctx.runMutation(components.authEmail.verifiedEmails.lookupEmail, {
         email: row.email,
       });
       if (!found.success) {
         return expired;
       }
-      const signedIn = await completeSignIn(ctx, found.userId);
+      const signedIn = await startSessionForVerifiedUser(ctx, found.userId, "emailCode");
       return { success: true as const, tokens: signedIn };
+    }
+    if (row.linkCode === undefined) {
+      return expired;
     }
 
     const claim = {
@@ -294,7 +269,7 @@ export const verify = mutation({
       const { userId } = await ctx.runMutation(
         components.auth.public._internal_dangerous_signUpWithoutSession,
         {
-          claims,
+          claims: signInClaims("emailCode"),
           createUserHandle: await createFunctionHandle(internal.users.createUser),
         },
       );
@@ -305,7 +280,7 @@ export const verify = mutation({
       if (!recorded.success) {
         throw new Error(`Couldn't record the address: ${recorded.userError.error}`);
       }
-      const signedIn = await completeSignIn(ctx, userId);
+      const signedIn = await startSessionForVerifiedUser(ctx, userId, "emailCode");
       return { success: true as const, tokens: signedIn };
     }
     const complete = await ctx.runMutation(components.authEmail.challenge.custom.complete, {
@@ -315,7 +290,7 @@ export const verify = mutation({
     if (!complete.success || complete.emailOwnerId === null) {
       return expired;
     }
-    const signedIn = await completeSignIn(ctx, complete.emailOwnerId);
+    const signedIn = await startSessionForVerifiedUser(ctx, complete.emailOwnerId, "emailCode");
     return { success: true as const, tokens: signedIn };
   },
 });

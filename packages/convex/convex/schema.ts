@@ -3,8 +3,6 @@ import { v } from "convex/values";
 
 export const status = v.union(v.literal("todo"), v.literal("inProgress"), v.literal("done"));
 
-// Kinds of feed entries fanned out to a project's members. Kept here so both
-// the schema and the activity helpers share a single source of truth.
 export const activityType = v.union(
   v.literal("task.created"),
   v.literal("task.moved"),
@@ -47,11 +45,14 @@ export const organizationActivityType = v.union(
   v.literal("sprint.started"),
   v.literal("sprint.ended"),
   v.literal("sprint.duration_changed"),
-  // Legacy activity types remain readable while existing history is retained.
   v.literal("sprint.rolled_over"),
   v.literal("sprint.early_closed"),
   v.literal("sprint.cadence_changed"),
 );
+
+export const emailCodeKind = v.union(v.literal("email"), v.literal("review"));
+
+export const emailCodeState = v.union(v.literal("pending"), v.literal("used"));
 
 export default defineSchema({
   projects: defineTable({
@@ -61,15 +62,11 @@ export default defineSchema({
     color: v.optional(v.string()),
     createdAt: v.number(),
     updatedAt: v.number(),
-    // When set, the project is hidden from active lists until restored.
     archivedAt: v.optional(v.number()),
-    // Denormalized task counters, kept in sync by the task mutations.
     taskCount: v.number(),
     todoCount: v.number(),
     inProgressCount: v.number(),
     doneCount: v.number(),
-    // The workspace's Inbox: where a task goes when it's added without a
-    // project. Made on first use; at most one unarchived Inbox per workspace.
     inbox: v.optional(v.literal(true)),
   })
     .index("by_organization_archived_updated", ["organizationId", "archivedAt", "updatedAt"])
@@ -81,22 +78,15 @@ export default defineSchema({
     description: v.optional(v.string()),
     dueDate: v.optional(v.string()),
     status,
-    // The member the task is assigned to, if any. Subject is the canonical
-    // identity key; the denormalized name is shown on cards without a lookup.
     assigneeSubject: v.optional(v.string()),
     assigneeName: v.optional(v.string()),
-    // A task can belong to the one active Sprint, or to the Backlog when unset.
-    // Closed Sprint truth lives in sprintTaskEntries and is never rewritten.
     currentSprintId: v.optional(v.id("sprints")),
     completedAt: v.optional(v.number()),
-    // Fractional sort key for ordering within a column. New tasks append at the
-    // end; drag-to-reorder writes a value between its neighbors.
     position: v.number(),
     createdAt: v.number(),
     updatedAt: v.number(),
   })
     .index("by_organization_and_updated_at", ["organizationId", "updatedAt"])
-    // My tasks: one person's tasks in a workspace, most recently updated first.
     .index("by_organization_and_assigneeSubject_and_updatedAt", [
       "organizationId",
       "assigneeSubject",
@@ -148,8 +138,6 @@ export default defineSchema({
     .index("by_organization_id", ["organizationId"])
     .index("by_slug", ["slug"]),
 
-  // Workspace membership, checked on every call, so a removed member loses
-  // access at once.
   organizationMembers: defineTable({
     organizationId: v.string(),
     membershipId: v.string(),
@@ -168,7 +156,6 @@ export default defineSchema({
 
   organizationSettings: defineTable({
     organizationId: v.string(),
-    // Canonical duration for newly started Sprints. "open" has no end date.
     sprintDuration: v.union(v.literal(1), v.literal(2), v.literal(4), v.literal("open")),
     nextSprintNumber: v.number(),
     currentSprintId: v.optional(v.id("sprints")),
@@ -181,8 +168,6 @@ export default defineSchema({
   sprints: defineTable({
     organizationId: v.string(),
     number: v.number(),
-    // Optional display name. Falls back to "Sprint {number}" when unset so
-    // existing rows and auto-created Sprints still read sensibly.
     name: v.optional(v.string()),
     goal: v.optional(v.string()),
     state: sprintState,
@@ -201,9 +186,6 @@ export default defineSchema({
     .index("by_organization_and_state", ["organizationId", "state"])
     .index("by_state_and_ends_at", ["state", "endsAt"]),
 
-  // Rows are never deleted or reassigned to another Sprint. Lifecycle fields
-  // are filled as work is removed, credited, or carried so closed history stays
-  // immutable even when the live task later changes or is deleted.
   sprintTaskEntries: defineTable({
     organizationId: v.string(),
     sprintId: v.id("sprints"),
@@ -235,8 +217,6 @@ export default defineSchema({
   sprintRolloverJobs: defineTable({
     organizationId: v.string(),
     closingSprintId: v.id("sprints"),
-    // Unset when the active Sprint ends with nothing scheduled after it: the
-    // Sprint simply closes and the workspace has no active Sprint.
     status: v.union(v.literal("running"), v.literal("completed"), v.literal("failed")),
     phase: v.union(
       v.literal("promote_upcoming"),
@@ -283,27 +263,16 @@ export default defineSchema({
     createdAt: v.number(),
   }).index("by_organization_and_created_at", ["organizationId", "createdAt"]),
 
-  // App users of Convex Auth. A user imported from Clerk, Neram's former auth
-  // provider, keeps its old user id in `legacyClerkUserId`, and that id stays
-  // the user's key everywhere Neram stores one (members, assignees, comments,
-  // activity), so no stored data has to be rewritten. New users are keyed by
-  // their document id.
   users: defineTable({
-    // No longer used: Neram shows people by email. Kept so older documents
-    // still validate; `migrations:namesToEmails` clears it.
     name: v.optional(v.string()),
-    // A copy of the primary verified address of the email component.
     email: v.optional(v.string()),
     imageUrl: v.optional(v.string()),
     legacyClerkUserId: v.optional(v.string()),
-    // The workspace a new session opens in: the one the user last chose.
     lastOrganizationId: v.optional(v.string()),
     createdAt: v.number(),
     updatedAt: v.number(),
   }).index("by_legacy_clerk_user_id", ["legacyClerkUserId"]),
 
-  // The workspace each session works in: an access token names only its
-  // session.
   sessionWorkspaces: defineTable({
     sessionId: v.string(),
     userId: v.id("users"),
@@ -313,14 +282,10 @@ export default defineSchema({
     .index("by_session", ["sessionId"])
     .index("by_user", ["userId"]),
 
-  // Sign-ins started by the CLI with a device code. The CLI holds the device
-  // code (stored only as a hash); a signed-in person approves the short user
-  // code in the browser and picks the workspace the new session opens in.
   deviceAuthorizations: defineTable({
     deviceCodeHash: v.string(),
     userCode: v.string(),
     clientName: v.string(),
-    /** The Neram app: after approval the page opens neram://auth. */
     returnToApp: v.optional(v.boolean()),
     status: v.union(v.literal("pending"), v.literal("approved"), v.literal("denied")),
     userId: v.optional(v.id("users")),
@@ -332,22 +297,19 @@ export default defineSchema({
     .index("by_device_code_hash", ["deviceCodeHash"])
     .index("by_user_code", ["userCode"]),
 
-  // 6-digit sign-in codes (see emailCode.ts). The code and the device's
-  // secret are stored only as hashes; `linkCode` is the Convex Auth link the
-  // code stands for, absent for the App Review demo account.
   emailCodes: defineTable({
     email: v.string(),
     codeHash: v.string(),
     deviceSecretHash: v.optional(v.string()),
     linkCode: v.optional(v.string()),
+    kind: v.optional(emailCodeKind),
+    state: v.optional(emailCodeState),
     attempts: v.number(),
     expiresAt: v.number(),
   })
     .index("by_email", ["email"])
     .index("by_device_secret_hash", ["deviceSecretHash"]),
 
-  // Email invitations to a workspace. Only a hash of the emailed token is
-  // stored, and accepting needs a verified address equal to `email`.
   workspaceInvitations: defineTable({
     organizationId: v.string(),
     email: v.string(),
@@ -363,9 +325,6 @@ export default defineSchema({
     .index("by_organization_and_email", ["organizationId", "email"])
     .index("by_token_hash", ["tokenHash"]),
 
-  // Users imported from Clerk, waiting for their first sign-in since the move.
-  // Signing in with a verified address equal to `email` links the user to
-  // `clerkUserId`, which stays their key; the row is then deleted.
   clerkImports: defineTable({
     clerkUserId: v.string(),
     // Normalized like the email component: trimmed, lowercase, NFC.
@@ -375,6 +334,16 @@ export default defineSchema({
     updatedAt: v.number(),
   }).index("by_email", ["email"]),
 
+  migrationRuns: defineTable({
+    name: v.string(),
+    dryRun: v.boolean(),
+    status: v.union(v.literal("running"), v.literal("done")),
+    tables: v.array(v.object({ table: v.string(), changed: v.number(), skipped: v.number() })),
+    startedAt: v.number(),
+    updatedAt: v.number(),
+    finishedAt: v.optional(v.number()),
+  }),
+
   organizationJobs: defineTable({
     organizationId: v.string(),
     kind: v.union(v.literal("member_cleanup"), v.literal("workspace_deletion")),
@@ -383,7 +352,6 @@ export default defineSchema({
     targetUserId: v.optional(v.string()),
     cursor: v.optional(v.string()),
     confirmationSlug: v.optional(v.string()),
-    // Set on deletions Clerk started, before Clerk was removed.
     externalDeletion: v.optional(v.boolean()),
     error: v.optional(v.string()),
     createdAt: v.number(),

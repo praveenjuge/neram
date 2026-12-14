@@ -222,8 +222,6 @@ test("moving Backlog work to Todo during a Sprint keeps it in Backlog", async ()
     projectId,
     title: "Started last Sprint",
   });
-  // Starting work joins the Sprint; ending it returns the task to Backlog,
-  // still In Progress.
   await alice.mutation(api.tasks.move, { taskId, status: "inProgress" });
   await finishClose(alice, await alice.mutation(api.sprints.end, { confirm: true }));
   await alice.mutation(api.sprints.start, {});
@@ -245,7 +243,6 @@ test("a task placed in the Sprint without an entry can still leave it", async ()
     projectId,
     title: "Stranded",
   });
-  // The state older code could leave behind: placed, but never entered.
   await alice.run(async (ctx) => {
     await ctx.db.patch(taskId, { currentSprintId: sprintId });
   });
@@ -273,7 +270,6 @@ test("ending a Sprint returns tasks placed without an entry to Backlog", async (
   await finishClose(alice, await alice.mutation(api.sprints.end, { confirm: true }));
 
   expect((await alice.query(api.sprints.backlog, {})).map((task) => task._id)).toContain(taskId);
-  // It was never committed work, so it doesn't count toward the closed Sprint.
   const history = await alice.query(api.sprints.history, page);
   expect(history.page[0]).toMatchObject({ baselineCount: 0 });
 });
@@ -306,7 +302,6 @@ test("ending a Sprint releases more stranded tasks than fit in one batch", async
   const projectId = await alice.mutation(api.projects.create, {
     name: "Product",
   });
-  // One more than a batch, so finalize has to run twice before it completes.
   const taskIds: Array<Id<"tasks">> = [];
   for (let index = 0; index < 101; index += 1) {
     taskIds.push(
@@ -352,7 +347,6 @@ test("re-linking an entered task waits while a Sprint closes", async () => {
   await alice.run(async (ctx) => {
     await ctx.db.patch(taskId, { currentSprintId: undefined });
   });
-  // Start closing without letting the close job run.
   await alice.mutation(api.sprints.end, { confirm: true });
 
   await expect(alice.mutation(api.sprints.plan, { taskIds: [taskId] })).rejects.toThrow(

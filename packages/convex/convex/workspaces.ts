@@ -1,3 +1,4 @@
+import type { WithoutSystemFields } from "convex/server";
 import { ConvexError, v } from "convex/values";
 
 import { components } from "./_generated/api";
@@ -6,15 +7,12 @@ import { mutation, query } from "./_generated/server";
 import type { MutationCtx, QueryCtx } from "./_generated/server";
 import { queueEmail, siteUrl } from "./email";
 import { normalizeEmail } from "./emailAddress";
-import { caller, requireOrganization, requireOrganizationAdmin } from "./model";
+import { caller, findMembership, requireOrganization, requireOrganizationAdmin } from "./model";
 import type { Caller } from "./model";
-import { removeMember as removeMembership } from "./organizations";
+import { removeMemberAndDeleteEmptyWorkspace } from "./organizations";
 import { organizationRole } from "./schema";
 import { randomToken, sha256 } from "./tokens";
-import { displayName, syncEmail, userKey } from "./users";
-
-// Workspaces: creating them, choosing the active one, invitations, and
-// membership.
+import { displayName, keysOf, syncEmail, userKey, userKeys } from "./users";
 
 const MEMBERSHIP_LIMIT = 100;
 const PENDING_INVITATION_LIMIT = 100;
@@ -58,16 +56,19 @@ async function uniqueSlug(ctx: MutationCtx, name: string) {
   fail("SLUG_UNAVAILABLE", "Try another workspace name.");
 }
 
-export async function membershipOf(ctx: QueryCtx, organizationId: string, userId: string) {
-  return await ctx.db
-    .query("organizationMembers")
-    .withIndex("by_organization_and_user", (q) =>
-      q.eq("organizationId", organizationId).eq("userId", userId),
-    )
-    .unique();
+async function membershipsOf(ctx: QueryCtx, keys: Array<string>) {
+  const rows = [];
+  for (const key of keys) {
+    rows.push(
+      ...(await ctx.db
+        .query("organizationMembers")
+        .withIndex("by_user", (q) => q.eq("userId", key))
+        .take(MEMBERSHIP_LIMIT)),
+    );
+  }
+  return rows;
 }
 
-/** Make the workspace the session's active one, and the user's default. */
 async function activate(ctx: MutationCtx, who: Caller, organizationId: string) {
   const { user, sessionId } = who;
   const now = Date.now();
@@ -98,7 +99,7 @@ async function addMember(
   role: Doc<"organizationMembers">["role"],
 ) {
   const key = userKey(user);
-  if (await membershipOf(ctx, organizationId, key)) {
+  if (await findMembership(ctx, organizationId, userKeys(user))) {
     return;
   }
   const now = Date.now();
@@ -115,6 +116,20 @@ async function addMember(
   });
 }
 
+async function insertOrganizationKeyedByDocumentId(
+  ctx: MutationCtx,
+  organization: Omit<WithoutSystemFields<Doc<"organizations">>, "organizationId">,
+) {
+  const unassignedOrganizationId = "";
+  const id = await ctx.db.insert("organizations", {
+    ...organization,
+    organizationId: unassignedOrganizationId,
+  });
+  const organizationId: string = id;
+  await ctx.db.patch(id, { organizationId });
+  return organizationId;
+}
+
 const workspaceSummary = v.object({
   organizationId: v.string(),
   slug: v.string(),
@@ -123,16 +138,12 @@ const workspaceSummary = v.object({
   active: v.boolean(),
 });
 
-/** The workspaces the caller belongs to, with the active one marked. */
 export const listMine = query({
   args: {},
   returns: v.array(workspaceSummary),
   handler: async (ctx) => {
     const who = await caller(ctx);
-    const memberships = await ctx.db
-      .query("organizationMembers")
-      .withIndex("by_user", (q) => q.eq("userId", who.userId))
-      .take(MEMBERSHIP_LIMIT);
+    const memberships = await membershipsOf(ctx, who.keys);
     const workspaces = [];
     for (const membership of memberships) {
       const organization = await ctx.db
@@ -166,7 +177,7 @@ export const setActive = mutation({
     if (
       !organization ||
       organization.state !== "active" ||
-      !(await membershipOf(ctx, args.organizationId, who.userId))
+      !(await findMembership(ctx, args.organizationId, who.keys))
     ) {
       fail("NOT_FOUND", "Workspace not found.");
     }
@@ -184,28 +195,20 @@ export const create = mutation({
     if (name.length < 1 || name.length > 80) {
       fail("INVALID_NAME", "Use 1 to 80 characters.");
     }
-    const owned = await ctx.db
-      .query("organizationMembers")
-      .withIndex("by_user", (q) => q.eq("userId", who.userId))
-      .take(MEMBERSHIP_LIMIT);
+    const owned = await membershipsOf(ctx, who.keys);
     if (owned.length >= MEMBERSHIP_LIMIT) {
       fail("LIMIT_REACHED", "You belong to too many workspaces.");
     }
     const user = await syncEmail(ctx, who.user);
     const slug = await uniqueSlug(ctx, name);
     const now = Date.now();
-    // The document id is unique and never starts with `org_`, so it can't
-    // collide with an organization imported from Clerk, which all do.
-    const id = await ctx.db.insert("organizations", {
-      organizationId: "",
+    const organizationId = await insertOrganizationKeyedByDocumentId(ctx, {
       slug,
       name,
       state: "active",
       createdAt: now,
       updatedAt: now,
     });
-    const organizationId: string = id;
-    await ctx.db.patch(id, { organizationId });
     await addMember(ctx, organizationId, user, "org:admin");
     await activate(ctx, who, organizationId);
     return { organizationId, slug };
@@ -284,7 +287,6 @@ export const invite = mutation({
     }
 
     const now = Date.now();
-    // A new invitation replaces any earlier one to the same address.
     const earlier = await ctx.db
       .query("workspaceInvitations")
       .withIndex("by_organization_and_email", (q) =>
@@ -358,7 +360,6 @@ async function organizationById(ctx: QueryCtx, organizationId: string) {
     .unique();
 }
 
-/** What the invitation page shows before the invitee accepts. */
 export const invitation = query({
   args: { token: v.string() },
   returns: v.union(
@@ -407,7 +408,6 @@ export const acceptInvitation = mutation({
     if (!organization || organization.state !== "active") {
       fail("INVALID_INVITATION", "This invitation is no longer valid.");
     }
-    // The invitation is for an address, so only its verified owner can use it.
     const emails = await ctx.runQuery(components.authEmail.verifiedEmails.getEmails, {
       userId: who.user._id,
     });
@@ -439,7 +439,7 @@ export const updateRole = mutation({
   handler: async (ctx, args) => {
     const access = await requireOrganizationAdmin(ctx);
     const organizationId = access.organization.organizationId;
-    const membership = await membershipOf(ctx, organizationId, args.userId);
+    const membership = await findMembership(ctx, organizationId, await keysOf(ctx, args.userId));
     if (!membership) {
       fail("NOT_FOUND", "Member not found.");
     }
@@ -462,14 +462,15 @@ export const removeMember = mutation({
   returns: v.null(),
   handler: async (ctx, args) => {
     const access = await requireOrganizationAdmin(ctx);
-    if (args.userId === access.actor.userId) {
+    const keys = await keysOf(ctx, args.userId);
+    if (keys.some((key) => access.actor.keys.includes(key))) {
       fail("USE_LEAVE", "Leave the workspace instead.");
     }
     const organizationId = access.organization.organizationId;
-    if (!(await membershipOf(ctx, organizationId, args.userId))) {
+    if (!(await findMembership(ctx, organizationId, keys))) {
       fail("NOT_FOUND", "Member not found.");
     }
-    await removeMembership(ctx, organizationId, args.userId);
+    await removeMemberAndDeleteEmptyWorkspace(ctx, organizationId, keys);
     return null;
   },
 });
@@ -489,8 +490,7 @@ export const leave = mutation({
         fail("LAST_ADMIN", "Make someone else an admin before you leave.");
       }
     }
-    // The last member to leave deletes the workspace.
-    await removeMembership(ctx, organizationId, access.actor.userId);
+    await removeMemberAndDeleteEmptyWorkspace(ctx, organizationId, access.actor.keys);
     const { user, sessionId } = await caller(ctx);
     const chosen = await ctx.db
       .query("sessionWorkspaces")

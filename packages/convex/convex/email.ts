@@ -72,7 +72,6 @@ export const sendAuthEmail = internalMutation({
   },
 });
 
-/** Parse `Name <address>` into the address object of the REST API. */
 export function parseAddress(value: string) {
   const match = /^\s*(.*?)\s*<([^<>\s]+)>\s*$/.exec(value);
   if (!match) {
@@ -82,10 +81,6 @@ export function parseAddress(value: string) {
   return name ? { address: match[2], name } : { address: match[2] };
 }
 
-/**
- * Send one email with the Cloudflare Email Sending REST API. Throttling and
- * server errors are retried with backoff; anything else fails at once.
- */
 export const deliver = internalAction({
   args: { ...message, attempt: v.number() },
   returns: v.null(),
@@ -131,7 +126,6 @@ export const deliver = internalAction({
   },
 });
 
-/** Queue an email Neram writes itself, such as a workspace invitation. */
 export async function queueEmail(
   ctx: MutationCtx,
   args: { to: string; subject: string; text: string },

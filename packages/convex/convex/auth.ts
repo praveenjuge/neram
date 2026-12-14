@@ -1,17 +1,55 @@
 import { setupConvexAuth } from "@convex-dev/auth/server";
+import { createFunctionHandle } from "convex/server";
 import { setupEmailMagicLink } from "@convex-dev/auth/methods/email-magic-link/server";
 import type { EmailSenderOptions } from "@convex-dev/auth/methods/email-magic-link/server";
 
 import { components, internal } from "./_generated/api";
+import type { MutationCtx } from "./_generated/server";
 import { emailFrom, siteUrl } from "./email";
 
-// Session lifetimes, given here so the CLI's device sign-in mints sessions
-// that refresh under the same rules.
 export const SESSION_TTL = {
   accessTokenTtlSeconds: 60,
   refreshInactivityTimeoutSeconds: 30 * 24 * 60 * 60,
   sessionMaxLifetimeSeconds: 30 * 24 * 60 * 60,
 };
+
+export type VerifiedBy = "approvedDevice" | "emailCode";
+
+export type SessionTokens = {
+  accessToken: string;
+  refreshToken: string;
+  refreshTokenExpiresAt: number;
+  userId: string;
+};
+
+const verifiedSignIns = {
+  approvedDevice: { method: "deviceCode", componentPath: "deviceAuth", runsOnSignIn: false },
+  emailCode: { method: "emailCode", componentPath: "authEmail", runsOnSignIn: true },
+} as const satisfies Record<
+  VerifiedBy,
+  { method: string; componentPath: string; runsOnSignIn: boolean }
+>;
+
+export function signInClaims(verifiedBy: VerifiedBy) {
+  return { method: verifiedSignIns[verifiedBy].method, profile: {} };
+}
+
+export async function startSessionForVerifiedUser(
+  ctx: MutationCtx,
+  userId: string,
+  verifiedBy: VerifiedBy,
+): Promise<SessionTokens> {
+  const { componentPath, runsOnSignIn } = verifiedSignIns[verifiedBy];
+  return await ctx.runMutation(components.auth.public._internal_dangerous_signIn, {
+    userId,
+    claims: signInClaims(verifiedBy),
+    componentPath,
+    ...(runsOnSignIn
+      ? { onSignInHandle: await createFunctionHandle(internal.users.onSignIn) }
+      : null),
+    ...SESSION_TTL,
+  });
+}
 
 const core = setupConvexAuth({ component: components.auth, ...SESSION_TTL });
 
@@ -27,9 +65,6 @@ const emailSender: EmailSenderOptions = {
   from: emailFrom(),
 };
 
-// Everyone signs in with an emailed link; one form serves sign-in and
-// sign-up. People who used to have a password sign in the same way: the link
-// signs in the account that has verified the address.
 export const { sendEmailMagicLink, signInWithEmailMagicLink } = setupEmailMagicLink(core, {
   component: components.authEmail,
   emailSender,

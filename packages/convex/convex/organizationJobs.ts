@@ -98,8 +98,6 @@ export const purgeWorkspace = internalMutation({
       return null;
     }
     if (job.phase === "tasks") {
-      // Children are drained by the shared scheduled purger after the row is
-      // gone, mirroring how project deletion cleans up its tasks.
       const rows = await ctx.db
         .query("tasks")
         .withIndex("by_organization_and_updated_at", (q) =>
@@ -203,7 +201,6 @@ export const purgeWorkspace = internalMutation({
       await finish(ctx, job._id, job.organizationId);
       return null;
     }
-    // A deletion that was waiting on Clerk before Clerk was removed.
     if (job.phase === "clerk") {
       await finish(ctx, job._id, job.organizationId);
     }

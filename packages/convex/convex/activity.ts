@@ -3,10 +3,6 @@ import { paginationOptsValidator } from "convex/server";
 import { query } from "./_generated/server";
 import { requireOrganization } from "./model";
 
-/**
- * Organization history, newest first. Targeted comment notifications are
- * visible only to their recipient; general history is visible to all members.
- */
 export const list = query({
   args: { paginationOpts: paginationOptsValidator },
   handler: async (ctx, args) => {
@@ -19,7 +15,7 @@ export const list = query({
       .filter((q) =>
         q.or(
           q.eq(q.field("recipientUserId"), undefined),
-          q.eq(q.field("recipientUserId"), access.actor.userId),
+          ...access.actor.keys.map((key) => q.eq(q.field("recipientUserId"), key)),
         ),
       )
       .order("desc")

@@ -6,11 +6,6 @@ import { afterEach, beforeEach, expect, test, vi } from "vite-plus/test";
 import { api, internal } from "./_generated/api";
 import { organizationFixture } from "../test-utils/organization";
 
-// Native clients (apps/apple, apps/android) decode Convex results into
-// hand-written models. These fixtures record the exact JSON each function
-// returns over the wire so the native test suites can decode them and fail
-// when a backend shape changes. Update with `vitest run -u`.
-
 const modules = import.meta.glob("./**/*.ts");
 const firstPage = { paginationOpts: { numItems: 20, cursor: null } };
 
@@ -29,7 +24,6 @@ async function fixture(name: string, value: Value) {
   );
 }
 
-/** ConvexError data is untyped; the error payloads here hold strings and numbers. */
 function isErrorData(value: unknown): value is Record<string, string | number> {
   return (
     typeof value === "object" &&
@@ -97,12 +91,20 @@ test("client contract fixtures", async () => {
     completed: true,
   });
 
-  // "Thanks 👋 @Bob": the emoji is two UTF-16 code units, so the mention
-  // starts at 10, not 9. Native clients must count UTF-16 code units.
+  const mentionText = "@Bob";
+  const commentBody = `Thanks 👋 ${mentionText}`;
+  const mentionStartInUtf16CodeUnits = commentBody.indexOf(mentionText);
   const rootComment = await alice.mutation(api.taskComments.create, {
     taskId: assigned,
-    body: "Thanks 👋 @Bob",
-    mentions: [{ start: 10, length: 4, subject: "user_bob", label: "Bob" }],
+    body: commentBody,
+    mentions: [
+      {
+        start: mentionStartInUtf16CodeUnits,
+        length: mentionText.length,
+        subject: "user_bob",
+        label: "Bob",
+      },
+    ],
   });
   const reply = await bob.mutation(api.taskComments.reply, {
     commentId: rootComment,

@@ -16,10 +16,6 @@ type StartCloseArgs = {
   now?: number;
 };
 
-/**
- * Close the one active Sprint. Work is never promoted or carried: every live
- * task placement is cleared, leaving the workspace ready for a fresh Sprint.
- */
 export async function startSprintClose(ctx: MutationCtx, args: StartCloseArgs) {
   const now = args.now ?? Date.now();
   const settings = await ensureSettings(ctx, args.organizationId, now);
@@ -39,14 +35,14 @@ export async function startSprintClose(ctx: MutationCtx, args: StartCloseArgs) {
   if (!sprint || sprint.state !== "current") {
     throw new ConvexError({
       code: "SPRINT_STATE_INVALID",
-      message: "Sprint state needs repair.",
+      message: "The current Sprint couldn't be found.",
     });
   }
   const cutoffAt = args.early ? now : sprint.endsAt;
   if (cutoffAt === undefined || now < cutoffAt) {
     throw new ConvexError({
       code: "SPRINT_NOT_ENDED",
-      message: "The current Sprint has not ended.",
+      message: "The current Sprint hasn't ended yet.",
     });
   }
   const jobId = await ctx.db.insert("sprintRolloverJobs", {
@@ -122,13 +118,13 @@ async function closeTasks(ctx: MutationCtx, job: Doc<"sprintRolloverJobs">) {
   });
 }
 
-/**
- * Returns tasks still placed in the closing Sprint to Backlog. Entries cover
- * committed work; this catches any placed without one (by older code), which
- * would otherwise point at a closed Sprint and vanish from both Focus and
- * Backlog. Returns whether all of them are done.
- */
-async function releaseStrandedTasks(ctx: MutationCtx, job: Doc<"sprintRolloverJobs">, now: number) {
+type StrandedTaskRelease = "allReleased" | "moreMayRemain";
+
+async function releaseStrandedTasks(
+  ctx: MutationCtx,
+  job: Doc<"sprintRolloverJobs">,
+  now: number,
+): Promise<StrandedTaskRelease> {
   const stranded = await ctx.db
     .query("tasks")
     .withIndex("by_organization_and_current_sprint", (q) =>
@@ -138,7 +134,7 @@ async function releaseStrandedTasks(ctx: MutationCtx, job: Doc<"sprintRolloverJo
   for (const task of stranded) {
     await ctx.db.patch(task._id, { currentSprintId: undefined, updatedAt: now });
   }
-  return stranded.length < BATCH_SIZE;
+  return stranded.length < BATCH_SIZE ? "allReleased" : "moreMayRemain";
 }
 
 async function finalize(ctx: MutationCtx, job: Doc<"sprintRolloverJobs">) {
@@ -148,9 +144,7 @@ async function finalize(ctx: MutationCtx, job: Doc<"sprintRolloverJobs">) {
     throw new Error("Sprint close references are missing");
   }
   const now = Date.now();
-  // A full batch may have more behind it; the job stays running and `process`
-  // calls finalize again.
-  if (!(await releaseStrandedTasks(ctx, job, now))) {
+  if ((await releaseStrandedTasks(ctx, job, now)) === "moreMayRemain") {
     return;
   }
   if (sprint.state !== "closed") {

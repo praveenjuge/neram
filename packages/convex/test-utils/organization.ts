@@ -6,14 +6,12 @@ import { vi } from "vite-plus/test";
 import { components } from "../convex/_generated/api";
 import schema from "../convex/schema";
 
-// oxlint-disable-next-line quality/no-unknown-returns -- the module map `import.meta.glob` returns
-type Modules = Record<string, () => Promise<unknown>>;
+type Modules = NonNullable<Parameters<typeof convexTest>[0]["modules"]>;
 type Role = "org:admin" | "org:member";
 
 const ISSUER = "https://test.convex.cloud/components/auth";
 vi.stubEnv("CONVEX_CLOUD_URL", "https://test.convex.cloud");
 
-/** A test backend with the Convex Auth core registered. */
 export function testConvex(modules: Modules) {
   const t = convexTest(schema, modules);
   registerCore(t);
@@ -58,11 +56,6 @@ export async function addMember(
   });
 }
 
-/**
- * Signs in a user whose key is `key` (the id members and assignees use) and
- * returns a client calling as their new session, working in `organizationId`.
- * The key is stored the way an imported user's is, so tests can name users.
- */
 export async function signInAs(
   t: TestConvex,
   user: { key: string; email: string; organizationId?: string },
@@ -96,7 +89,6 @@ export async function signInAs(
   return t.withIdentity({ ...sessionIdentity(tokens), issuer: ISSUER });
 }
 
-/** Acme, with Alice (admin) and Bob (member) signed in to it. */
 export async function organizationFixture(modules: Modules) {
   const t = testConvex(modules);
   await addWorkspace(t, {

@@ -12,26 +12,43 @@ const method = v.object({
   profile: v.object({}),
 });
 
-/**
- * The key Neram stores for a user wherever it records one: the id a user
- * imported from Neram's former auth provider (Clerk) already had, else the
- * user's document id.
- */
-export function userKey(user: Doc<"users">) {
-  return user.legacyClerkUserId ?? user._id;
+export function userKey(user: Doc<"users">): string {
+  return user._id;
 }
 
-/** Neram shows people by their email; accounts have no name. */
+export function userKeys(user: Doc<"users">): Array<string> {
+  return user.legacyClerkUserId ? [user._id, user.legacyClerkUserId] : [user._id];
+}
+
+async function userByStoredKey(ctx: QueryCtx, key: string) {
+  const legacy = await ctx.db
+    .query("users")
+    .withIndex("by_legacy_clerk_user_id", (q) => q.eq("legacyClerkUserId", key))
+    .first();
+  if (legacy) {
+    return legacy;
+  }
+  const id = ctx.db.normalizeId("users", key);
+  return id ? await ctx.db.get(id) : null;
+}
+
+export async function keysOf(ctx: QueryCtx, key: string): Promise<Array<string>> {
+  const user = await userByStoredKey(ctx, key);
+  return user ? userKeys(user) : [key];
+}
+
+export async function canonicalKey(ctx: QueryCtx, key: string): Promise<string> {
+  return (await keysOf(ctx, key))[0];
+}
+
 export function displayName(user: Doc<"users">) {
   return user.email ?? "Someone";
 }
 
-/** The primary verified address, read from the email component. */
 export async function primaryEmail(ctx: QueryCtx, userId: Id<"users">) {
   return await ctx.runQuery(components.authEmail.verifiedEmails.getPrimaryEmail, { userId });
 }
 
-/** Refresh the user's copy of their primary address, and return the user. */
 export async function syncEmail(ctx: MutationCtx, user: Doc<"users">) {
   const email = (await primaryEmail(ctx, user._id)) ?? undefined;
   if (email === user.email) {
@@ -41,7 +58,6 @@ export async function syncEmail(ctx: MutationCtx, user: Doc<"users">) {
   return { ...user, email };
 }
 
-/** The signed-in user and their session, or null. */
 export async function currentUser(ctx: QueryCtx) {
   const identity = await ctx.auth.getUserIdentity();
   if (!identity) {
@@ -75,7 +91,6 @@ export const onSignIn = internalMutation({
     const emails = await ctx.runQuery(components.authEmail.verifiedEmails.getEmails, {
       userId: user._id,
     });
-    // An imported user is linked to their old key here, at their first sign-in.
     const linked = await claimImport(
       ctx,
       user,

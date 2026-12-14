@@ -44,7 +44,7 @@ export const create = mutation({
     const now = await touchTask(ctx, task);
     const id = await ctx.db.insert("subtasks", {
       taskId: args.taskId,
-      title: boundedText(args.title, 200, "title"),
+      title: boundedText(args.title, 200, "INVALID_TITLE"),
       completed: false,
       position: (last?.position ?? 0) + POSITION_GAP,
       createdAt: now,
@@ -75,7 +75,7 @@ export const rename = mutation({
     const { task } = await requireTaskAccess(ctx, current.taskId);
     const now = await touchTask(ctx, task);
     await ctx.db.patch(args.subtaskId, {
-      title: boundedText(args.title, 200, "title"),
+      title: boundedText(args.title, 200, "INVALID_TITLE"),
       updatedAt: now,
     });
     return null;
@@ -124,7 +124,7 @@ export const reorder = mutation({
     if (Boolean(args.beforeSubtaskId) === Boolean(args.afterSubtaskId)) {
       throw new ConvexError({
         code: "INVALID_REORDER",
-        message: "Choose exactly one before or after subtask.",
+        message: "Choose one subtask to place it before or after.",
       });
     }
     const current = await ctx.db.get(args.subtaskId);

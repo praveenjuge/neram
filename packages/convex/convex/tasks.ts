@@ -10,6 +10,7 @@ import {
   projectCounts,
   recordActivity,
   requireProjectAccess,
+  requireSignedInToWorkspace,
   resolveAssignee,
   statusCountField,
 } from "./model";
@@ -27,8 +28,6 @@ import {
   unfinishedSubtasks,
 } from "./taskModel";
 
-// Upper bound for a single board load. A kanban board renders every card, so we
-// don't paginate, but we cap the read so the query stays bounded as data grows.
 const MAX_TASKS = 1000;
 
 async function taskResult(ctx: Parameters<typeof taskStats>[0], taskDoc: Doc<"tasks">) {
@@ -47,11 +46,9 @@ async function projectTaskCounts(
 }
 
 function cleanTitle(title: string) {
-  return boundedText(title, 120, "title");
+  return boundedText(title, 120, "INVALID_TITLE");
 }
 
-// Description is free-form and optional. Trim it, drop it when empty, and cap
-// the length so a single task can't store an unbounded blob.
 function cleanDescription(description?: string) {
   if (description === undefined) {
     return undefined;
@@ -87,9 +84,6 @@ export const list = query({
   returns: v.array(task),
   handler: async (ctx, args) => {
     await requireProjectAccess(ctx, args.projectId);
-    // Ordered by position ascending via the index, so each column renders in
-    // the right order without a client-side sort. Keyed only off the project so
-    // Organization members read the same project-level board order.
     const tasks = await ctx.db
       .query("tasks")
       .withIndex("by_project_position", (q) => q.eq("projectId", args.projectId))
@@ -103,9 +97,7 @@ export const get = query({
   args: { taskId: v.id("tasks") },
   returns: v.union(v.null(), task),
   handler: async (ctx, args) => {
-    // Preserve the canonical UNAUTHENTICATED error while still returning null
-    // for missing/inaccessible task links in visual clients.
-    await actor(ctx);
+    await requireSignedInToWorkspace(ctx);
     const taskDoc = await ctx.db.get(args.taskId);
     if (!taskDoc) {
       return null;
@@ -119,34 +111,30 @@ export const get = query({
   },
 });
 
-// Each task in the cross-project Tasks list carries its project's display
-// fields so the page can show where the task lives without a second lookup.
-// Tasks across every project in the active Organization, flattened
-// into a single list. When `assignedToMe` is true (the default), only tasks
-// assigned to the caller are returned, read straight from the assignee index.
-// Otherwise each project's board is read with the same per-project cap as
-// `list`. Either way the freshest work surfaces first.
 export const listAll = query({
   args: {
     assignedToMe: v.optional(v.boolean()),
   },
   returns: v.array(taskWithProjectValidator),
   handler: async (ctx, args) => {
-    const { subject, organizationId } = await actor(ctx);
+    const { keys, organizationId } = await actor(ctx);
     const onlyMine = args.assignedToMe ?? true;
     const projects = await accessibleProjects(ctx);
     const projectsById = new Map(projects.map(({ project }) => [project._id, project]));
     let rows: Array<{ taskDoc: Doc<"tasks">; project: Doc<"projects"> }>;
     if (onlyMine) {
-      // Read only this person's tasks, newest first, instead of every task in
-      // every project. Tasks in archived projects are skipped.
-      const mine = await ctx.db
-        .query("tasks")
-        .withIndex("by_organization_and_assigneeSubject_and_updatedAt", (q) =>
-          q.eq("organizationId", organizationId).eq("assigneeSubject", subject),
-        )
-        .order("desc")
-        .take(MAX_TASKS);
+      const mine = [];
+      for (const key of keys) {
+        mine.push(
+          ...(await ctx.db
+            .query("tasks")
+            .withIndex("by_organization_and_assigneeSubject_and_updatedAt", (q) =>
+              q.eq("organizationId", organizationId).eq("assigneeSubject", key),
+            )
+            .order("desc")
+            .take(MAX_TASKS)),
+        );
+      }
       rows = mine.flatMap((taskDoc) => {
         const project = projectsById.get(taskDoc.projectId);
         return project ? [{ taskDoc, project }] : [];
@@ -171,25 +159,32 @@ export const listAll = query({
   },
 });
 
-/** The project a new task goes to: the one asked for, or the Inbox. */
+const assigneeArgs = {
+  assigneeSubject: v.optional(v.union(v.string(), v.null())),
+  assigneeName: v.optional(v.string()),
+};
+
+function acceptLegacyAssigneeArgs<
+  T extends { assigneeSubject?: string | null; assigneeName?: string },
+>({ assigneeName: _ignoredByServer, ...args }: T) {
+  return { ...args, assigneeSubject: args.assigneeSubject === "" ? null : args.assigneeSubject };
+}
+
 async function targetProjectId(ctx: MutationCtx, projectId: Id<"projects"> | undefined) {
   return projectId ?? (await inboxProjectId(ctx, (await actor(ctx)).organizationId));
 }
 
 export const create = mutation({
   args: {
-    // Left out, the task goes to the workspace's Inbox project.
     projectId: v.optional(v.id("projects")),
     title: v.string(),
     description: v.optional(v.string()),
     dueDate: v.optional(v.string()),
-    assigneeSubject: v.optional(v.string()),
-    // Display hint used only for the optimistic UI; the server stores the
-    // authoritative name resolved from the project's membership.
-    assigneeName: v.optional(v.string()),
+    ...assigneeArgs,
   },
   returns: v.id("tasks"),
-  handler: async (ctx, args) => {
+  handler: async (ctx, rawArgs) => {
+    const args = acceptLegacyAssigneeArgs(rawArgs);
     const projectId = await targetProjectId(ctx, args.projectId);
     const { project, actor } = await requireProjectAccess(ctx, projectId);
     const now = Date.now();
@@ -206,8 +201,6 @@ export const create = mutation({
       status: "todo",
       assigneeSubject: assignee?.subject,
       assigneeName: assignee?.name,
-      // Append to the end of the board. Timestamp positions are monotonically
-      // increasing and leave wide gaps for drag-to-reorder midpoints.
       position: now,
       createdAt: now,
       updatedAt: now,
@@ -223,8 +216,6 @@ export const create = mutation({
       type: "task.created",
       taskTitle: title,
     });
-    // Notify the assignee (and the rest of the project) when a task starts out
-    // assigned to someone.
     if (assignee) {
       await recordActivity(ctx, {
         project,
@@ -239,8 +230,6 @@ export const create = mutation({
   },
 });
 
-// Edit a task's editable fields (title, description, due date). Status changes
-// go through `move` so the project counters and activity feed stay correct.
 export const update = mutation({
   args: {
     taskId: v.id("tasks"),
@@ -249,14 +238,11 @@ export const update = mutation({
     expectedTitle: v.optional(v.string()),
     expectedDescription: v.optional(v.union(v.string(), v.null())),
     dueDate: v.optional(v.string()),
-    // Pass a subject to (re)assign, or an empty string to clear the assignee.
-    // Omit the field to leave the assignment untouched.
-    assigneeSubject: v.optional(v.string()),
-    // Display hint for the optimistic UI; the server resolves the real name.
-    assigneeName: v.optional(v.string()),
+    ...assigneeArgs,
   },
   returns: v.null(),
-  handler: async (ctx, args) => {
+  handler: async (ctx, rawArgs) => {
+    const args = acceptLegacyAssigneeArgs(rawArgs);
     const current = await ctx.db.get(args.taskId);
     if (!current) {
       throw new ConvexError({ code: "NOT_FOUND", message: "Task not found." });
@@ -294,25 +280,19 @@ export const update = mutation({
     }
 
     let newlyAssigned: { subject: string; name: string } | null = null;
-    if (args.assigneeSubject !== undefined) {
-      if (args.assigneeSubject === "") {
-        // Empty string clears the assignment (mirrors the field cleaners).
-        patch.assigneeSubject = undefined;
-        patch.assigneeName = undefined;
-      } else {
-        const assignee = await resolveAssignee(ctx, project, args.assigneeSubject);
-        patch.assigneeSubject = assignee.subject;
-        patch.assigneeName = assignee.name;
-        // Only log assignment activity when the assignee actually changes.
-        if (current.assigneeSubject !== assignee.subject) {
-          newlyAssigned = assignee;
-        }
+    if (args.assigneeSubject === null) {
+      patch.assigneeSubject = undefined;
+      patch.assigneeName = undefined;
+    } else if (args.assigneeSubject !== undefined) {
+      const assignee = await resolveAssignee(ctx, project, args.assigneeSubject);
+      patch.assigneeSubject = assignee.subject;
+      patch.assigneeName = assignee.name;
+      if (!current.assigneeSubject || !assignee.keys.includes(current.assigneeSubject)) {
+        newlyAssigned = assignee;
       }
     }
 
     await ctx.db.patch(args.taskId, patch);
-    // Editing a task counts as activity on its project, so bump the project's
-    // updatedAt to keep it near the top of the updatedAt-ordered project list.
     await ctx.db.patch(current.projectId, { updatedAt: now });
 
     if (newlyAssigned) {
@@ -330,8 +310,6 @@ export const update = mutation({
 });
 
 export const move = mutation({
-  // `position` is optional: drag-to-reorder passes an explicit value computed
-  // from the drop location, while the "Move" menu omits it to append to the end.
   args: {
     taskId: v.id("tasks"),
     status,
@@ -373,9 +351,6 @@ export const move = mutation({
       ...sprintPatch,
       updatedAt: now,
     });
-    // Only touch the project doc + feed when the status actually changed: pure
-    // reorders within a column leave the counts (and the dashboard sort)
-    // untouched and shouldn't spam the activity feed.
     if (current.status !== args.status) {
       const from = statusCountField[current.status];
       const to = statusCountField[args.status];
@@ -397,10 +372,6 @@ export const move = mutation({
   },
 });
 
-// Move a task to a different project the caller can also access. The status
-// carries over, the card re-homes at the end of the destination board, the
-// denormalized counters shift off the source project onto the destination, and
-// the assignee is cleared when they aren't a member of the destination.
 export const changeProject = mutation({
   args: { taskId: v.id("tasks"), projectId: v.id("projects") },
   returns: v.null(),
@@ -409,12 +380,10 @@ export const changeProject = mutation({
     if (!current) {
       throw new ConvexError({ code: "NOT_FOUND", message: "Task not found." });
     }
-    // Already there: nothing to move.
     if (current.projectId === args.projectId) {
       return null;
     }
 
-    // The caller must be able to access both ends of the move.
     const { project: source } = await requireProjectAccess(ctx, current.projectId);
     const { project: destination } = await requireProjectAccess(ctx, args.projectId);
 
@@ -423,15 +392,12 @@ export const changeProject = mutation({
         code: "INVALID_PROJECT_MOVE",
         message: current.currentSprintId
           ? "Move the task to Backlog before changing projects."
-          : "Tasks cannot move between workspaces.",
+          : "Tasks can't move between workspaces.",
       });
     }
 
     const now = Date.now();
 
-    // The current assignee may not belong to the destination project; keep them
-    // only when they're still a valid member there, otherwise drop the
-    // assignment so a task can't reference a stranger.
     let assigneeSubject = current.assigneeSubject;
     let assigneeName = current.assigneeName;
     if (assigneeSubject) {
@@ -448,7 +414,6 @@ export const changeProject = mutation({
     await ctx.db.patch(args.taskId, {
       projectId: args.projectId,
       organizationId: destination.organizationId,
-      // Append to the end of the destination board; the status is preserved.
       position: now,
       assigneeSubject,
       assigneeName,
@@ -459,8 +424,6 @@ export const changeProject = mutation({
       await ctx.db.patch(stats._id, { projectId: destination._id });
     }
 
-    // Shift the task's counters off the source project and onto the
-    // destination, keeping both projects' denormalized counts consistent.
     const field = statusCountField[current.status];
     const fromPatch: Partial<ProjectCounts> & { updatedAt: number } = {
       updatedAt: now,
@@ -538,7 +501,6 @@ export const remove = mutation({
 
 const PURGE_BATCH = 100;
 
-/** Drain every child row for a deleted task in bounded scheduled batches. */
 export const purgeTaskData = internalMutation({
   args: { taskId: v.id("tasks") },
   returns: v.null(),

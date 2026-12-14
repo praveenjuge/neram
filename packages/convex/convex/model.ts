@@ -2,11 +2,12 @@ import { ConvexError } from "convex/values";
 
 import type { Doc, Id } from "./_generated/dataModel";
 import type { MutationCtx, QueryCtx } from "./_generated/server";
-import { currentUser, displayName, userKey } from "./users";
+import { canonicalKey, currentUser, displayName, keysOf, userKey, userKeys } from "./users";
 
 export type Actor = {
   subject: string;
   userId: string;
+  keys: Array<string>;
   name: string;
   email?: string;
   organizationId: string;
@@ -27,21 +28,15 @@ function organizationRequired(): never {
 }
 
 export type Caller = {
-  /** The user's key: the id Neram stores for them. */
   userId: string;
+  keys: Array<string>;
   name: string;
   email?: string;
-  /** The active workspace, if the caller has one. */
   organizationId?: string;
   user: Doc<"users">;
   sessionId: string;
 };
 
-/**
- * The signed-in user. An access token names only its session, so the
- * workspace is the one chosen for that session, or else the one the user
- * chose last.
- */
 export async function caller(ctx: QueryCtx | MutationCtx): Promise<Caller> {
   const current = await currentUser(ctx);
   if (!current) {
@@ -54,6 +49,7 @@ export async function caller(ctx: QueryCtx | MutationCtx): Promise<Caller> {
     .unique();
   return {
     userId: userKey(user),
+    keys: userKeys(user),
     name: displayName(user),
     email: user.email,
     organizationId: chosen?.organizationId ?? user.lastOrganizationId,
@@ -62,9 +58,6 @@ export async function caller(ctx: QueryCtx | MutationCtx): Promise<Caller> {
   };
 }
 
-/**
- * The authenticated caller and their required active workspace.
- */
 export async function actor(ctx: QueryCtx | MutationCtx): Promise<Actor> {
   const who = await caller(ctx);
   if (!who.organizationId) {
@@ -73,10 +66,34 @@ export async function actor(ctx: QueryCtx | MutationCtx): Promise<Actor> {
   return {
     subject: who.userId,
     userId: who.userId,
+    keys: who.keys,
     name: who.name,
     email: who.email,
     organizationId: who.organizationId,
   };
+}
+
+export async function findMembership(
+  ctx: QueryCtx | MutationCtx,
+  organizationId: string,
+  keys: Array<string>,
+) {
+  for (const key of keys) {
+    const membership = await ctx.db
+      .query("organizationMembers")
+      .withIndex("by_organization_and_user", (q) =>
+        q.eq("organizationId", organizationId).eq("userId", key),
+      )
+      .unique();
+    if (membership) {
+      return membership;
+    }
+  }
+  return null;
+}
+
+export async function requireSignedInToWorkspace(ctx: QueryCtx | MutationCtx): Promise<void> {
+  await actor(ctx);
 }
 
 export type OrganizationAccess = {
@@ -85,11 +102,6 @@ export type OrganizationAccess = {
   membership: Doc<"organizationMembers">;
 };
 
-/**
- * Resolve the active workspace and the caller's membership in it. The
- * membership row is checked on every call, so a removed member loses access
- * immediately.
- */
 export async function requireOrganization(
   ctx: QueryCtx | MutationCtx,
 ): Promise<OrganizationAccess> {
@@ -107,12 +119,7 @@ export async function requireOrganization(
           : "Workspace not found.",
     });
   }
-  const membership = await ctx.db
-    .query("organizationMembers")
-    .withIndex("by_organization_and_user", (q) =>
-      q.eq("organizationId", a.organizationId).eq("userId", a.userId),
-    )
-    .unique();
+  const membership = await findMembership(ctx, a.organizationId, a.keys);
   if (!membership) {
     throw new ConvexError({
       code: "FORBIDDEN",
@@ -131,29 +138,19 @@ export async function requireOrganizationAdmin(ctx: QueryCtx | MutationCtx) {
   if (access.membership.role !== "org:admin") {
     throw new ConvexError({
       code: "FORBIDDEN",
-      message: "Workspace admin access required.",
+      message: "Only workspace admins can do this.",
     });
   }
   return access;
 }
 
-/**
- * Resolve a task assignee from a user key, validating they're in the
- * workspace. Returns the canonical id plus the
- * authoritative display name to denormalize onto the task. Throws if the
- * user isn't part of the Organization so a task can't be assigned to a stranger.
- */
 export async function resolveAssignee(
   ctx: QueryCtx | MutationCtx,
   project: Doc<"projects">,
   assigneeSubject: string,
-): Promise<{ subject: string; name: string }> {
-  const membership = await ctx.db
-    .query("organizationMembers")
-    .withIndex("by_organization_and_user", (q) =>
-      q.eq("organizationId", project.organizationId).eq("userId", assigneeSubject),
-    )
-    .unique();
+): Promise<{ subject: string; keys: Array<string>; name: string }> {
+  const keys = await keysOf(ctx, assigneeSubject);
+  const membership = await findMembership(ctx, project.organizationId, keys);
   if (!membership) {
     throw new ConvexError({
       code: "INVALID_ASSIGNEE",
@@ -161,20 +158,19 @@ export async function resolveAssignee(
     });
   }
   return {
-    subject: membership.userId,
+    subject: await canonicalKey(ctx, membership.userId),
+    keys,
     name: membership.email ?? membership.displayName,
   };
 }
 
-/**
- * Trim a required text field and enforce 1..max characters. `label` feeds the
- * error code (INVALID_<LABEL>) so each field keeps its stable client contract.
- */
-export function boundedText(value: string, max: number, label: string) {
+export type InvalidTextCode = "INVALID_NAME" | "INVALID_TITLE";
+
+export function boundedText(value: string, max: number, code: InvalidTextCode) {
   const trimmed = value.trim();
   if (trimmed.length < 1 || trimmed.length > max) {
     throw new ConvexError({
-      code: `INVALID_${label.toUpperCase()}`,
+      code,
       message: `Use 1 to ${max} characters.`,
     });
   }
@@ -190,9 +186,6 @@ export type ProjectAccess = {
   isAdmin: boolean;
 };
 
-/**
- * Resolve project access exclusively through the active Organization.
- */
 export async function requireProjectAccess(
   ctx: QueryCtx | MutationCtx,
   projectId: Id<"projects">,
@@ -210,7 +203,6 @@ export async function requireProjectAccess(
   };
 }
 
-/** Resolve a project and require Organization admin governance. */
 export async function requireProjectAdmin(
   ctx: QueryCtx | MutationCtx,
   projectId: Id<"projects">,
@@ -225,10 +217,6 @@ export async function requireProjectAdmin(
 
 export type ActivityType = Doc<"organizationActivity">["type"];
 
-/**
- * Append one Organization activity row. All current and future members can
- * read the complete workspace history.
- */
 export async function recordActivity(
   ctx: MutationCtx,
   args: {
@@ -262,7 +250,6 @@ export async function recordActivity(
   });
 }
 
-/** Write one targeted activity row without broadcasting ordinary comment work. */
 export async function recordTargetedActivity(
   ctx: MutationCtx,
   args: {
@@ -301,14 +288,12 @@ export type ProjectCounts = {
   doneCount: number;
 };
 
-/** Maps a task status to its denormalized counter field on the project doc. */
 export const statusCountField: Record<TaskStatus, keyof ProjectCounts> = {
   todo: "todoCount",
   inProgress: "inProgressCount",
   done: "doneCount",
 };
 
-/** Reads the denormalized task counts off a project document. */
 export function projectCounts(project: Doc<"projects">): ProjectCounts {
   return {
     taskCount: project.taskCount,

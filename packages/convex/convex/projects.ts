@@ -16,8 +16,6 @@ import {
 import type { ProjectRole } from "./model";
 import { markTaskEntriesRemoved } from "./sprintModel";
 
-// Upper bound for how many projects a single dashboard / switcher load reads.
-// Keeps the query bounded as the table grows instead of an unbounded collect().
 const MAX_PROJECTS = 200;
 
 const projectSummary = v.object({
@@ -56,7 +54,7 @@ function summarize(project: Doc<"projects">, role: ProjectRole) {
 }
 
 function cleanName(name: string) {
-  return boundedText(name, 80, "name");
+  return boundedText(name, 80, "INVALID_NAME");
 }
 
 function cleanIcon(icon: string) {
@@ -81,7 +79,6 @@ function cleanColor(color: string) {
   return trimmed;
 }
 
-/** Load active projects for exactly one active Organization. */
 export async function accessibleProjects(
   ctx: Parameters<typeof requireProjectAccess>[0],
 ): Promise<Array<{ project: Doc<"projects">; role: ProjectRole }>> {
@@ -108,9 +105,6 @@ export const list = query({
   },
 });
 
-/**
- * Organization admins can page archived projects newest first.
- */
 export const listArchived = query({
   args: { paginationOpts: paginationOptsValidator },
   handler: async (ctx, args) => {
@@ -118,7 +112,7 @@ export const listArchived = query({
     if (access.membership.role !== "org:admin") {
       throw new ConvexError({
         code: "FORBIDDEN",
-        message: "Workspace admin access required.",
+        message: "Only workspace admins can do this.",
       });
     }
     const result = await ctx.db
@@ -135,14 +129,6 @@ export const listArchived = query({
   },
 });
 
-/**
- * Lightweight project list for the sidebar / board switcher: id, name, the
- * project's icon + color so the nav can render each project's own glyph, the
- * caller's role (so the sidebar can offer the right per-project actions), and a
- * single `openCount` (todo + in-progress) for an at-a-glance badge. It still
- * omits the full count breakdown, so the payload stays small. Every project in
- * the active Organization is available to its members.
- */
 export const names = query({
   args: {},
   returns: v.array(
@@ -184,10 +170,6 @@ export const get = query({
   },
 });
 
-/**
- * The workspace's Inbox project, made the first time a task is added without
- * a project. An archived Inbox is left alone and a new one is made.
- */
 export async function inboxProjectId(
   ctx: MutationCtx,
   organizationId: string,
@@ -251,7 +233,6 @@ export const update = mutation({
   },
   returns: v.null(),
   handler: async (ctx, args) => {
-    // Owner or editor may edit the project's name/icon/color.
     const { project, actor: who } = await requireProjectAccess(ctx, args.projectId);
     const patch: {
       name?: string;
@@ -272,7 +253,6 @@ export const update = mutation({
     }
     await ctx.db.patch(args.projectId, patch);
     await recordActivity(ctx, {
-      // Use the patched name so the feed reflects the new title.
       project: { ...project, ...patch },
       actor: who,
       type: "project.updated",
@@ -281,10 +261,6 @@ export const update = mutation({
   },
 });
 
-/**
- * Archive a project: hide it from every active list (dashboard + sidebar) for
- * every member. The project and tasks are untouched. Admin-only.
- */
 export const archive = mutation({
   args: { projectId: v.id("projects") },
   returns: v.null(),
@@ -299,10 +275,6 @@ export const archive = mutation({
   },
 });
 
-/**
- * Unarchive a project, restoring it to the active lists. Admin-only; a no-op if
- * the project isn't archived.
- */
 export const unarchive = mutation({
   args: { projectId: v.id("projects") },
   returns: v.null(),
@@ -326,10 +298,6 @@ export const remove = mutation({
   handler: async (ctx, args) => {
     const { actor } = await requireProjectAdmin(ctx, args.projectId);
 
-    // Remove the project immediately so it disappears from the dashboard, then
-    // delete its tasks in background batches. Batching keeps each transaction
-    // bounded and, unlike an inline cap, never silently leaves rows behind for
-    // projects with many tasks.
     await ctx.db.delete(args.projectId);
     await ctx.scheduler.runAfter(0, internal.projects.purgeProjectData, {
       projectId: args.projectId,
@@ -341,12 +309,6 @@ export const remove = mutation({
 
 const PURGE_BATCH = 100;
 
-/**
- * Background cleanup for a deleted project's child rows. Deletes one batch of
- * tasks per run, rescheduling itself until they're drained. This keeps cleanup
- * uncapped (no orphaned rows for large projects) while each transaction stays
- * within its document limits.
- */
 export const purgeProjectData = internalMutation({
   args: {
     projectId: v.id("projects"),

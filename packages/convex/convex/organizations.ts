@@ -65,7 +65,6 @@ export const members = query({
         q.eq("organizationId", access.organization.organizationId),
       )
       .paginate(args.paginationOpts);
-    // People are shown by email, also on rows written when accounts had names.
     return {
       ...result,
       page: result.page.map((row) => ({
@@ -76,7 +75,21 @@ export const members = query({
   },
 });
 
-export async function removeMember(ctx: MutationCtx, organizationId: string, userId: string) {
+export async function removeMemberAndDeleteEmptyWorkspace(
+  ctx: MutationCtx,
+  organizationId: string,
+  userIds: Array<string>,
+) {
+  for (const userId of userIds) {
+    await deleteMembership(ctx, organizationId, userId);
+    await scheduleMemberCleanup(ctx, organizationId, userId);
+  }
+  if (!(await hasMembers(ctx, organizationId))) {
+    await startWorkspaceDeletion(ctx, organizationId);
+  }
+}
+
+async function deleteMembership(ctx: MutationCtx, organizationId: string, userId: string) {
   const membership = await ctx.db
     .query("organizationMembers")
     .withIndex("by_organization_and_user", (q) =>
@@ -86,6 +99,9 @@ export async function removeMember(ctx: MutationCtx, organizationId: string, use
   if (membership) {
     await ctx.db.delete(membership._id);
   }
+}
+
+async function scheduleMemberCleanup(ctx: MutationCtx, organizationId: string, userId: string) {
   const now = Date.now();
   const jobId = await ctx.db.insert("organizationJobs", {
     organizationId,
@@ -99,15 +115,14 @@ export async function removeMember(ctx: MutationCtx, organizationId: string, use
   await ctx.scheduler.runAfter(0, internal.organizationJobs.cleanupMember, {
     jobId,
   });
-  // A workspace with no members left can never be managed again, so purge
-  // it the same as an admin-initiated deletion.
-  const remaining = await ctx.db
+}
+
+async function hasMembers(ctx: MutationCtx, organizationId: string) {
+  const anyMember = await ctx.db
     .query("organizationMembers")
     .withIndex("by_organization", (q) => q.eq("organizationId", organizationId))
     .first();
-  if (!remaining) {
-    await startWorkspaceDeletion(ctx, organizationId);
-  }
+  return anyMember !== null;
 }
 
 async function startWorkspaceDeletion(ctx: MutationCtx, organizationId: string) {

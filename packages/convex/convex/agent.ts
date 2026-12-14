@@ -4,13 +4,6 @@ import { query } from "./_generated/server";
 import { caller, projectCounts, requireOrganization } from "./model";
 import { accessibleProjects } from "./projects";
 
-/**
- * Canonical, server-authoritative workspace status for the CLI and MCP. Returns
- * the signed-in user plus
- * workspace totals derived from the projects they can see. Totals reuse the
- * denormalized per-project counters, so this stays a bounded read with no extra
- * per-task scans. Assigned-open counts are intentionally omitted for now.
- */
 export const status = query({
   args: {},
   returns: v.object({

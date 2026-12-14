@@ -6,8 +6,6 @@ import { organizationFixture } from "../test-utils/organization";
 
 const modules = import.meta.glob("./**/*.ts");
 
-// Drive the clock so each mutation stamps a distinct updatedAt; otherwise
-// operations inside a single millisecond tie and the ordering isn't observable.
 beforeEach(() => {
   vi.useFakeTimers();
   vi.setSystemTime(1000);
@@ -24,8 +22,6 @@ test("projects.list surfaces the most recently updated project first", async () 
   vi.setSystemTime(3000);
   await alice.mutation(api.projects.create, { name: "Gamma" });
 
-  // Editing Alpha bumps its updatedAt to the newest, so it should jump to the
-  // front of the list even though it was created first.
   vi.setSystemTime(4000);
   await alice.mutation(api.projects.update, {
     projectId: alpha,
@@ -43,7 +39,6 @@ test("creating a task bumps its project to the top of the list", async () => {
   vi.setSystemTime(2000);
   const beta = await alice.mutation(api.projects.create, { name: "Beta" });
 
-  // Adding a task patches the project's updatedAt, so Beta moves ahead.
   vi.setSystemTime(3000);
   await alice.mutation(api.tasks.create, { projectId: beta, title: "Ship it" });
 
@@ -60,10 +55,8 @@ test("editing a task bumps its project to the top of the list", async () => {
   });
   vi.setSystemTime(2000);
   const beta = await alice.mutation(api.projects.create, { name: "Beta" });
-  // Beta is now the most recently updated project.
   expect((await alice.query(api.projects.list, {}))[0]._id).toBe(beta);
 
-  // Editing Alpha's task must bump Alpha's updatedAt so it moves back to top.
   vi.setSystemTime(3000);
   await alice.mutation(api.tasks.update, { taskId, title: "Ship it now" });
 

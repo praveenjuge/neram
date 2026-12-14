@@ -4,8 +4,7 @@ import { defineConfig } from "vite-plus";
 
 // Convex functions run in an edge-like runtime, so we test them with the
 // edge-runtime environment. `convex-test` must be inlined so its ESM is
-// transformed by Vite. A dedicated config keeps the app's Vite plugins
-// (router/react) out of the backend test run.
+// transformed by Vite.
 export default defineConfig({
   plugins: [
     {
@@ -40,7 +39,6 @@ export default defineConfig({
       },
     },
   },
-  // Cached by `vp run`: tests rerun only when their inputs change.
   run: {
     tasks: {
       test: { command: "vp test run" },

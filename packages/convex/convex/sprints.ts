@@ -56,10 +56,9 @@ async function tasksWithProjects(
   if (rows.length > MAX_SPRINT_TASKS) {
     throw new ConvexError({
       code: "TASK_LIMIT",
-      message: "This workspace exceeds the 1,000-task Focus limit.",
+      message: "This workspace has more than 1,000 tasks in Focus.",
     });
   }
-  // Fetch each project once and every task's counts in parallel.
   const projectIds = [...new Set(rows.map((row) => row.projectId))];
   const projects = new Map(
     (await Promise.all(projectIds.map((id) => ctx.db.get(id))))
@@ -209,7 +208,7 @@ export const remove = mutation({
       if (taskDoc.status === "done") {
         throw new ConvexError({
           code: "TASK_COMPLETED",
-          message: "Completed Sprint work stays in its history.",
+          message: "You can't remove a done task from its Sprint.",
         });
       }
       await removeTaskFromSprint(ctx, {

@@ -18,7 +18,7 @@ export function cleanGoal(goal?: string) {
   if (value.length > 500) {
     throw new ConvexError({
       code: "INVALID_GOAL",
-      message: "Sprint goal must be at most 500 characters.",
+      message: "Keep the Sprint goal to 500 characters or fewer.",
     });
   }
   return value;
@@ -110,7 +110,6 @@ export async function addTaskToSprint(
     throw new ConvexError({ code: "NOT_FOUND", message: "Sprint not found." });
   }
   if (await activeEntry(ctx, sprint._id, args.task._id)) {
-    // Already entered: make sure the task points back at the Sprint too.
     if (args.task.currentSprintId !== sprint._id) {
       await assertWritable(ctx, sprint.organizationId);
       await ctx.db.patch(args.task._id, {
@@ -168,7 +167,6 @@ export async function removeTaskFromSprint(
       removalReason: args.reason,
     });
   }
-  // Cleared even without an entry, so a task placed by older code can leave.
   if (placed) {
     await ctx.db.patch(args.task._id, {
       currentSprintId: undefined,
@@ -257,9 +255,6 @@ export async function applyStatusSprintRules(
     }
     return { completedAt: now, currentSprintId: sprintId };
   }
-  // Only starting or finishing work joins the Sprint. Moving Backlog work to
-  // Todo leaves it in Backlog; placing it here would skip its entry and strand
-  // it in the Sprint.
   return joins ? { currentSprintId: sprintId } : {};
 }
 

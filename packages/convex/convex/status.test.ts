@@ -89,10 +89,8 @@ test("status totals open (todo + in-progress) tasks, excluding done", async () =
     status: "inProgress",
   });
   await alice.mutation(api.tasks.move, { taskId: finished, status: "done" });
-  // Keep `todo` in the todo column.
   expect(todo).toBeDefined();
 
   const status = await alice.query(api.agent.status, {});
-  // Two open tasks (todo + inProgress); the done task is excluded.
   expect(status.workspace.openTasks).toBe(2);
 });

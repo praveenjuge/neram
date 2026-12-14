@@ -11,8 +11,6 @@ import schema from "./schema";
 const modules = import.meta.glob("./**/*.ts");
 const ISSUER = "https://test.convex.cloud/components/auth";
 
-// Emails a test queues can be delivered after it ends, so the environment
-// stays stubbed for the whole file.
 vi.stubEnv("CONVEX_CLOUD_URL", "https://test.convex.cloud");
 vi.stubEnv("CLOUDFLARE_ACCOUNT_ID", "acct");
 vi.stubEnv("CLOUDFLARE_EMAIL_API_TOKEN", "token");
@@ -23,7 +21,6 @@ afterEach(() => {
 
 type FetchCall = { url: string; init: RequestInit };
 
-/** The JSON body a stubbed fetch call sent. */
 function bodyOf(call: FetchCall) {
   const { body } = call.init;
   if (typeof body !== "string") {
@@ -32,7 +29,6 @@ function bodyOf(call: FetchCall) {
   return body;
 }
 
-/** Stub Cloudflare Email Sending, and return the requests it gets. */
 function stubCloudflare() {
   const calls: Array<FetchCall> = [];
   vi.stubGlobal(
@@ -68,7 +64,6 @@ function isQueuedEmail(value: unknown): value is QueuedEmail {
   );
 }
 
-/** The emails queued for delivery, oldest first. */
 async function queuedEmails(t: T) {
   const rows = await t.run(
     async (ctx) => await ctx.db.system.query("_scheduled_functions").collect(),
@@ -96,7 +91,6 @@ function signedIn(t: T, tokens: { accessToken: string }) {
   return t.withIdentity({ ...sessionIdentity(tokens), issuer: ISSUER });
 }
 
-/** Sign in with an emailed link; the first sign-in creates the account. */
 async function signIn(t: T, email: string) {
   const sent = await t.mutation(api.auth.sendEmailMagicLink, { email });
   if (!sent.success) {
@@ -113,7 +107,6 @@ async function signIn(t: T, email: string) {
   return { tokens: done.tokens, as: signedIn(t, done.tokens) };
 }
 
-/** A user imported from Clerk, a member of an existing workspace. */
 async function addImportedUser(t: T) {
   await t.run(async (ctx) => {
     const now = Date.now();
@@ -160,8 +153,6 @@ test("a Convex Auth session gets a workspace and keeps it across sessions", asyn
     email: "alice@example.com",
   });
 
-  // A new link signs in the same account, which opens the workspace the
-  // user chose last.
   const again = await signIn(t, "alice@example.com");
   expect(await again.as.query(api.users.me, {})).toMatchObject({
     userKey: (await alice.as.query(api.users.me, {}))?.userKey,
@@ -222,12 +213,12 @@ test("a magic-link sign-in links the imported user and keeps their workspace", a
 
   const me = await alice.query(api.users.me, {});
   expect(me).toMatchObject({
-    userKey: "user_alice",
+    userKey: me?.userId,
     email: "alice@example.com",
   });
   const current = await alice.query(api.organizations.current, {});
   expect(current.organization.organizationId).toBe("org_acme");
-  expect(current.membership.role).toBe("org:admin");
+  expect(current.membership).toMatchObject({ role: "org:admin", userId: me?.userId });
   const rows = await t.run(async (ctx) => await ctx.db.query("clerkImports").collect());
   expect(rows).toHaveLength(0);
 });
@@ -278,7 +269,6 @@ test("Cloudflare throttling is retried with backoff", async () => {
   expect(fetchMock).toHaveBeenCalledTimes(3);
 });
 
-/** Start a CLI sign-in and approve it in `as`'s browser for `organizationId`. */
 async function deviceSignIn(t: T, as: ReturnType<typeof signedIn>, organizationId: string) {
   const started = await t.mutation(api.deviceAuth.start, {
     clientName: "neram CLI on laptop",
@@ -313,7 +303,6 @@ test("the CLI signs in with a device code into the chosen workspace", async () =
     `https://neram.praveenjuge.com/device?code=${started.userCode}`,
   );
 
-  // The page finds the code however it was typed, but only for signed-in people.
   const typed = started.userCode.replace("-", " ").toLowerCase();
   expect(await t.query(api.deviceAuth.lookup, { userCode: typed })).toBeNull();
   expect(await alice.as.query(api.deviceAuth.lookup, { userCode: typed })).toMatchObject({
@@ -322,12 +311,10 @@ test("the CLI signs in with a device code into the chosen workspace", async () =
     status: "pending",
   });
 
-  // Waiting, then polling too fast.
   const poll = () => t.mutation(api.deviceAuth.poll, { deviceCode: started.deviceCode });
   expect(await poll()).toEqual({ status: "pending" });
   expect(await poll()).toEqual({ status: "slow_down" });
 
-  // Only a member can send the session to a workspace.
   const bob = await signIn(t, "bob@example.com");
   await expect(
     bob.as.mutation(api.deviceAuth.approve, {
@@ -344,7 +331,6 @@ test("the CLI signs in with a device code into the chosen workspace", async () =
   if (approved.status !== "approved") {
     throw new Error(JSON.stringify(approved));
   }
-  // The code works once.
   expect(await poll()).toEqual({ status: "expired" });
 
   const cli = signedIn(t, approved);
@@ -352,11 +338,9 @@ test("the CLI signs in with a device code into the chosen workspace", async () =
   expect(cliWorkspace.organization.organizationId).toBe(side.organizationId);
   const status = await cli.query(api.agent.status, {});
   expect(status.identity).toMatchObject({ email: "alice@example.com" });
-  // The browser session keeps its own workspace.
   const browserWorkspace = await alice.as.query(api.organizations.current, {});
   expect(browserWorkspace.organization.organizationId).toBe(acme.organizationId);
 
-  // The CLI refreshes like any session and keeps its workspace.
   const refreshed = await t.mutation(api.auth.refreshSession, {
     refreshToken: approved.refreshToken,
   });
@@ -367,14 +351,12 @@ test("the CLI signs in with a device code into the chosen workspace", async () =
   const after = await again.query(api.organizations.current, {});
   expect(after.organization.organizationId).toBe(side.organizationId);
 
-  // Switching from the CLI moves only its session.
   await again.mutation(api.workspaces.setActive, {
     organizationId: acme.organizationId,
   });
   const switched = await again.query(api.organizations.current, {});
   expect(switched.organization.organizationId).toBe(acme.organizationId);
 
-  // Signing out ends the session.
   await t.mutation(api.auth.signOut, {
     refreshToken: refreshed.tokens.refreshToken,
   });
@@ -417,7 +399,6 @@ test("a device code can be denied, and expires", async () => {
     status: "expired",
   });
 
-  // Approved sign-ins still work after the clock moved.
   const tokens = await deviceSignIn(t, alice.as, acme.organizationId);
   expect(tokens.refreshToken).toBeTruthy();
 });
@@ -438,7 +419,6 @@ test("the apps sign in with the same flow and return to neram://", async () => {
     userCode: started.userCode,
     organizationId: acme.organizationId,
   });
-  // The app polls once, right after the page sends it back.
   const result = await t.mutation(api.deviceAuth.poll, {
     deviceCode: started.deviceCode,
   });
@@ -463,7 +443,6 @@ test("people are shown by email, and old names are backfilled to emails", async 
   }
   expect(me).not.toHaveProperty("name");
 
-  // Rows written when accounts had names.
   await t.run(async (ctx) => {
     await ctx.db.patch(me.userId, { name: "Alice Liddell" });
     const member = await ctx.db
@@ -482,7 +461,6 @@ test("people are shown by email, and old names are backfilled to emails", async 
     });
   });
 
-  // Member lists show the email even before the backfill.
   const members = await alice.as.query(api.organizations.members, {
     paginationOpts: { numItems: 10, cursor: null },
   });
@@ -500,7 +478,6 @@ test("people are shown by email, and old names are backfilled to emails", async 
   expect(rows.activity?.actorName).toBe("alice@example.com");
 });
 
-/** The 6-digit code in the last code email to `to`. */
 async function lastCode(t: T, to: string) {
   const email = (await queuedEmails(t)).filter((row) => row.to[0] === to).at(-1);
   const code = email && /\b(\d{6})\b/.exec(email.text)?.[1];
@@ -534,7 +511,6 @@ test("the apps sign in with a 6-digit emailed code", async () => {
       deviceSecret,
     }),
   ).toEqual({ success: false, message: "That code isn't right." });
-  // Another device can't use the code.
   const other = await sendCode(t, "ada@example.com");
   const otherTry = await t.mutation(api.emailCode.verify, {
     email: "ada@example.com",
@@ -552,10 +528,8 @@ test("the apps sign in with a 6-digit emailed code", async () => {
     throw new Error(done.message);
   }
   const me = await signedIn(t, done.tokens).query(api.users.me, {});
-  // The address keeps the case it was first typed in, as with links.
   expect(me?.email).toBe("Ada@Example.com");
 
-  // A code works once.
   const again = await t.mutation(api.emailCode.verify, {
     email: "ada@example.com",
     code,
@@ -563,7 +537,6 @@ test("the apps sign in with a 6-digit emailed code", async () => {
   });
   expect(again.success).toBe(false);
 
-  // A link sign-in and a code sign-in reach the same account.
   const viaLink = await signIn(t, "Ada@Example.com");
   expect(await viaLink.as.query(api.users.me, {})).toEqual(me);
 });
@@ -622,7 +595,6 @@ test("the App Review demo account signs in with its fixed code", async () => {
     const before = (await queuedEmails(t)).length;
 
     const deviceSecret = await sendCode(t, "REVIEW@example.com");
-    // No email goes out for the demo address.
     expect((await queuedEmails(t)).length).toBe(before);
     const wrong = await t.mutation(api.emailCode.verify, {
       email: "review@example.com",
@@ -639,6 +611,31 @@ test("the App Review demo account signs in with its fixed code", async () => {
       throw new Error(done.message);
     }
     expect(await signedIn(t, done.tokens).query(api.users.me, {})).toEqual(me);
+  } finally {
+    vi.stubEnv("REVIEW_EMAIL", undefined);
+    vi.stubEnv("REVIEW_CODE", undefined);
+  }
+});
+
+test("a review code stored before kind and state existed still signs in once", async () => {
+  vi.stubEnv("REVIEW_EMAIL", "review@example.com");
+  vi.stubEnv("REVIEW_CODE", "246810");
+  try {
+    const t = setup();
+    await signIn(t, "review@example.com");
+    const deviceSecret = await sendCode(t, "review@example.com");
+    await t.run(async (ctx) => {
+      const row = await ctx.db.query("emailCodes").order("desc").first();
+      await ctx.db.patch(row!._id, { kind: undefined, state: undefined });
+    });
+    const verify = () =>
+      t.mutation(api.emailCode.verify, {
+        email: "review@example.com",
+        code: "246810",
+        deviceSecret,
+      });
+    expect((await verify()).success).toBe(true);
+    expect(await verify()).toMatchObject({ success: false });
   } finally {
     vi.stubEnv("REVIEW_EMAIL", undefined);
     vi.stubEnv("REVIEW_CODE", undefined);
