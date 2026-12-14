@@ -15,6 +15,7 @@ import {
 import type { Id } from "@neram/convex/data-model";
 import { cn } from "@/lib/utils";
 import { messageFromError } from "@/lib/errors";
+import { isPlaceholderId } from "@/lib/ids";
 import { Button } from "@/components/ui/button";
 import { Popover, PopoverAnchor, PopoverContent } from "@/components/ui/popover";
 import { Spinner } from "@/components/ui/spinner";
@@ -26,7 +27,6 @@ type Comment = FunctionReturnType<typeof api.taskComments.list>["page"][number];
 type Member = FunctionReturnType<typeof api.organizations.members>["page"][number];
 type Mention = Comment["mentions"][number];
 
-/** Who an optimistic comment is from, to show it before the server answers. */
 function useCommentAuthor(members: Array<Member>, subject: string | undefined) {
   const me = members.find((member) => member.userId === subject);
   return subject && me ? { subject, name: me.displayName } : undefined;
@@ -127,7 +127,7 @@ function CommentBranch({
           size="sm"
           variant="ghost"
         >
-          <ChevronDown /> {status === "LoadingMore" ? "Loading…" : "Load more"}
+          <ChevronDown /> {status === "LoadingMore" ? "Loading…" : "Load More"}
         </Button>
       ) : null}
     </div>
@@ -163,8 +163,7 @@ function CommentNode({
   const remove = useMutation(api.taskComments.remove).withOptimisticUpdate(
     removeCommentOptimistic(comment),
   );
-  // Shown before the server confirms it: no actions or replies yet.
-  const pending = comment._id.startsWith("optimistic-");
+  const pending = isPlaceholderId(comment._id);
   const canEdit = !pending && !comment.deletedAt && comment.authorSubject === currentSubject;
   const canDelete = !pending && !comment.deletedAt && (canEdit || isAdmin);
   const highlighted = comment._id === targetCommentId;
@@ -303,7 +302,7 @@ function LinkedThread({
   }
   return (
     <aside className="grid gap-2 rounded-lg bg-muted/40 p-3">
-      <p className="text-sm font-medium text-muted-foreground">Linked thread</p>
+      <p className="text-sm font-medium text-muted-foreground">Linked Thread</p>
       {result.nextCommentId ? (
         <OlderAncestry
           currentSubject={currentSubject}

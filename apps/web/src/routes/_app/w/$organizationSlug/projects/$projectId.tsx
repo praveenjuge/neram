@@ -1,4 +1,5 @@
-import { useEffect, useState } from "react";
+import { useEffect } from "react";
+import { useOpenTaskId } from "@/hooks/use-open-task-id";
 
 import { useQuery } from "@/lib/query";
 import { useMutation } from "convex/react";
@@ -10,7 +11,7 @@ import { api } from "@neram/convex/api";
 import { boardOrder } from "@/components/project-board/board-shared";
 import type { Id } from "@neram/convex/data-model";
 import { dataFromError, messageFromError } from "@/lib/errors";
-import { idFromString } from "@/lib/ids";
+import { toId } from "@/lib/ids";
 import { moveTaskOptimistic } from "@/lib/optimistic";
 import { Button } from "@/components/ui/button";
 import { Card, CardContent } from "@/components/ui/card";
@@ -34,7 +35,7 @@ export const Route = createFileRoute("/_app/w/$organizationSlug/projects/$projec
 
 function ProjectPage() {
   const { organizationSlug, projectId } = Route.useParams();
-  const projectIdArg = idFromString<"projects">(projectId);
+  const projectIdArg = toId<"projects">(projectId);
   const project = useQuery(api.projects.get, { projectId: projectIdArg });
   const tasks = useQuery(api.tasks.list, { projectId: projectIdArg });
   const moveTask = useMutation(api.tasks.move).withOptimisticUpdate(
@@ -52,24 +53,11 @@ function ProjectPage() {
     }
   }, [projectName]);
 
-  // Drive the dialog from local state so it opens instantly on click. We
-  // still write the URL for deep links and the back button, then reconcile
-  // local state whenever the URL itself changes (back/forward, deep link,
-  // project move) by adjusting state during render, per the React docs.
-  const [openTaskId, setOpenTaskId] = useState<Id<"tasks"> | null>(urlTaskId);
-  const [syncedTaskId, setSyncedTaskId] = useState<Id<"tasks"> | null>(urlTaskId);
-  if (urlTaskId !== syncedTaskId) {
-    setSyncedTaskId(urlTaskId);
-    setOpenTaskId(urlTaskId);
-  }
+  const [openTaskId, setOpenTaskId] = useOpenTaskId(urlTaskId);
 
-  // A comment target only applies to the task named in the URL (a deep link),
-  // never to a card the user just clicked.
   const commentId = openTaskId && openTaskId === urlTaskId ? (search.comment ?? null) : null;
 
   function openTask(taskId: Id<"tasks">) {
-    // Switching tasks inside an open panel (J/K, arrows) replaces the entry,
-    // so closing the panel goes straight back instead of through every task.
     const switching = openTaskId !== null;
     setOpenTaskId(taskId);
     void navigate({
@@ -101,7 +89,6 @@ function ProjectPage() {
     const dest = (tasks ?? [])
       .filter((item) => item.status === status)
       .sort((a, b) => a.position - b.position);
-    // Skip the write when the card is dropped back into its current slot.
     if (moving.status === status) {
       const currentIndex = dest.findIndex((item) => item._id === taskId);
       if (insertIndex === currentIndex || insertIndex === currentIndex + 1) {
@@ -146,9 +133,9 @@ function ProjectPage() {
         </Button>
         <Card className="items-center gap-2 border border-dashed py-12 text-center shadow-none ring-0">
           <CardContent className="space-y-1">
-            <p className="font-medium">Project not found</p>
+            <p className="font-medium">Project Not Found</p>
             <p className="text-sm text-muted-foreground">
-              It may have been removed, or the link is incorrect.
+              It may have been deleted, or the link is wrong.
             </p>
           </CardContent>
         </Card>

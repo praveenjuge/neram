@@ -32,10 +32,6 @@ import {
 } from "@/components/ui/dropdown-menu";
 import { SidebarMenuButton } from "@/components/ui/sidebar";
 
-/**
- * The sidebar's one menu: switch or create workspaces, open settings, then
- * docs, theme and sign out for the signed-in person.
- */
 export function WorkspaceMenu() {
   const workspaces = useQuery(api.workspaces.listMine);
   const me = useQuery(api.users.me);
@@ -76,12 +72,12 @@ export function WorkspaceMenu() {
             </DropdownMenuItem>
           ))}
           <DropdownMenuItem onSelect={() => setCreating(true)}>
-            <Plus /> Create workspace
+            <Plus /> Create Workspace
           </DropdownMenuItem>
           <DropdownMenuSeparator />
           <DropdownMenuItem asChild>
             <Link params={{ organizationSlug: slug }} to="/w/$organizationSlug/settings">
-              <Settings /> Members and settings
+              <Settings /> Members and Settings
             </Link>
           </DropdownMenuItem>
           <DropdownMenuItem asChild>
@@ -121,7 +117,7 @@ export function WorkspaceMenu() {
             </DropdownMenuLabel>
           ) : null}
           <DropdownMenuItem onSelect={() => void onSignOut()}>
-            <LogOut /> Sign out
+            <LogOut /> Sign Out
           </DropdownMenuItem>
         </DropdownMenuContent>
       </DropdownMenu>

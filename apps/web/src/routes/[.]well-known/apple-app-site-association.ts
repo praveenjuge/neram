@@ -1,7 +1,6 @@
 import { createFileRoute } from "@tanstack/react-router";
 
-// Universal Links for the native Apple app (apps/apple). Workspace URLs under
-// /w open in the app when it is installed. Apple's CDN fetches this file, so it
+// Apple's CDN fetches this file, so it
 // must be served as JSON at this exact path with no redirect.
 function GET() {
   return Response.json(

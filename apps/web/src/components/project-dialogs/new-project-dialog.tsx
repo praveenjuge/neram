@@ -2,6 +2,7 @@ import { useMutation } from "convex/react";
 import { FolderPlus } from "vadivam-react";
 import type { FormEvent } from "react";
 import { useState } from "react";
+import { useResetOnOpen } from "@/hooks/use-reset-on-open";
 import { toast } from "sonner";
 
 import { api } from "@neram/convex/api";
@@ -18,7 +19,6 @@ import {
   Dialog,
   DialogClose,
   DialogContent,
-  DialogDescription,
   DialogFooter,
   DialogHeader,
   DialogTitle,
@@ -39,17 +39,11 @@ export function NewProjectDialog({ open: openProp, onOpenChange, trigger }: Dial
   const [icon, setIcon] = useState<ProjectIconName>(randomProjectIcon);
   const [color, setColor] = useState<ProjectColorName>(randomProjectColor);
 
-  // Seed each new project with a random icon + color for a bit of variety,
-  // every time the dialog opens (covers both trigger and programmatic opens).
-  const [prevOpen, setPrevOpen] = useState(open);
-  if (open !== prevOpen) {
-    setPrevOpen(open);
-    if (open) {
-      setName("");
-      setIcon(randomProjectIcon());
-      setColor(randomProjectColor());
-    }
-  }
+  useResetOnOpen(open, () => {
+    setName("");
+    setIcon(randomProjectIcon());
+    setColor(randomProjectColor());
+  });
 
   function shuffleAppearance() {
     setIcon(randomProjectIcon());
@@ -64,8 +58,6 @@ export function NewProjectDialog({ open: openProp, onOpenChange, trigger }: Dial
       return;
     }
 
-    // Fire optimistically and close immediately: the card is already in the
-    // list. A failure rolls back the optimistic insert and surfaces a toast.
     void createProject({ name: nextName.slice(0, 80), icon, color })
       .then(() => toast.success("Project created."))
       .catch((error: unknown) =>
@@ -77,18 +69,14 @@ export function NewProjectDialog({ open: openProp, onOpenChange, trigger }: Dial
   return (
     <Dialog onOpenChange={setOpen} open={open}>
       {trigger}
-      <DialogContent>
+      <DialogContent aria-describedby={undefined}>
         <DialogHeader>
-          <DialogTitle>New project</DialogTitle>
-          <DialogDescription>
-            Give your board a name, then pick an icon and color. You can add tasks once it is
-            created.
-          </DialogDescription>
+          <DialogTitle>New Project</DialogTitle>
         </DialogHeader>
         <form className="grid gap-4" onSubmit={onSubmit}>
           <ProjectPreview color={color} icon={icon} name={name} onShuffle={shuffleAppearance} />
           <div className="grid gap-2">
-            <Label htmlFor="project-name">Project name</Label>
+            <Label htmlFor="project-name">Project Name</Label>
             <Input
               autoFocus
               data-testid="project-name-input"
@@ -117,7 +105,7 @@ export function NewProjectDialog({ open: openProp, onOpenChange, trigger }: Dial
               </Button>
             </DialogClose>
             <Button data-testid="create-project-button" type="submit">
-              <FolderPlus /> Create project
+              <FolderPlus /> Create Project
             </Button>
           </DialogFooter>
         </form>

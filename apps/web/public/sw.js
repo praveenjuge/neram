@@ -1,9 +1,3 @@
-// Neram's service worker. It keeps two things:
-// - hashed build files (/assets/*), cache first: their names change on
-//   every deploy, so a cached copy is never stale;
-// - each app page's HTML, network first: a fresh copy whenever the network
-//   answers, the last good copy when it doesn't (offline, or a dead
-//   connection that takes longer than a few seconds).
 const ASSETS = "neram-assets-v1";
 const PAGES = "neram-pages-v1";
 const MAX_ASSETS = 400;

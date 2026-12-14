@@ -5,7 +5,6 @@ import { Logo } from "@/components/logo";
 import { useTheme } from "@/components/theme-provider";
 import { Button } from "@/components/ui/button";
 
-/** GitHub's mark. Vadivam has no brand icons, so it lives here. */
 function GitHubMark() {
   return (
     <svg aria-hidden className="size-4" fill="currentColor" viewBox="0 0 16 16">
@@ -33,7 +32,6 @@ function ThemeButton() {
   );
 }
 
-/** Header for the public site: the home page and the docs. */
 export function SiteHeader({ themeToggle = false }: { themeToggle?: boolean }) {
   return (
     <header className="sticky top-0 z-40 border-b border-border/60 bg-background/80 backdrop-blur">
@@ -59,7 +57,7 @@ export function SiteHeader({ themeToggle = false }: { themeToggle?: boolean }) {
           </Button>
           {themeToggle ? <ThemeButton /> : null}
           <Button asChild className="rounded-full px-4" variant="outline">
-            <a href="/sign-in">Sign in</a>
+            <a href="/sign-in">Sign In</a>
           </Button>
         </div>
       </div>

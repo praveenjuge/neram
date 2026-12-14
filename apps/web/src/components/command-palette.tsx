@@ -16,7 +16,7 @@ import {
 } from "vadivam-react";
 import type { VadivamIcon } from "vadivam-react";
 import { useTheme } from "next-themes";
-import { lazy, Suspense, useMemo, useRef, useState } from "react";
+import { lazy, Suspense, useRef, useState } from "react";
 import type { ReactNode } from "react";
 
 import { api } from "@neram/convex/api";
@@ -43,12 +43,10 @@ type Command = {
   run: () => void;
 };
 
-/** Opens the new task dialog that the app shell owns. */
 export function requestNewTask() {
   window.dispatchEvent(new Event("neram:new-task"));
 }
 
-/** Opens the keyboard shortcuts sheet that the app shell owns. */
 export function requestShortcuts() {
   window.dispatchEvent(new Event("neram:shortcuts"));
 }
@@ -64,10 +62,6 @@ function matches(command: Command, query: string) {
     .every((word) => haystack.includes(word));
 }
 
-/**
- * ⌘K: jump to any page, project, task or workspace, or run an action, by
- * typing a few letters.
- */
 export function CommandPalette({
   open,
   onOpenChange,
@@ -84,7 +78,6 @@ export function CommandPalette({
   const listRef = useRef<HTMLDivElement>(null);
   const projects = useQuery(api.projects.names, open ? {} : "skip");
   const workspaces = useQuery(api.workspaces.listMine, open ? {} : "skip");
-  // Task search reads every task, so it only runs once something is typed.
   const searching = open && query.trim().length >= 2;
   const tasks = useQuery(api.tasks.listAll, searching ? { assignedToMe: false } : "skip");
 
@@ -99,154 +92,145 @@ export function CommandPalette({
     void navigate({ href: workspaceHref(slug, path) });
   }
 
-  const commands = useMemo<Array<Command>>(() => {
-    const list: Array<Command> = [
-      {
-        id: "new-task",
-        group: "Actions",
-        label: "New task",
-        hint: "C",
-        icon: Plus,
-        keywords: "create add",
-        run: () => {
-          close();
-          requestNewTask();
-        },
+  const commands: Array<Command> = [
+    {
+      id: "new-task",
+      group: "Actions",
+      label: "New Task",
+      hint: "C",
+      icon: Plus,
+      keywords: "create add",
+      run: () => {
+        close();
+        requestNewTask();
       },
-      {
-        id: "new-project",
-        group: "Actions",
-        label: "New project",
-        icon: FolderPlus,
-        keywords: "create add",
-        run: () => {
-          close();
-          setNewProject(true);
-        },
+    },
+    {
+      id: "new-project",
+      group: "Actions",
+      label: "New Project",
+      icon: FolderPlus,
+      keywords: "create add",
+      run: () => {
+        close();
+        setNewProject(true);
       },
-      {
-        id: "theme",
-        group: "Actions",
-        label: resolvedTheme === "dark" ? "Use light theme" : "Use dark theme",
-        icon: Moon,
-        keywords: "dark light mode appearance",
-        run: () => {
-          close();
-          setTheme(resolvedTheme === "dark" ? "light" : "dark");
-        },
+    },
+    {
+      id: "theme",
+      group: "Actions",
+      label: resolvedTheme === "dark" ? "Use Light Theme" : "Use Dark Theme",
+      icon: Moon,
+      keywords: "dark light mode appearance",
+      run: () => {
+        close();
+        setTheme(resolvedTheme === "dark" ? "light" : "dark");
       },
-      {
-        id: "shortcuts",
-        group: "Actions",
-        label: "Keyboard shortcuts",
-        hint: "?",
-        icon: Keyboard,
-        keywords: "help keys",
-        run: () => {
-          close();
-          requestShortcuts();
-        },
+    },
+    {
+      id: "shortcuts",
+      group: "Actions",
+      label: "Keyboard Shortcuts",
+      hint: "?",
+      icon: Keyboard,
+      keywords: "help keys",
+      run: () => {
+        close();
+        requestShortcuts();
       },
-      {
-        id: "go-sprint",
-        group: "Go to",
-        label: "Sprint",
-        icon: IterationCcw,
-        keywords: "focus",
-        run: () => go("/sprints"),
-      },
-      {
-        id: "go-tasks",
-        group: "Go to",
-        label: "Tasks",
-        icon: ListTodo,
-        keywords: "my tasks assigned",
-        run: () => go("/tasks"),
-      },
-      {
-        id: "go-activity",
-        group: "Go to",
-        label: "Activity",
-        icon: Activity,
-        keywords: "history log",
-        run: () => go("/activity"),
-      },
-      {
-        id: "go-archived",
-        group: "Go to",
-        label: "Archived projects",
-        icon: Archive,
-        run: () => go("/archived"),
-      },
-      {
-        id: "go-settings",
-        group: "Go to",
-        label: "Settings",
-        icon: Settings,
-        keywords: "members invite workspace",
-        run: () => go("/settings"),
-      },
-    ];
-    for (const project of projects ?? []) {
-      list.push({
-        id: `project-${project._id}`,
-        group: "Projects",
-        label: project.name,
-        icon: ({ className }: { className?: string }) => (
-          <ProjectIcon
-            className={cn(className, getProjectColorText(project.color))}
-            name={project.icon}
-          />
-        ),
-        run: () => go(`/projects/${project._id}`),
-      });
+    },
+    {
+      id: "go-sprint",
+      group: "Go to",
+      label: "Sprint",
+      icon: IterationCcw,
+      keywords: "focus",
+      run: () => go("/sprints"),
+    },
+    {
+      id: "go-tasks",
+      group: "Go to",
+      label: "Tasks",
+      icon: ListTodo,
+      keywords: "my tasks assigned",
+      run: () => go("/tasks"),
+    },
+    {
+      id: "go-activity",
+      group: "Go to",
+      label: "Activity",
+      icon: Activity,
+      keywords: "history log",
+      run: () => go("/activity"),
+    },
+    {
+      id: "go-archived",
+      group: "Go to",
+      label: "Archived Projects",
+      icon: Archive,
+      run: () => go("/archived"),
+    },
+    {
+      id: "go-settings",
+      group: "Go to",
+      label: "Settings",
+      icon: Settings,
+      keywords: "members invite workspace",
+      run: () => go("/settings"),
+    },
+  ];
+  for (const project of projects ?? []) {
+    commands.push({
+      id: `project-${project._id}`,
+      group: "Projects",
+      label: project.name,
+      icon: ({ className }: { className?: string }) => (
+        <ProjectIcon
+          className={cn(className, getProjectColorText(project.color))}
+          name={project.icon}
+        />
+      ),
+      run: () => go(`/projects/${project._id}`),
+    });
+  }
+  for (const workspace of workspaces ?? []) {
+    if (workspace.slug === slug) {
+      continue;
     }
-    for (const workspace of workspaces ?? []) {
-      if (workspace.slug === slug) {
-        continue;
-      }
-      list.push({
-        id: `workspace-${workspace.organizationId}`,
-        group: "Workspaces",
-        label: `Switch to ${workspace.name}`,
-        icon: ArrowRightLeft,
-        run: () => {
-          close();
-          void navigate({ href: workspaceHref(workspace.slug, "/sprints") });
-        },
-      });
-    }
-    for (const task of searching ? (tasks ?? []).slice(0, 200) : []) {
-      list.push({
-        id: `task-${task._id}`,
-        group: "Tasks",
-        label: task.title,
-        hint: task.projectName,
-        icon: SquareCheck,
-        keywords: task.projectName,
-        run: () => {
-          close();
-          void navigate({
-            to: "/w/$organizationSlug/projects/$projectId",
-            params: {
-              organizationSlug: slug,
-              projectId: task.projectId,
-            },
-            search: { task: task._id },
-          });
-        },
-      });
-    }
-    return list;
-    // close/go are stable enough for a list rebuilt on each open.
-    // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [projects, workspaces, tasks, searching, slug, resolvedTheme]);
-
-  const visible = useMemo(() => {
-    const q = query.trim();
-    const found = commands.filter((command) => matches(command, q));
-    return found.slice(0, 60);
-  }, [commands, query]);
+    commands.push({
+      id: `workspace-${workspace.organizationId}`,
+      group: "Workspaces",
+      label: `Switch to ${workspace.name}`,
+      icon: ArrowRightLeft,
+      run: () => {
+        close();
+        void navigate({ href: workspaceHref(workspace.slug, "/sprints") });
+      },
+    });
+  }
+  for (const task of searching ? (tasks ?? []).slice(0, 200) : []) {
+    commands.push({
+      id: `task-${task._id}`,
+      group: "Tasks",
+      label: task.title,
+      hint: task.projectName,
+      icon: SquareCheck,
+      keywords: task.projectName,
+      run: () => {
+        close();
+        void navigate({
+          to: "/w/$organizationSlug/projects/$projectId",
+          params: {
+            organizationSlug: slug,
+            projectId: task.projectId,
+          },
+          search: { task: task._id },
+        });
+      },
+    });
+  }
+  const trimmedQuery = query.trim();
+  const visible = commands.filter((command) => matches(command, trimmedQuery)).slice(0, 60);
   const current = Math.min(active, Math.max(0, visible.length - 1));
 
   function onKeyDown(event: React.KeyboardEvent) {
@@ -270,7 +254,7 @@ export function CommandPalette({
           className="top-[20%] translate-y-0 gap-0 overflow-hidden p-0 sm:max-w-lg"
           showCloseButton={false}
         >
-          <DialogTitle className="sr-only">Command menu</DialogTitle>
+          <DialogTitle className="sr-only">Command Menu</DialogTitle>
           <div className="flex items-center gap-2 border-b px-3">
             <Search className="size-4 shrink-0 text-muted-foreground" />
             <input
@@ -375,7 +359,7 @@ export function ShortcutsDialog({
   return (
     <Dialog onOpenChange={onOpenChange} open={open}>
       <DialogContent className="sm:max-w-sm">
-        <DialogTitle>Keyboard shortcuts</DialogTitle>
+        <DialogTitle>Keyboard Shortcuts</DialogTitle>
         <ul className="grid gap-2 text-sm">
           {SHORTCUTS.map((shortcut) => (
             <li className="flex items-center justify-between gap-3" key={shortcut.label}>

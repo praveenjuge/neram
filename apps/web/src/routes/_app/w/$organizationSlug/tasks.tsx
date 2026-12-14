@@ -1,7 +1,8 @@
 import { useQuery } from "@/lib/query";
 import { useMutation } from "convex/react";
 import type { FunctionReturnType } from "convex/server";
-import { useMemo, useState } from "react";
+import { useMemo } from "react";
+import { useOpenTaskId } from "@/hooks/use-open-task-id";
 import { toast } from "sonner";
 import { createFileRoute, useNavigate, useRouter } from "@tanstack/react-router";
 
@@ -42,6 +43,12 @@ function addDays(date: Date, days: number) {
   const next = new Date(date);
   next.setDate(next.getDate() + days);
   return next;
+}
+
+function projectInsertIndex(column: Array<Task>, insertIndex: number, moving: Task) {
+  return column
+    .slice(0, insertIndex)
+    .filter((item) => item._id !== moving._id && item.projectId === moving.projectId).length;
 }
 
 function isOverdue(task: Task, today: Date) {
@@ -85,11 +92,10 @@ function matchesDueFilters(task: Task, dueFilters: Set<DueFilter>, today: Date) 
 
 const assigneeViews: Array<{ value: AssigneeView; label: string }> = [
   { value: "all", label: "All" },
-  { value: "mine", label: "Assigned to me" },
+  { value: "mine", label: "Assigned to Me" },
   { value: "unassigned", label: "Unassigned" },
 ];
 
-// Quiet chips: the active one is plain foreground on muted, never the accent.
 const chipClass = "h-7 rounded-full px-2.5 text-xs transition select-none";
 const chipActive = "bg-muted font-medium text-foreground";
 const chipIdle = "text-muted-foreground hover:bg-muted/60 hover:text-foreground";
@@ -124,19 +130,9 @@ function TasksPage() {
   const dueFilters = useMemo(() => parseDueFilters(search.due), [search.due]);
   const groupByDue = search.group === "due";
 
-  // Drive the dialog from local state so it opens instantly on click. The URL
-  // mirrors it for deep links and the back button, and state reconciles from
-  // the URL on back/forward (same approach as the project board).
-  const [openTaskId, setOpenTaskId] = useState<Id<"tasks"> | null>(urlTaskId);
-  const [syncedTaskId, setSyncedTaskId] = useState<Id<"tasks"> | null>(urlTaskId);
-  if (urlTaskId !== syncedTaskId) {
-    setSyncedTaskId(urlTaskId);
-    setOpenTaskId(urlTaskId);
-  }
+  const [openTaskId, setOpenTaskId] = useOpenTaskId(urlTaskId);
 
   function openTask(taskId: Id<"tasks">) {
-    // Switching tasks inside an open panel (J/K, arrows) replaces the entry,
-    // so closing the panel goes straight back instead of through every task.
     const switching = openTaskId !== null;
     setOpenTaskId(taskId);
     void navigate({
@@ -160,9 +156,6 @@ function TasksPage() {
     });
   }
 
-  // Which assignee slice is on the board; "all" is the default view. "Mine"
-  // is served by the server, "Unassigned" and "All" load every task across
-  // accessible projects and filter client-side.
   function setFilters(next: { view?: AssigneeView; due?: Set<DueFilter> }) {
     void navigate({
       search: (prev) => ({
@@ -183,8 +176,6 @@ function TasksPage() {
     assignedToMe: assigneeView === "mine",
   });
 
-  // Discover projectId from the cached listAll result so optimistic updates
-  // can patch both the project board cache and the Tasks board cache.
   const moveTask = useMutation(api.tasks.move).withOptimisticUpdate((store, args) => {
     const projectId =
       store
@@ -231,7 +222,6 @@ function TasksPage() {
   }
 
   async function handleDrop(taskId: Id<"tasks">, status: Status, insertIndex: number) {
-    // Drop indices come from the filtered board the user is looking at.
     const board = filteredTasks ?? [];
     const moving = board.find((item) => item._id === taskId);
     if (!moving) {
@@ -242,7 +232,6 @@ function TasksPage() {
       .filter((item) => item.status === status)
       .sort((a, b) => a.position - b.position);
 
-    // Skip the write when the card is dropped back into its current slot.
     if (moving.status === status) {
       const currentIndex = visualDest.findIndex((item) => item._id === taskId);
       if (insertIndex === currentIndex || insertIndex === currentIndex + 1) {
@@ -250,19 +239,10 @@ function TasksPage() {
       }
     }
 
-    // Positions are per-project, so map the visual drop index onto the subset
-    // of same-project tasks before computing the fractional position.
-    let sameProjectIndex = 0;
-    for (let i = 0; i < insertIndex && i < visualDest.length; i++) {
-      const item = visualDest[i];
-      if (item._id !== taskId && item.projectId === moving.projectId) {
-        sameProjectIndex++;
-      }
-    }
     const dest = board
       .filter((item) => item.status === status && item.projectId === moving.projectId)
       .sort((a, b) => a.position - b.position);
-    const position = positionFor(dest, sameProjectIndex, taskId);
+    const position = positionFor(dest, projectInsertIndex(visualDest, insertIndex, moving), taskId);
 
     try {
       await moveTask({ taskId, status, position });
@@ -313,7 +293,7 @@ function TasksPage() {
                 size="sm"
                 variant="ghost"
               >
-                Clear filters
+                Clear Filters
               </Button>
             ) : null}
             <AddTaskButton />
@@ -339,13 +319,13 @@ function TasksPage() {
             Overdue
           </FilterChip>
           <FilterChip active={dueFilters.has("dueSoon")} onClick={() => toggleDueFilter("dueSoon")}>
-            Due soon
+            Due Soon
           </FilterChip>
           <FilterChip
             active={dueFilters.has("noDueDate")}
             onClick={() => toggleDueFilter("noDueDate")}
           >
-            No due date
+            No Due Date
           </FilterChip>
           <span aria-hidden="true" className="mx-1 h-4 w-px bg-border" />
           <FilterChip
@@ -361,7 +341,7 @@ function TasksPage() {
               })
             }
           >
-            By due date
+            By Due Date
           </FilterChip>
         </div>
       </div>
@@ -388,16 +368,15 @@ function TasksPage() {
 
 type ListTask = NonNullable<FunctionReturnType<typeof api.tasks.listAll>>[number];
 
-/** Overdue, Today, This week, Later and No date, earliest first. */
 function dueGroups(tasks: Array<ListTask>) {
   const today = toDueDate(new Date());
   const weekEnd = dueDateFromToday(7);
   const groups = [
     { label: "Overdue", tasks: [] as Array<ListTask> },
     { label: "Today", tasks: [] as Array<ListTask> },
-    { label: "Next 7 days", tasks: [] as Array<ListTask> },
+    { label: "Next 7 Days", tasks: [] as Array<ListTask> },
     { label: "Later", tasks: [] as Array<ListTask> },
-    { label: "No due date", tasks: [] as Array<ListTask> },
+    { label: "No Due Date", tasks: [] as Array<ListTask> },
   ];
   const open = tasks.filter((task) => task.status !== "done");
   for (const task of open) {
@@ -419,7 +398,6 @@ function dueGroups(tasks: Array<ListTask>) {
   return groups.filter((group) => group.tasks.length > 0);
 }
 
-/** Open tasks as a list grouped by when they're due. */
 function DueDateList({
   tasks,
   onOpenTask,

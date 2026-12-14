@@ -57,7 +57,6 @@ const typeIcon: Partial<Record<ActivityItem["type"], VadivamIcon>> = {
   "sprint.cadence_changed": CalendarClock,
 };
 
-/** Moves show the status they landed in, so Done reads as done. */
 function iconFor(item: ActivityItem): VadivamIcon {
   if (item.type === "task.moved") {
     const status = item.toStatus ? statusMeta[item.toStatus] : undefined;
@@ -72,7 +71,6 @@ const Strong = ({ children }: { children: ReactNode }) => (
   <span className="font-medium text-foreground">{children}</span>
 );
 
-/** What the actor did, with the task and status picked out. */
 function describe(item: ActivityItem): ReactNode {
   const task = item.taskTitle ? <Strong>{item.taskTitle}</Strong> : "a task";
   const sprint = `Sprint ${item.sprintNumber ?? ""}`.trim();
@@ -124,7 +122,6 @@ function describe(item: ActivityItem): ReactNode {
 
 const dayKey = (timestamp: number) => new Date(timestamp).toDateString();
 
-/** "Today", "Yesterday", then "Dec 3" (with the year once it differs). */
 function dayLabel(timestamp: number): string {
   const date = new Date(timestamp);
   const today = new Date();
@@ -143,7 +140,6 @@ function dayLabel(timestamp: number): string {
   });
 }
 
-/** "Just now", "5m ago", "3h ago" for the last day, then the clock time. */
 function timeLabel(timestamp: number): string {
   const diff = Math.max(0, Date.now() - timestamp);
   if (diff < 60_000) {
@@ -173,7 +169,6 @@ function ActivityPage() {
   const projectById = new Map((projects ?? []).map((project) => [project._id as string, project]));
   const [onlyMine, setOnlyMine] = useState(false);
   const [projectFilter, setProjectFilter] = useState<string | null>(null);
-  // Projects that appear in what's loaded, most active first.
   const activeProjects = [
     ...new Set(results.flatMap((item) => (item.projectId ? [item.projectId] : []))),
   ]
@@ -188,7 +183,6 @@ function ActivityPage() {
       (!projectFilter || item.projectId === projectFilter),
   );
 
-  // Consecutive rows from the same day share a heading and a timeline.
   const days: Array<{ key: string; items: Array<ActivityItem> }> = [];
   for (const item of shown) {
     const key = dayKey(item.createdAt);
@@ -209,7 +203,7 @@ function ActivityPage() {
             Everyone
           </FilterChip>
           <FilterChip active={onlyMine} onClick={() => setOnlyMine(true)}>
-            Only me
+            Only Me
           </FilterChip>
           {activeProjects.length > 1 ? (
             <>
@@ -249,7 +243,6 @@ function ActivityPage() {
                 {dayLabel(day.items[0].createdAt)}
               </h2>
               <ol className="relative">
-                {/* The timeline runs through the icon centres. */}
                 <span aria-hidden className="absolute top-4 bottom-4 left-3 w-px bg-border" />
                 {day.items.map((item) => {
                   const actor = me && item.actorUserId === me.userKey ? "You" : item.actorName;
@@ -339,7 +332,7 @@ function ActivityPage() {
                 size="sm"
                 variant="outline"
               >
-                {status === "LoadingMore" ? "Loading…" : "Load more"}
+                {status === "LoadingMore" ? "Loading…" : "Load More"}
               </Button>
             </div>
           ) : null}
@@ -357,7 +350,7 @@ function EmptyState() {
           <History className="size-5" />
         </div>
         <div className="space-y-1">
-          <p className="font-medium">No activity yet</p>
+          <p className="font-medium">No Activity Yet</p>
           <p className="text-sm text-muted-foreground">
             Actions across this workspace will show up here.
           </p>

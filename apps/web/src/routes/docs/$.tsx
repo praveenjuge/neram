@@ -18,20 +18,16 @@ import { SiteHeader } from "@/components/site-header";
 import { SITE_URL } from "@/lib/layout.shared";
 import { cn } from "@/lib/utils";
 
-/** Just the parts of a docs page the previous/next links need. */
 function link(page: { slug: string; title: string } | undefined) {
   return page ? { slug: page.slug, title: page.title } : undefined;
 }
 
 export const Route = createFileRoute("/docs/$")({
-  // The pages and the Markdown renderer load only here, so they stay out of
-  // the bundle every other page downloads. Prerendering puts the result in the
-  // HTML, so a docs visit doesn't fetch them either.
   loader: async ({ params }) => {
-    const { getDocsPage, LEGAL_SLUGS, navPages, renderMarkdown } = await import("@/lib/docs");
+    const { getDocsPage, LEGAL_SLUGS, navPages, renderTrustedDocsHtml } =
+      await import("@/lib/docs");
     const page = getDocsPage(params._splat);
     if (!page) {
-      // oxlint-disable-next-line typescript/only-throw-error -- TanStack Router's not-found is thrown, and `notFound({ throw: true })` doesn't narrow `page`
       throw notFound();
     }
     const reading = navPages.filter((p) => !LEGAL_SLUGS.includes(p.slug));
@@ -41,7 +37,7 @@ export const Route = createFileRoute("/docs/$")({
       path: page.path,
       title: page.title,
       description: page.description,
-      html: renderMarkdown(page.body),
+      html: renderTrustedDocsHtml(page.body),
       nav: navPages.map(link).filter((p) => p !== undefined),
       prev: index > 0 ? link(reading[index - 1]) : undefined,
       next: index >= 0 ? link(reading[index + 1]) : undefined,
@@ -67,7 +63,6 @@ export const Route = createFileRoute("/docs/$")({
   component: DocsRoutePage,
 });
 
-/** One icon per page; anything new falls back to a plain page. */
 const NAV_ICONS: Record<string, typeof BookOpen> = {
   index: BookOpen,
   cli: Terminal,

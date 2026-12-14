@@ -6,19 +6,12 @@ import type { FormEvent } from "react";
 import { api } from "@neram/convex/api";
 import { FormError } from "@/components/auth-card";
 import { Button } from "@/components/ui/button";
-import {
-  Dialog,
-  DialogContent,
-  DialogDescription,
-  DialogHeader,
-  DialogTitle,
-} from "@/components/ui/dialog";
+import { Dialog, DialogContent, DialogHeader, DialogTitle } from "@/components/ui/dialog";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { messageFromError } from "@/lib/errors";
 import { workspaceHref } from "@/lib/workspace";
 
-/** Name a new workspace, create it and open it. */
 export function CreateWorkspaceForm({ autoFocus }: { autoFocus?: boolean }) {
   const create = useMutation(api.workspaces.create);
   const navigate = useNavigate();
@@ -42,7 +35,7 @@ export function CreateWorkspaceForm({ autoFocus }: { autoFocus?: boolean }) {
   return (
     <form className="grid gap-4" onSubmit={(event) => void onSubmit(event)}>
       <div className="grid gap-2">
-        <Label htmlFor="workspace-name">Workspace name</Label>
+        <Label htmlFor="workspace-name">Workspace Name</Label>
         <Input
           autoFocus={autoFocus}
           id="workspace-name"
@@ -70,12 +63,9 @@ export function CreateWorkspaceDialog({
 }) {
   return (
     <Dialog onOpenChange={onOpenChange} open={open}>
-      <DialogContent>
+      <DialogContent aria-describedby={undefined}>
         <DialogHeader>
-          <DialogTitle>Create a workspace</DialogTitle>
-          <DialogDescription>
-            A workspace holds projects, tasks and the people who work on them.
-          </DialogDescription>
+          <DialogTitle>Create a Workspace</DialogTitle>
         </DialogHeader>
         {open ? <CreateWorkspaceForm autoFocus /> : null}
       </DialogContent>
@@ -83,7 +73,6 @@ export function CreateWorkspaceDialog({
   );
 }
 
-/** A rounded square with the workspace's first letter. */
 export function WorkspaceMark({ name }: { name: string }) {
   return (
     <span

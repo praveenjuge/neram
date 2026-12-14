@@ -32,7 +32,6 @@ export function DeleteProjectDialog({
   const [open, setOpen] = useControlledOpen(openProp, onOpenChange);
 
   function onDelete() {
-    // Optimistic remove drops the project immediately; close and let it run.
     void deleteProject({ projectId: id })
       .then(() => toast.success("Project deleted."))
       .catch((error: unknown) =>
@@ -63,7 +62,7 @@ export function DeleteProjectDialog({
             type="button"
             variant="destructive"
           >
-            <Trash2 /> Delete project
+            <Trash2 /> Delete Project
           </Button>
         </DialogFooter>
       </DialogContent>

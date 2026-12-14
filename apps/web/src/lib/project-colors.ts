@@ -1,11 +1,6 @@
 /**
- * Curated set of accent colors a user can pick for a project.
- * Keys are stable string identifiers persisted in the database.
- *
  * Class strings are written as full literals (no string interpolation) so the
  * Tailwind v4 scanner can statically detect and include them in the bundle.
- * - `box`: tinted background + icon color, used behind the icon on cards.
- * - `swatch`: solid fill used for the picker swatch.
  */
 export const PROJECT_COLORS = {
   slate: {
@@ -108,7 +103,6 @@ export const PROJECT_COLOR_NAMES = Object.keys(PROJECT_COLORS).filter(isProjectC
 
 export const DEFAULT_PROJECT_COLOR: ProjectColorName = "slate";
 
-/** Resolve a stored color name to its icon-box classes, falling back to the default. */
 export function getProjectColorBox(color?: string): string {
   if (color && isProjectColor(color)) {
     return PROJECT_COLORS[color].box;
@@ -116,11 +110,6 @@ export function getProjectColorBox(color?: string): string {
   return PROJECT_COLORS[DEFAULT_PROJECT_COLOR].box;
 }
 
-/**
- * Resolve a stored color name to just its icon foreground classes: the
- * `text-*` part of the box without the tinted background. Used where we want
- * the colored icon on a transparent surface, e.g. the sidebar project list.
- */
 export function getProjectColorText(color?: string): string {
   return getProjectColorBox(color)
     .split(" ")
@@ -128,13 +117,11 @@ export function getProjectColorText(color?: string): string {
     .join(" ");
 }
 
-/** Pick a random color name, used to seed a fresh project. */
 export function randomProjectColor(): ProjectColorName {
   const index = Math.floor(Math.random() * PROJECT_COLOR_NAMES.length);
   return PROJECT_COLOR_NAMES[index];
 }
 
-/** Human-friendly, capitalized label for a color name, e.g. "sky" -> "Sky". */
 export function getProjectColorLabel(color?: string): string {
   const name = color && color in PROJECT_COLORS ? color : DEFAULT_PROJECT_COLOR;
   return name.charAt(0).toUpperCase() + name.slice(1);

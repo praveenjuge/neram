@@ -21,7 +21,6 @@ import { TaskCard } from "./task-card";
 import { NewTaskDialog } from "./new-task-dialog";
 
 const DONE_PREVIEW = 5;
-/** Columns longer than this render off-screen cards lazily. */
 const LEAN_AFTER = 40;
 
 export function KanbanBoard({
@@ -36,13 +35,9 @@ export function KanbanBoard({
   tasks: Array<BoardTask>;
   onDrop: (taskId: Id<"tasks">, status: Status, insertIndex: number) => void | Promise<void>;
   onOpenTask: (taskId: Id<"tasks">) => void;
-  /** Show each card's project chip (cross-project Tasks board). */
   showProject?: boolean;
-  /** Limit the board to the statuses that belong on this surface. */
   visibleStatuses?: Array<Status>;
-  /** Optional per-card action rendered separately from the card's open target. */
   renderTaskAction?: (task: BoardTask) => ReactNode;
-  /** Pin new-task creation to this project (project board). Omit for global picker. */
   projectId?: Id<"projects">;
 }) {
   const [draggingId, setDraggingId] = useState<Id<"tasks"> | null>(null);
@@ -67,8 +62,6 @@ export function KanbanBoard({
           .filter((task) => task.status === column.key)
           .sort((a, b) => a.position - b.position);
         const isOver = overColumn === column.key;
-        // A long Done column buries the rest of the board, so it shows the
-        // first few cards until someone asks for the rest.
         const hiddenCount =
           column.key === "done" && !showAllDone
             ? Math.max(0, columnTasks.length - DONE_PREVIEW)
@@ -205,10 +198,6 @@ export function KanbanBoard({
   );
 }
 
-/**
- * Type a title and press Enter to add a task to this project's To do column;
- * the field stays open for the next one.
- */
 function QuickAddTask({ projectId }: { projectId: Id<"projects"> }) {
   const [title, setTitle] = useState("");
   const createTask = useMutation(api.tasks.create).withOptimisticUpdate(

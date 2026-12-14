@@ -65,8 +65,8 @@ export function BacklogPicker() {
         <InfoHint text={BACKLOG_HINT} />
         <Button disabled={selected.size === 0} onClick={submit}>
           {selected.size === 0
-            ? "Add tasks"
-            : `Add ${selected.size} ${selected.size === 1 ? "task" : "tasks"}`}
+            ? "Add Tasks"
+            : `Add ${selected.size} ${selected.size === 1 ? "Task" : "Tasks"}`}
         </Button>
       </div>
       {grouped.length === 0 ? (

@@ -9,7 +9,6 @@ const statuses = ["todo", "inProgress", "done"] as const;
 
 export type Status = (typeof statuses)[number];
 
-/** Single source of truth for how each status reads everywhere (columns, cards, selects). */
 export const statusMeta: Record<Status, { label: string; icon: VadivamIcon }> = {
   todo: { label: "Todo", icon: Circle },
   inProgress: { label: "In Progress", icon: CircleDot },
@@ -21,24 +20,14 @@ export const columns = statuses.map((key) => ({
   ...statusMeta[key],
 }));
 
-/** A board card from a single-project `tasks.list` query. */
 export type Task = FunctionReturnType<typeof api.tasks.list>[number];
 
-/**
- * A board card that may also carry project display fields (from
- * `tasks.listAll` on the cross-project Tasks page).
- */
 export type BoardTask = Task & {
   projectName?: string;
   projectIcon?: string;
   projectColor?: string;
 };
 
-/**
- * Computes the fractional `position` for a task dropped at `insertIndex` within
- * a destination column. `dest` is the column's tasks sorted by position (it may
- * still contain the moving task when reordering within the same column).
- */
 export function positionFor(
   dest: Array<{ _id: Id<"tasks">; position: number }>,
   insertIndex: number,
@@ -73,7 +62,6 @@ function columnIndex(status: Status) {
   return statuses.indexOf(status);
 }
 
-/** Task ids in the order a board shows them: column by column, top down. */
 export function boardOrder(tasks: Array<Pick<Task, "_id" | "status" | "position">>) {
   return [...tasks]
     .sort((a, b) => columnIndex(a.status) - columnIndex(b.status) || a.position - b.position)

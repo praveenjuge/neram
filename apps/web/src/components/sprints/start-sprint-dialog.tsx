@@ -61,7 +61,7 @@ export function StartSprintDialog({ trigger }: { trigger: ReactNode }) {
               id="new-sprint-goal"
               maxLength={500}
               onChange={(event) => setGoal(event.target.value)}
-              placeholder="What outcome matters most?"
+              placeholder="What should this Sprint get done?"
               value={goal}
             />
           </div>
@@ -80,10 +80,10 @@ export function StartSprintDialog({ trigger }: { trigger: ReactNode }) {
                 <SelectValue />
               </SelectTrigger>
               <SelectContent>
-                <SelectItem value="1">1 week</SelectItem>
-                <SelectItem value="2">2 weeks</SelectItem>
-                <SelectItem value="4">4 weeks</SelectItem>
-                <SelectItem value="open">No fixed end date</SelectItem>
+                <SelectItem value="1">1 Week</SelectItem>
+                <SelectItem value="2">2 Weeks</SelectItem>
+                <SelectItem value="4">4 Weeks</SelectItem>
+                <SelectItem value="open">No End Date</SelectItem>
               </SelectContent>
             </Select>
           </div>

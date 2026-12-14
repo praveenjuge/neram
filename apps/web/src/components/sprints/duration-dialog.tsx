@@ -31,17 +31,14 @@ const durationOptions: ReadonlyArray<SprintDuration> = ["1", "2", "4", "open"];
 const durationValues = { 1: "1", 2: "2", 4: "4", open: "open" } as const;
 const durationArgs = { "1": 1, "2": 2, "4": 4, open: "open" } as const;
 
-/** The Select value for a workspace's saved Sprint duration. */
 export function durationValue(saved: keyof typeof durationValues = 2): SprintDuration {
   return durationValues[saved];
 }
 
-/** The duration a Select value names, if it names one. */
 export function parseDuration(value: string) {
   return durationOptions.find((option) => option === value);
 }
 
-/** The duration to send to the backend. */
 export function durationArg(value: SprintDuration) {
   return durationArgs[value];
 }
@@ -60,7 +57,7 @@ export function DurationDialog({
     <Dialog onOpenChange={onOpenChange} open={open}>
       <DialogContent>
         <DialogHeader>
-          <DialogTitle>Default Sprint duration</DialogTitle>
+          <DialogTitle>Default Sprint Duration</DialogTitle>
           <DialogDescription>
             Applied when the next Sprint starts. The active Sprint does not change.
           </DialogDescription>
@@ -96,10 +93,10 @@ function DurationForm({ initial, onDone }: { initial: SprintDuration; onDone: ()
             <SelectValue />
           </SelectTrigger>
           <SelectContent>
-            <SelectItem value="1">1 week</SelectItem>
-            <SelectItem value="2">2 weeks</SelectItem>
-            <SelectItem value="4">4 weeks</SelectItem>
-            <SelectItem value="open">No fixed end date</SelectItem>
+            <SelectItem value="1">1 Week</SelectItem>
+            <SelectItem value="2">2 Weeks</SelectItem>
+            <SelectItem value="4">4 Weeks</SelectItem>
+            <SelectItem value="open">No End Date</SelectItem>
           </SelectContent>
         </Select>
       </div>
@@ -118,7 +115,7 @@ function DurationForm({ initial, onDone }: { initial: SprintDuration; onDone: ()
             onDone();
           }}
         >
-          <CalendarClock /> Save duration
+          <CalendarClock /> Save Duration
         </Button>
       </DialogFooter>
     </>

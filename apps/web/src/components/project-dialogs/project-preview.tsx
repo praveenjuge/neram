@@ -10,15 +10,9 @@ type ProjectPreviewProps = {
   name: string;
   icon: string;
   color: string;
-  /** When provided, renders a button that re-rolls the icon and color. */
   onShuffle?: () => void;
 };
 
-/**
- * Live header shown at the top of the new/edit project dialogs. Reflects the
- * current name, icon, and color as the user edits them, so the choices read as
- * "this is what the project card will look like".
- */
 export function ProjectPreview({ name, icon, color, onShuffle }: ProjectPreviewProps) {
   const trimmed = name.trim();
   return (
@@ -35,7 +29,7 @@ export function ProjectPreview({ name, icon, color, onShuffle }: ProjectPreviewP
           aria-label="Shuffle icon and color"
           onClick={onShuffle}
           size="icon-sm"
-          title="Shuffle icon and color"
+          title="Shuffle Icon and Color"
           type="button"
           variant="secondary"
         >

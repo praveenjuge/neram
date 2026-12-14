@@ -7,7 +7,6 @@ import { Logo } from "@/components/logo";
 import { Button } from "@/components/ui/button";
 import { Spinner } from "@/components/ui/spinner";
 
-/** The centered card every sign-in page uses. */
 export function AuthCard({
   title,
   description,
@@ -62,7 +61,6 @@ const MAIL_APPS = [
   { label: "Open Outlook", href: "https://outlook.live.com/mail/0/" },
 ];
 
-/** Shown after an email with a link was sent. */
 export function CheckEmail({
   email,
   what,
@@ -72,7 +70,6 @@ export function CheckEmail({
   email: string;
   what: string;
   onBack: () => void;
-  /** Sends the email again; offered after a short wait. */
   onResend?: () => Promise<void>;
 }) {
   const [wait, setWait] = useState(30);
@@ -99,10 +96,10 @@ export function CheckEmail({
           onClick={onBack}
           type="button"
         >
-          Use a different email
+          Use a Different Email
         </button>
       }
-      title="Check your email"
+      title="Check Your Email"
     >
       <div className="grid gap-2">
         <div className="grid grid-cols-2 gap-2">
@@ -126,7 +123,7 @@ export function CheckEmail({
             }}
             variant="ghost"
           >
-            {resending ? "Sending…" : wait > 0 ? `Resend in ${wait}s` : "Resend the email"}
+            {resending ? "Sending…" : wait > 0 ? `Resend in ${wait}s` : "Resend Email"}
           </Button>
         ) : null}
       </div>
@@ -134,10 +131,6 @@ export function CheckEmail({
   );
 }
 
-/**
- * Once a session exists, leave for `destination`. Pages that sign people in
- * rely on this instead of navigating themselves.
- */
 export function useRedirectWhenSignedIn(destination: string, onLeave?: () => void) {
   const { isAuthenticated } = useConvexAuth();
   const navigate = useNavigate();

@@ -31,14 +31,6 @@ function WorkspaceMessage({
   );
 }
 
-/**
- * Opens the workspace named in the URL for this session, so every query on
- * the page reads that workspace.
- */
-/**
- * Once the page is up, fetch what the next interactions need while the
- * browser is idle: the new task dialog (C) and the project icons.
- */
 function usePreloadOnIdle() {
   useEffect(() => {
     const preload = () => {
@@ -93,20 +85,20 @@ export function WorkspaceGate({ children }: { children: ReactNode }) {
   if (state.kind === "missing") {
     return (
       <WorkspaceMessage
-        message="It doesn’t exist, or you aren’t a member. Ask an admin to invite you."
-        title="Workspace not found"
+        message="It doesn't exist, or you aren't a member. Ask an admin to invite you."
+        title="Workspace Not Found"
       >
         <Button asChild variant="outline">
-          <Link to="/w">Your workspaces</Link>
+          <Link to="/w">Your Workspaces</Link>
         </Button>
       </WorkspaceMessage>
     );
   }
   if (error) {
     return (
-      <WorkspaceMessage message={error} title="Workspace unavailable">
+      <WorkspaceMessage message={error} title="Workspace Unavailable">
         <Button onClick={() => setError(null)} variant="outline">
-          Try again
+          Try Again
         </Button>
       </WorkspaceMessage>
     );
@@ -115,7 +107,7 @@ export function WorkspaceGate({ children }: { children: ReactNode }) {
     return (
       <WorkspaceMessage
         message="You opened another workspace in a different tab."
-        title="Workspace switched"
+        title="Workspace Switched"
       >
         <Button
           disabled={switching}
@@ -124,14 +116,11 @@ export function WorkspaceGate({ children }: { children: ReactNode }) {
             void activate(state.organizationId).finally(() => setSwitching(false));
           }}
         >
-          Open this workspace here
+          Open Here
         </Button>
       </WorkspaceMessage>
     );
   }
-  // The shell paints at once. Pages show what they saved last time until the
-  // workspace is confirmed; if this browser last saw this workspace as the
-  // active one, their live queries start alongside the check.
   const savedActive =
     state.kind === "loading" &&
     savedOrLive?.some((workspace) => workspace.slug === slug && workspace.active);

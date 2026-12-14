@@ -16,6 +16,7 @@ import { Button } from "@/components/ui/button";
 import { Checkbox } from "@/components/ui/checkbox";
 import { Input } from "@/components/ui/input";
 import { messageFromError } from "@/lib/errors";
+import { isPlaceholderId } from "@/lib/ids";
 import { cn } from "@/lib/utils";
 
 export function TaskSubtasks({ taskId }: { taskId: Id<"tasks"> }) {
@@ -28,7 +29,6 @@ export function TaskSubtasks({ taskId }: { taskId: Id<"tasks"> }) {
     if (!next) {
       return;
     }
-    // The row is already in the list; clear the field for the next one.
     setTitle("");
     try {
       await create({ taskId, title: next });
@@ -85,8 +85,7 @@ function SubtaskRow({
   const rename = useMutation(api.subtasks.rename).withOptimisticUpdate(renameSubtaskOptimistic);
   const remove = useMutation(api.subtasks.remove).withOptimisticUpdate(removeSubtaskOptimistic);
 
-  // Shown before the server confirms it; it can't be changed until then.
-  const pending = row._id.startsWith("optimistic-");
+  const pending = isPlaceholderId(row._id);
 
   async function save() {
     const next = title.trim();

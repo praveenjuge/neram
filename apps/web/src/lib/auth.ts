@@ -1,12 +1,7 @@
-/** Where people land after signing in when nothing else was asked for. */
 export const DEFAULT_AFTER_AUTH = "/w";
 
 const AFTER_AUTH_KEY = "neram.afterAuth";
 
-/**
- * A same-site path to return to after signing in, or the default. Anything
- * that could leave the site (`//host`, `https:`, `\\`) is ignored.
- */
 export function safeRedirect(value: unknown): string {
   if (typeof value !== "string") {
     return DEFAULT_AFTER_AUTH;
@@ -32,7 +27,6 @@ export function rememberAfterAuth(path: string) {
   }
 }
 
-/** The remembered destination, or the default. */
 export function afterAuthDestination(): string {
   try {
     return safeRedirect(localStorage.getItem(AFTER_AUTH_KEY));
@@ -54,7 +48,6 @@ type AuthUserError = {
   retryAfterMs?: number;
 };
 
-/** A sentence for a Convex Auth `userError`. */
 export function authErrorMessage(userError: AuthUserError): string {
   switch (userError.error) {
     case "INVALID_EMAIL":

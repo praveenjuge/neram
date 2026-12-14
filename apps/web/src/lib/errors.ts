@@ -1,7 +1,3 @@
-/**
- * The parts of a Convex error payload the app reads. Convex mutations throw
- * ConvexError with a `{ code, message }` payload, plus details for some codes.
- */
 export type ErrorData = {
   code?: string;
   message?: string;
@@ -29,7 +25,6 @@ export function dataFromError(error: unknown): ErrorData | null {
   };
 }
 
-/** Pull a user-facing message out of a thrown error. */
 export function messageFromError(error: unknown, fallback: string) {
   const message = dataFromError(error)?.message;
   if (message) {

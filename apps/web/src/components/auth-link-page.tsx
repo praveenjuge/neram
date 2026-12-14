@@ -8,10 +8,6 @@ type LinkState =
   | { status: "complete" }
   | { status: "error"; userError: { error: string } };
 
-/**
- * The page an emailed sign-in link opens. It waits for the session, then
- * goes where the person was headed before they asked for the email.
- */
 export function AuthLinkResult({
   state,
   failedTitle,
@@ -31,7 +27,7 @@ export function AuthLinkResult({
         description={authErrorMessage(state.userError)}
         footer={
           <Link className="text-foreground underline-offset-4 hover:underline" to="/sign-in">
-            Back to sign in
+            Back to Sign In
           </Link>
         }
         title={failedTitle}

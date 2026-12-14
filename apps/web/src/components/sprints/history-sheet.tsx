@@ -3,13 +3,7 @@ import { usePaginatedQuery, useQuery } from "@/lib/query";
 import { api } from "@neram/convex/api";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
-import {
-  Sheet,
-  SheetContent,
-  SheetDescription,
-  SheetHeader,
-  SheetTitle,
-} from "@/components/ui/sheet";
+import { Sheet, SheetContent, SheetHeader, SheetTitle } from "@/components/ui/sheet";
 import { Spinner } from "@/components/ui/spinner";
 
 import { dateRange } from "./shared";
@@ -23,10 +17,9 @@ export function HistorySheet({
 }) {
   return (
     <Sheet onOpenChange={onOpenChange} open={open}>
-      <SheetContent className="w-full gap-0 sm:max-w-lg">
+      <SheetContent aria-describedby={undefined} className="w-full gap-0 sm:max-w-lg">
         <SheetHeader>
-          <SheetTitle>Sprint history</SheetTitle>
-          <SheetDescription>What the team committed to and completed.</SheetDescription>
+          <SheetTitle>Sprint History</SheetTitle>
         </SheetHeader>
         <HistoryContent />
       </SheetContent>
@@ -64,7 +57,7 @@ function HistoryContent() {
       <div className="grid gap-4">
         {completed.length > 0 ? (
           <section className="grid gap-2 border-b pb-4">
-            <h3 className="text-sm font-medium">Completed this Sprint</h3>
+            <h3 className="text-sm font-medium">Completed This Sprint</h3>
             <div className="grid divide-y">
               {completed.map((task) => (
                 <div className="flex items-center gap-2 py-2" key={task._id}>
@@ -99,7 +92,7 @@ function HistoryContent() {
         })}
         {status === "CanLoadMore" ? (
           <Button className="w-fit" onClick={() => loadMore(10)} variant="outline">
-            Load more
+            Load More
           </Button>
         ) : null}
       </div>

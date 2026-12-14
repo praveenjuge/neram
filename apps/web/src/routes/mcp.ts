@@ -40,14 +40,12 @@ function OPTIONS() {
   return new Response(null, { headers: corsHeaders, status: 204 });
 }
 
-// Stateless discovery probe: clients may GET the endpoint to learn the
-// transport and auth model before POSTing. Never requires a token.
 function GET() {
   return Response.json(
     {
       protocol: "Stateless Streamable HTTP; no session",
       negotiatedVersions: ["2025-11-25", "2025-06-18", "2025-03-26"],
-      note: "Full 2026-07-28 (server/discover, MRTR, Tasks) is planned with the SDK v2 migration.",
+      note: "Negotiates up to 2025-11-25. Full 2026-07-28 support isn't available yet.",
       headers: {
         required: [],
         routing: ["Mcp-Method", "Mcp-Name"],

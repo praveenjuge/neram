@@ -13,7 +13,6 @@ import { TaskItem } from "@/components/task-item";
 import { columns } from "./board-shared";
 import type { BoardTask, Status } from "./board-shared";
 
-/** Move keyboard focus to the next or previous card in the same column. */
 function focusSibling(card: HTMLElement, step: 1 | -1) {
   const column = card.closest("section");
   if (!column) {
@@ -42,18 +41,10 @@ export function TaskCard({
   onDragEnd: () => void;
   onHover: () => void;
   onOpen: () => void;
-  /** Show the project chip (used on the cross-project Tasks board). */
   showProject?: boolean;
   action?: ReactNode;
-  /** Move the card to another column: Alt/Shift+arrows, or the phone menu. */
   onMove?: (status: Status) => void;
-  /** Warm the task's data before it's opened. */
   onPointerEnter?: () => void;
-  /**
-   * In long columns the browser skips laying out and painting cards that are
-   * scrolled out of view. The padding keeps the focus ring visible inside
-   * the card's containment box.
-   */
   lean?: boolean;
 }) {
   const columnIndex = columns.findIndex((column) => column.key === task.status);
@@ -102,7 +93,6 @@ export function TaskCard({
             }
             event.preventDefault();
             onMove(next.key);
-            // Keep focus on the card in its new column once it re-renders.
             const id = task._id;
             requestAnimationFrame(() =>
               document.querySelector<HTMLElement>(`[data-task-id="${id}"]`)?.focus(),
@@ -151,7 +141,6 @@ export function TaskCard({
         </CardContent>
       </Card>
       {onMove ? (
-        // Dragging doesn't work well on touch screens, so phones get a menu.
         <div
           className="absolute right-2 bottom-2 md:hidden"
           onClick={(event) => event.stopPropagation()}

@@ -15,14 +15,9 @@ const QUICK_PICKS = [
   { label: "Today", days: () => 0 },
   { label: "Tomorrow", days: () => 1 },
   { label: "Next Monday", days: daysUntilNextMonday },
-  { label: "In a week", days: () => 7 },
+  { label: "In a Week", days: () => 7 },
 ];
 
-/**
- * Picks an optional due date: a few quick choices plus the browser's own date
- * input. `value` is the stored `yyyy-MM-dd` string (empty when unset);
- * `onChange` receives the next string, with `""` meaning "cleared".
- */
 export function DueDatePicker({
   value,
   onChange,
@@ -76,7 +71,7 @@ export function DueDatePicker({
             );
           })}
           <label className="mt-1 grid gap-1 border-t px-1 pt-2 text-xs text-muted-foreground">
-            Other date
+            Other Date
             <input
               aria-label="Due date"
               className="h-8 rounded-lg border bg-transparent px-2 text-sm text-foreground outline-none focus-visible:ring-3 focus-visible:ring-ring/30"

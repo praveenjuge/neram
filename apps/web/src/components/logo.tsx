@@ -1,6 +1,5 @@
 import { cn } from "@/lib/utils";
 
-/** The mark: Vadivam's solid check-line icon on brand lime. */
 export function LogoMark({ className }: { className?: string }) {
   return (
     <svg
@@ -20,7 +19,6 @@ export function LogoMark({ className }: { className?: string }) {
   );
 }
 
-/** Mark plus the wordmark, for headers and nav. */
 export function Logo({ className }: { className?: string }) {
   return (
     <span className={cn("inline-flex items-center gap-2", className)}>

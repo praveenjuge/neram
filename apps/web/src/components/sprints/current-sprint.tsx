@@ -23,14 +23,7 @@ import {
   DialogHeader,
   DialogTitle,
 } from "@/components/ui/dialog";
-import {
-  Sheet,
-  SheetContent,
-  SheetDescription,
-  SheetHeader,
-  SheetTitle,
-  SheetTrigger,
-} from "@/components/ui/sheet";
+import { Sheet, SheetContent, SheetHeader, SheetTitle, SheetTrigger } from "@/components/ui/sheet";
 import { messageFromError } from "@/lib/errors";
 
 import { BacklogPicker } from "./backlog-picker";
@@ -146,10 +139,9 @@ function EmptySprint() {
   return (
     <div className="grid min-h-[55vh] place-items-center rounded-xl border border-dashed p-8 text-center">
       <div className="grid max-w-sm justify-items-center gap-3">
-        <h2 className="font-heading text-xl font-medium">Choose what matters now</h2>
+        <h2 className="font-heading text-xl font-medium">No Sprint Running</h2>
         <p className="text-sm leading-6 text-muted-foreground">
-          Pick a few tasks to focus on for the next week or two. Your projects work the same with or
-          without a Sprint.
+          Pick a few tasks for the next week or two. Projects work the same without a Sprint.
         </p>
         <StartSprintDialog trigger={<Button>Start a Sprint</Button>} />
       </div>
@@ -162,13 +154,12 @@ function BacklogSheet() {
     <Sheet>
       <SheetTrigger asChild>
         <Button size="sm" variant="outline">
-          <ListPlus /> Add tasks
+          <ListPlus /> Add Tasks
         </Button>
       </SheetTrigger>
-      <SheetContent className="w-full gap-0 sm:max-w-xl">
+      <SheetContent aria-describedby={undefined} className="w-full gap-0 sm:max-w-xl">
         <SheetHeader>
-          <SheetTitle>Add focused work</SheetTitle>
-          <SheetDescription>Choose only the tasks that matter in this Sprint.</SheetDescription>
+          <SheetTitle>Add Tasks to the Sprint</SheetTitle>
         </SheetHeader>
         <div className="overflow-y-auto px-4 pb-6">
           <BacklogPicker />
@@ -178,7 +169,6 @@ function BacklogSheet() {
   );
 }
 
-/** Confirms ending the current Sprint; opened from the Sprint page's menu. */
 export function EndSprintDialog({
   open,
   onOpenChange: setOpen,

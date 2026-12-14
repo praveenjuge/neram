@@ -66,7 +66,7 @@ export function GoalEditor({ initialGoal }: { initialGoal?: string }) {
             setEditing(false);
           }
         }}
-        placeholder="What outcome should this Sprint achieve?"
+        placeholder="What should this Sprint get done?"
         value={goal}
       />
       <Button aria-label="Save goal" onClick={save} size="icon" variant="outline">

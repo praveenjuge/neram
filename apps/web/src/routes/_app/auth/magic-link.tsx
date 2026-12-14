@@ -13,5 +13,5 @@ export const Route = createFileRoute("/_app/auth/magic-link")({
 function MagicLinkPage() {
   const { code } = Route.useSearch();
   const state = useSignInWithEmailMagicLink(api.auth, { emailCode: code });
-  return <AuthLinkResult failedTitle="Couldn’t sign you in" state={state} />;
+  return <AuthLinkResult failedTitle="Couldn't Sign You In" state={state} />;
 }

@@ -146,17 +146,7 @@ import type { VadivamIcon } from "vadivam-react";
 
 import type { ProjectIconName } from "@/lib/project-icon-names";
 
-/**
- * Curated set of icons a user can pick for a project.
- * Keys are stable string identifiers persisted in the database; values are the
- * matching Vadivam components rendered in the UI.
- *
- * Grouped loosely by theme so the picker reads as related clusters when
- * scanned top to bottom. Keys are kebab-case and double as search terms
- * (hyphens are treated as spaces) in the icon picker.
- */
 export const PROJECT_ICONS: Record<ProjectIconName, VadivamIcon> = {
-  // Boards & planning
   "folder-kanban": FolderKanban,
   "list-checks": ListChecks,
   "layout-grid": LayoutGrid,
@@ -180,7 +170,6 @@ export const PROJECT_ICONS: Record<ProjectIconName, VadivamIcon> = {
   target: Target,
   briefcase: Briefcase,
 
-  // Energy & milestones
   rocket: Rocket,
   star: Star,
   sparkles: Sparkles,
@@ -198,7 +187,6 @@ export const PROJECT_ICONS: Record<ProjectIconName, VadivamIcon> = {
   lightbulb: Lightbulb,
   compass: Compass,
 
-  // Dev & tech
   code: Code,
   terminal: Terminal,
   binary: Binary,
@@ -221,7 +209,6 @@ export const PROJECT_ICONS: Record<ProjectIconName, VadivamIcon> = {
   key: Key,
   lock: Lock,
 
-  // Design & media
   "pen-tool": PenTool,
   pencil: Pencil,
   brush: Brush,
@@ -239,7 +226,6 @@ export const PROJECT_ICONS: Record<ProjectIconName, VadivamIcon> = {
   music: Music,
   headphones: Headphones,
 
-  // Communication
   mail: Mail,
   "message-square": MessageSquare,
   "message-circle": MessageCircle,
@@ -251,7 +237,6 @@ export const PROJECT_ICONS: Record<ProjectIconName, VadivamIcon> = {
   users: Users,
   user: User,
 
-  // Learning & exploration
   "book-open": BookOpen,
   "graduation-cap": GraduationCap,
   globe: Globe,
@@ -269,7 +254,6 @@ export const PROJECT_ICONS: Record<ProjectIconName, VadivamIcon> = {
   wind: Wind,
   umbrella: Umbrella,
 
-  // Commerce
   "shopping-cart": ShoppingCart,
   "shopping-bag": ShoppingBag,
   "credit-card": CreditCard,
@@ -280,7 +264,6 @@ export const PROJECT_ICONS: Record<ProjectIconName, VadivamIcon> = {
   ticket: Ticket,
   truck: Truck,
 
-  // Life & hobbies
   coffee: Coffee,
   "cup-soda": CupSoda,
   wine: Wine,
@@ -303,7 +286,6 @@ export const PROJECT_ICONS: Record<ProjectIconName, VadivamIcon> = {
   ghost: Ghost,
   wifi: Wifi,
 
-  // Nature & creatures
   leaf: Leaf,
   sprout: Sprout,
   trees: Trees,

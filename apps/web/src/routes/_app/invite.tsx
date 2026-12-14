@@ -32,13 +32,13 @@ function InvitePage() {
   if (!token || invitation === null || invitation === undefined) {
     return (
       <AuthCard
-        description="This invitation link isn’t valid. Ask for a new one."
+        description="This invitation link isn't valid. Ask for a new one."
         footer={
           <Link className={linkClass} to="/w">
-            Go to your workspaces
+            Go to Your Workspaces
           </Link>
         }
-        title="Invitation not found"
+        title="Invitation Not Found"
       />
     );
   }
@@ -53,7 +53,7 @@ function InvitePage() {
         description={why}
         footer={
           <Link className={linkClass} to="/w">
-            Go to your workspaces
+            Go to Your Workspaces
           </Link>
         }
         title={`Join ${invitation.workspaceName}`}
@@ -64,7 +64,7 @@ function InvitePage() {
   const role = invitation.role === "org:admin" ? "an admin" : "a member";
   const description = (
     <>
-      You’re invited to join as {role}. The invitation is for{" "}
+      You&apos;re invited to join as {role}. The invitation is for{" "}
       <span className="text-foreground">{invitation.email}</span>.
     </>
   );
@@ -75,7 +75,7 @@ function InvitePage() {
       <AuthCard description={description} title={`Join ${invitation.workspaceName}`}>
         <Button asChild>
           <Link search={{ redirect: here, email: invitation.email }} to="/sign-in">
-            Continue with email
+            Continue with Email
           </Link>
         </Button>
       </AuthCard>
@@ -136,10 +136,10 @@ function AcceptInvitation({
     <AuthCard description={description} title={`Join ${workspaceName}`}>
       <FormError message={error} />
       <Button disabled={working} onClick={() => void onAccept()}>
-        {working ? "Joining…" : "Accept invitation"}
+        {working ? "Joining…" : "Accept Invitation"}
       </Button>
       <Button onClick={() => void onSwitchAccount()} type="button" variant="ghost">
-        Use a different account
+        Use a Different Account
       </Button>
     </AuthCard>
   );

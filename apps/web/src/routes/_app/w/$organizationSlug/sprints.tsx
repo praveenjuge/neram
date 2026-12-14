@@ -57,7 +57,7 @@ function SprintsPage() {
                   <History /> History
                 </DropdownMenuItem>
                 <DropdownMenuItem onSelect={() => setDialog("duration")}>
-                  <CalendarClock /> Default duration
+                  <CalendarClock /> Default Duration
                 </DropdownMenuItem>
                 {current ? (
                   <>

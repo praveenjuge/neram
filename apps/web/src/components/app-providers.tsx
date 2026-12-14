@@ -31,7 +31,6 @@ export function AppProviders({ children }: { children: ReactNode }) {
   );
 }
 
-/** Saved query results belong to one person; drop them once signed out. */
 function ForgetSavedDataWhenSignedOut() {
   const { isLoading, isAuthenticated } = useConvexAuth();
   useEffect(() => {

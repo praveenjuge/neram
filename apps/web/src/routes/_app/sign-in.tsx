@@ -23,10 +23,6 @@ export const Route = createFileRoute("/_app/sign-in")({
   component: SignInPage,
 });
 
-/**
- * The one sign-in page. It emails a link; opening the link signs in the
- * account that owns the address, or creates one.
- */
 function SignInPage() {
   const search = Route.useSearch();
   const destination = safeRedirect(search.redirect);
@@ -70,8 +66,8 @@ function SignInPage() {
 
   return (
     <AuthCard
-      description="Enter your email and we’ll send you a link. New to Neram? The link creates your account."
-      title="Sign in to Neram"
+      description="Enter your email and we'll send you a link. New to Neram? The link creates your account."
+      title="Sign In to Neram"
     >
       <form className="grid gap-4" onSubmit={(event) => void onSubmit(event)}>
         <div className="grid gap-2">
@@ -90,7 +86,7 @@ function SignInPage() {
         </div>
         <FormError message={error} />
         <Button disabled={pending || !email.trim()} type="submit">
-          {pending ? "Sending…" : "Email me a sign-in link"}
+          {pending ? "Sending…" : "Email Me a Sign-In Link"}
         </Button>
       </form>
     </AuthCard>

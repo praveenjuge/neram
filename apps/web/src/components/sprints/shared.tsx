@@ -14,10 +14,6 @@ export type SprintTask = NonNullable<
   FunctionReturnType<typeof api.sprints.current>
 >["tasks"][number];
 
-/**
- * Run a mutation and surface the outcome as a toast. Centralizes the
- * success/`messageFromError` pattern that used to be copy-pasted per action.
- */
 export function runToast(promise: Promise<unknown>, messages: { success: string; error: string }) {
   void promise
     .then(() => toast.success(messages.success))
@@ -38,7 +34,6 @@ export function Loading() {
   );
 }
 
-/** Small info icon that reveals an explanatory tooltip on hover/focus. */
 export function InfoHint({ text }: { text: string }) {
   return (
     <Tooltip>

@@ -3,6 +3,7 @@ import { useQuery } from "@/lib/query";
 import { CornerDownLeft, Plus } from "vadivam-react";
 import type { FormEvent, ReactNode } from "react";
 import { useState } from "react";
+import { useResetOnOpen } from "@/hooks/use-reset-on-open";
 import { toast } from "sonner";
 
 import { api } from "@neram/convex/api";
@@ -30,19 +31,9 @@ import {
   UNASSIGNED,
 } from "./task-fields";
 
-/** The one task dialog's size, shared by create and view. */
 export const taskDialogClassName =
   "max-h-[calc(100dvh-2rem)] max-w-2xl gap-0 overflow-hidden p-0 sm:max-w-2xl";
 
-/**
- * The one task-create dialog, shared by every surface. It renders the same
- * `TaskSheet` as an open task, so creating and viewing look alike.
- * - Pass `projectId` to default the picker to that project (project board,
- *   dashboard rows, sidebar menu); the picker stays editable.
- * - Omit it for a fully global picker (Tasks board, Sprint, FAB).
- * Opening works uncontrolled with a `trigger`, or controlled via `open` +
- * `onOpenChange` (the sidebar's dropdown menu).
- */
 export function NewTaskDialog({
   projectId,
   open: openProp,
@@ -56,8 +47,6 @@ export function NewTaskDialog({
 }) {
   const projects = useQuery(api.projects.names);
   const createTask = useMutation(api.tasks.create).withOptimisticUpdate((store, args) => {
-    // Without a project the server picks the Inbox, so there's no board to
-    // update ahead of it.
     if (args.projectId) {
       createTaskOptimistic(args.projectId)(store, args);
     }
@@ -80,16 +69,7 @@ export function NewTaskDialog({
     setSelectedProjectId(projectId ?? projects?.[0]?._id);
   }
 
-  // Clear the form each time the dialog opens. Runs during render on the
-  // open-state transition so it also covers controlled opens (the sidebar's
-  // dropdown), where the Dialog's own onOpenChange never fires.
-  const [prevOpen, setPrevOpen] = useState(open);
-  if (open !== prevOpen) {
-    setPrevOpen(open);
-    if (open) {
-      reset();
-    }
-  }
+  useResetOnOpen(open, reset);
 
   function submit() {
     const nextTitle = title.trim();
@@ -97,8 +77,6 @@ export function NewTaskDialog({
       return;
     }
 
-    // Fire optimistically: the card appears instantly and is its own
-    // confirmation, so no success toast; only failures surface.
     void createTask({
       projectId: effectiveProjectId,
       title: nextTitle.slice(0, 120),
@@ -127,7 +105,7 @@ export function NewTaskDialog({
     >
       {trigger ? <DialogTrigger asChild>{trigger}</DialogTrigger> : null}
       <DialogContent className={taskDialogClassName} showCloseButton={false}>
-        <DialogTitle className="sr-only">New task</DialogTitle>
+        <DialogTitle className="sr-only">New Task</DialogTitle>
         <DialogDescription className="sr-only">
           New tasks start in the Todo column of the chosen project.
         </DialogDescription>
@@ -157,7 +135,7 @@ export function NewTaskDialog({
                   disabled={!title.trim()}
                   type="submit"
                 >
-                  Add task
+                  Add Task
                   <CornerDownLeft className="opacity-60" />
                 </Button>
               </>
@@ -188,7 +166,6 @@ export function NewTaskDialog({
                 data-testid="task-title-input"
                 onChange={(event) => setTitle(event.target.value.replaceAll("\n", " "))}
                 onKeyDown={(event) => {
-                  // Enter adds the task; the title never holds a line break.
                   if (event.key === "Enter" && !event.nativeEvent.isComposing) {
                     event.preventDefault();
                     submit();
@@ -204,10 +181,6 @@ export function NewTaskDialog({
   );
 }
 
-/**
- * The page-header "Add task" button. Each page shows one; on phones the
- * floating button takes its place. The tooltip teaches the `C` shortcut.
- */
 export function AddTaskButton({ projectId }: { projectId?: Id<"projects"> }) {
   const [open, setOpen] = useState(false);
   return (
@@ -215,7 +188,7 @@ export function AddTaskButton({ projectId }: { projectId?: Id<"projects"> }) {
       <Tooltip>
         <TooltipTrigger asChild>
           <Button className="max-md:hidden" onClick={() => setOpen(true)}>
-            <Plus /> Add task
+            <Plus /> Add Task
           </Button>
         </TooltipTrigger>
         <TooltipContent>

@@ -16,7 +16,7 @@ export const Route = createRootRoute({
       {
         name: "description",
         content:
-          "Projects hold all work. One optional Sprint keeps humans and agents focused on what matters now.",
+          "Projects hold all work. One optional Sprint shows people and agents what to work on now.",
       },
       { name: "theme-color", content: "#8ff044" },
       { property: "og:site_name", content: "Neram" },
@@ -28,8 +28,6 @@ export const Route = createRootRoute({
     ],
     links: [
       { rel: "stylesheet", href: appCss },
-      // Signed-in pages open a socket to Convex as soon as their script runs;
-      // resolve and connect early.
       ...(import.meta.env.VITE_CONVEX_URL
         ? [
             {

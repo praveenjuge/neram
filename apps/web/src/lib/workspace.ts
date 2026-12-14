@@ -19,12 +19,6 @@ export type WorkspaceGateState =
   | { kind: "activate"; organizationId: string }
   | { kind: "switched"; organizationId: string };
 
-/**
- * What the workspace page should do. The session has one active workspace,
- * so a page opens its workspace once; if another tab then switches the
- * session away, the page asks before switching back, instead of the two tabs
- * taking turns.
- */
 export function workspaceGateState(
   workspaces: Array<WorkspaceSummary> | undefined,
   slug: string,

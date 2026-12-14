@@ -62,11 +62,8 @@ function LoadingScreen() {
   );
 }
 
-/** Send signed-out visitors to /sign-in, then back here. */
 function RedirectToSignIn() {
   const navigate = useNavigate();
-  // The URL to come back to, read once: the location changes as this
-  // navigation starts, and following it would redirect again.
   const [redirect] = useState(() => location.pathname + location.search);
   useEffect(() => {
     void navigate({ to: "/sign-in", search: { redirect }, replace: true });
@@ -74,7 +71,6 @@ function RedirectToSignIn() {
   return <LoadingScreen />;
 }
 
-/** True when this browser kept a session from an earlier visit. */
 function hasSavedSession() {
   try {
     return Object.keys(localStorage).some((key) => key.startsWith("__convexAuthRefreshToken"));
@@ -83,17 +79,10 @@ function hasSavedSession() {
   }
 }
 
-/**
- * Signed-in pages. While a saved session is being checked, the page renders
- * right away with what it saved last time; live queries start once the server
- * accepts the session.
- */
 export function Protected({ children }: { children: ReactNode }) {
   const { isLoading, isAuthenticated } = useConvexAuth();
   const [savedSession] = useState(hasSavedSession);
   if (isAuthenticated || (isLoading && savedSession)) {
-    // One tree for both states, so the page doesn't remount once the session
-    // is confirmed.
     return (
       <QueriesEnabledContext.Provider value={isAuthenticated}>
         {children}
@@ -130,8 +119,6 @@ function ProjectMenuItem({
         </Link>
       </SidebarMenuButton>
       {project.openCount > 0 ? (
-        // Visible at rest; on desktop it yields to the action button on hover,
-        // on mobile the action button is always shown so we hide the badge.
         <SidebarMenuBadge className="transition-opacity group-focus-within/menu-item:opacity-0 group-hover/menu-item:opacity-0 max-md:hidden">
           {project.openCount}
         </SidebarMenuBadge>
@@ -264,7 +251,7 @@ function AppSidebar() {
                               tooltip="New project"
                             >
                               <Plus />
-                              <span>New project</span>
+                              <span>New Project</span>
                             </SidebarMenuButton>
                           </DialogTrigger>
                         }
@@ -314,10 +301,6 @@ function isTyping(target: EventTarget | null) {
   );
 }
 
-/**
- * App-wide keys: C for a new task, ⌘K (or Ctrl+K) for the command menu and
- * ? for the shortcuts sheet. The dialogs load the first time they open.
- */
 function GlobalAddTask() {
   const [open, setOpen] = useState(false);
   const [palette, setPalette] = useState(false);
@@ -373,7 +356,7 @@ function GlobalAddTask() {
           onClick={() => setOpen(true)}
           size="lg"
         >
-          <Plus /> Add task
+          <Plus /> Add Task
         </Button>
       </div>
     </>

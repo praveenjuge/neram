@@ -8,23 +8,16 @@ const rawFiles = import.meta.glob<string>("/content/docs/*.md", {
   eager: true,
 });
 
-/** Sidebar order. */
 const NAV_ORDER = ["index", "cli", "mcp", "concepts", "reference", "support", "privacy", "terms"];
-/** Legal pages sit at the end of the sidebar, under a divider, and stay out of
- * previous/next links. */
 export const LEGAL_SLUGS = ["privacy", "terms"];
 const PAGE_ORDER = NAV_ORDER;
 
 export type DocsPage = {
-  /** File name without extension; `index` is the docs home. */
   slug: string;
-  /** Path under the site root, e.g. `/docs` or `/docs/cli`. */
   path: string;
   title: string;
   description: string;
-  /** Markdown with the frontmatter removed. */
   body: string;
-  /** The file as written, frontmatter included. */
   raw: string;
 };
 
@@ -58,15 +51,12 @@ function rank(slug: string) {
   return i === -1 ? PAGE_ORDER.length : i;
 }
 
-/** Every docs page, in reading order. */
 export const docsPages = [...pagesBySlug.values()].sort(
   (a, b) => rank(a.slug) - rank(b.slug) || a.slug.localeCompare(b.slug),
 );
 
-/** Pages shown in the sidebar and in previous/next links. */
 export const navPages = docsPages.filter((page) => NAV_ORDER.includes(page.slug));
 
-/** Looks a page up by its splat (`""` or `index` for the docs home). */
 export function getDocsPage(splat: string | undefined): DocsPage | undefined {
   const slug = (splat ?? "").replaceAll(/^\/+|\/+$/g, "") || "index";
   return pagesBySlug.get(slug);
@@ -85,7 +75,6 @@ function slugify(text: string) {
 const markdown = new Marked({
   gfm: true,
   renderer: {
-    // Give headings ids so `#section` links work.
     heading({ tokens, depth, text }) {
       const inner = this.parser.parseInline(tokens);
       return `<h${depth} id="${slugify(text)}">${inner}</h${depth}>\n`;
@@ -93,7 +82,6 @@ const markdown = new Marked({
   },
 });
 
-/** Renders a page body to HTML. The content is our own, from the repo. */
-export function renderMarkdown(body: string): string {
+export function renderTrustedDocsHtml(body: string): string {
   return markdown.parse(body, { async: false });
 }

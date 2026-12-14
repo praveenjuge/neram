@@ -134,7 +134,6 @@
   }
 }
 
-/* Rendered Markdown on the docs pages. */
 .docs-prose {
   @apply text-[15px] leading-7 text-foreground/90;
 

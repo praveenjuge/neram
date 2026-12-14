@@ -11,7 +11,6 @@ import {
   DropdownMenuTrigger,
 } from "@/components/ui/dropdown-menu";
 
-// Dialogs load on demand, when someone opens them.
 const NewTaskDialog = lazy(() =>
   import("@/components/project-board/new-task-dialog").then((mod) => ({
     default: mod.NewTaskDialog,
@@ -38,11 +37,6 @@ export type ProjectActionsProject = {
 
 type DialogKind = "add" | "edit" | "archive";
 
-/**
- * The "⋯" menu for a project, the same in the sidebar, on the Projects page
- * and in the project header. The dropdown only chooses which dialog to open;
- * the dialogs render as siblings so they survive the dropdown closing.
- */
 export function ProjectActions({
   project,
   trigger,
@@ -67,7 +61,7 @@ export function ProjectActions({
         <DropdownMenuTrigger asChild>{trigger}</DropdownMenuTrigger>
         <DropdownMenuContent align={align} side={side} sideOffset={8}>
           <DropdownMenuItem onSelect={() => setDialog("add")}>
-            <Plus /> Add task
+            <Plus /> Add Task
           </DropdownMenuItem>
           <DropdownMenuItem onSelect={() => setDialog("edit")}>
             <Pencil /> Edit

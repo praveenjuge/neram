@@ -61,7 +61,6 @@ export function TaskDialog({
   commentId: Id<"taskComments"> | null;
   onClose: () => void;
   onProjectChange: (projectId: Id<"projects">) => void;
-  /** Tasks in the order the page shows them, for previous and next. */
   siblings?: Array<Id<"tasks">>;
   onNavigate?: (taskId: Id<"tasks">) => void;
 }) {
@@ -81,7 +80,7 @@ export function TaskDialog({
           disabled={!previous}
           onClick={() => previous && onNavigate(previous)}
           size="icon-sm"
-          title="Previous task (K)"
+          title="Previous Task (K)"
           variant="ghost"
         >
           <ChevronUp />
@@ -92,7 +91,7 @@ export function TaskDialog({
           disabled={!next}
           onClick={() => next && onNavigate(next)}
           size="icon-sm"
-          title="Next task (J)"
+          title="Next Task (J)"
           variant="ghost"
         >
           <ChevronDown />
@@ -106,7 +105,6 @@ export function TaskDialog({
         className="w-full gap-0 p-0 data-[side=right]:sm:max-w-2xl"
         data-testid="task-dialog"
         onKeyDown={(event) => {
-          // J and K step through the page's tasks, like in a mail app.
           if (!onNavigate || isTypingTarget(event.target)) {
             return;
           }
@@ -122,7 +120,7 @@ export function TaskDialog({
         }}
         showCloseButton={false}
       >
-        <SheetTitle className="sr-only">Task details</SheetTitle>
+        <SheetTitle className="sr-only">Task Details</SheetTitle>
         {taskId ? (
           <TaskView
             commentId={commentId}
@@ -177,9 +175,9 @@ function TaskView({
     return (
       <div className="grid min-h-80 place-items-center gap-3 p-8 text-center">
         <div>
-          <p className="font-medium">Task unavailable</p>
+          <p className="font-medium">Task Unavailable</p>
           <p className="mt-1 text-sm text-muted-foreground">
-            It was deleted, moved somewhere you cannot access, or the link is invalid.
+            It was deleted, moved somewhere you can&apos;t open, or the link is wrong.
           </p>
         </div>
         <Button onClick={onClose} variant="outline">
@@ -220,7 +218,6 @@ function LoadedTask({
   const [saved, setSaved] = useState(false);
   const savedTimer = useRef<ReturnType<typeof setTimeout>>(undefined);
 
-  // A quiet "Saved" in the footer after each title or description edit lands.
   function showSaved() {
     setSaved(true);
     clearTimeout(savedTimer.current);
@@ -287,7 +284,7 @@ function LoadedTask({
                 className="text-destructive focus:text-destructive"
                 onSelect={() => setConfirmDelete(true)}
               >
-                <Trash2 /> Delete task…
+                <Trash2 /> Delete Task…
               </DropdownMenuItem>
             </DropdownMenuContent>
           </DropdownMenu>
@@ -299,7 +296,7 @@ function LoadedTask({
         confirmDelete ? (
           <>
             <p className="mr-auto min-w-0 text-xs">
-              Delete this task
+              Delete Task
               {task.totalSubtasks ? `, ${task.totalSubtasks} subtasks` : ""}
               {task.activeCommentCount ? ` and ${task.activeCommentCount} comments` : ""}?
             </p>
@@ -341,7 +338,7 @@ function LoadedTask({
             onChange={(subject, name) =>
               void update({
                 taskId: task._id,
-                assigneeSubject: subject === UNASSIGNED ? "" : subject,
+                assigneeSubject: subject === UNASSIGNED ? null : subject,
                 assigneeName: name ?? undefined,
               })
             }
@@ -367,11 +364,6 @@ function LoadedTask({
   );
 }
 
-/**
- * The title or description, edited in place: saves on blur (or Enter for
- * the title, ⌘/Ctrl+Enter for the description), reverts on Escape, and
- * offers a choice when someone else changed the same field meanwhile.
- */
 function InlineText({
   task,
   field,
@@ -461,7 +453,6 @@ function InlineText({
           }}
         />
       ) : !editing && conflict === null && saved.trim() ? (
-        // Show the description as Markdown until it's clicked.
         <div
           aria-label="Edit description"
           className="min-h-12 cursor-text py-0.5 text-sm leading-relaxed break-words text-foreground/90"
@@ -508,10 +499,10 @@ function InlineText({
             size="xs"
             variant="ghost"
           >
-            Use latest
+            Use Latest
           </Button>
           <Button onClick={() => void save(conflict || null)} size="xs" variant="outline">
-            Keep mine
+            Keep Mine
           </Button>
         </div>
       ) : null}

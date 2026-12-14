@@ -35,7 +35,6 @@ export function ArchiveProjectDialog({
   const [open, setOpen] = useControlledOpen(openProp, onOpenChange);
 
   function onArchive() {
-    // Optimistic archive moves the card out immediately; close and let it run.
     void archiveProject({ projectId: id })
       .then(() =>
         toast.success(`Archived ${name}.`, {
@@ -61,8 +60,8 @@ export function ArchiveProjectDialog({
         <DialogHeader>
           <DialogTitle>Archive {name}?</DialogTitle>
           <DialogDescription>
-            This hides the project and its tasks from your Projects page and sidebar. You can
-            unarchive or permanently delete it later under Archived projects.
+            This hides the project and its tasks from the sidebar. You can unarchive or delete it
+            later from Archived Projects.
           </DialogDescription>
         </DialogHeader>
         <DialogFooter>
@@ -72,7 +71,7 @@ export function ArchiveProjectDialog({
             </Button>
           </DialogClose>
           <Button data-testid="confirm-archive-project-button" onClick={onArchive} type="button">
-            <Archive /> Archive project
+            <Archive /> Archive Project
           </Button>
         </DialogFooter>
       </DialogContent>

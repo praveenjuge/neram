@@ -11,7 +11,6 @@ const generated = [
 ];
 
 export default defineConfig({
-  // Lets `vp dev`, `vp build`, `vp preview` and `vp pack` run from the root.
   defaultPackage: {
     dev: "./apps/web",
     build: "./apps/web",
@@ -27,6 +26,22 @@ export default defineConfig({
     rules: {
       "vite-plus/prefer-vite-plus-imports": "error",
     },
+    overrides: [
+      {
+        files: ["**/*.{ts,tsx,mts,cts}"],
+        rules: {
+          "typescript/only-throw-error": [
+            "error",
+            {
+              allow: [
+                { from: "package", package: "@tanstack/router-core", name: "Redirect" },
+                { from: "package", package: "@tanstack/router-core", name: "NotFoundError" },
+              ],
+            },
+          ],
+        },
+      },
+    ],
   },
   staged: {
     "*": "vp check --fix",

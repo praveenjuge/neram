@@ -1,7 +1,3 @@
-/**
- * Names of the icons a project can use. Names are stored in the database; the
- * icons themselves live in `project-icon-set.ts`, which loads on demand.
- */
 export const PROJECT_ICON_NAMES = [
   "folder-kanban",
   "list-checks",
@@ -151,16 +147,11 @@ export type ProjectIconName = (typeof PROJECT_ICON_NAMES)[number];
 
 export const DEFAULT_PROJECT_ICON: ProjectIconName = "folder-kanban";
 
-/** Pick a random icon name, used to seed a fresh project. */
 export function randomProjectIcon(): ProjectIconName {
   const index = Math.floor(Math.random() * PROJECT_ICON_NAMES.length);
   return PROJECT_ICON_NAMES[index];
 }
 
-/**
- * Turn an icon key into a human-friendly search/label string, e.g.
- * "folder-kanban" -> "folder kanban". Used to filter the icon picker.
- */
 export function getProjectIconLabel(name: string): string {
   return name.replaceAll("-", " ");
 }

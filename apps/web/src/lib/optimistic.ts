@@ -4,7 +4,7 @@ import type { FunctionReturnType } from "convex/server";
 import { api } from "@neram/convex/api";
 import type { Id } from "@neram/convex/data-model";
 
-import { idFromString } from "@/lib/ids";
+import { placeholderId } from "@/lib/ids";
 
 type ProjectSummary = FunctionReturnType<typeof api.projects.list>[number];
 type ProjectName = FunctionReturnType<typeof api.projects.names>[number];
@@ -22,17 +22,12 @@ const statusCountKey: Record<Status, "todoCount" | "inProgressCount" | "doneCoun
   done: "doneCount",
 };
 
-/** Args the Tasks page and callers may use for `tasks.listAll`. */
 const LIST_ALL_ARG_VARIANTS: Array<{ assignedToMe?: boolean }> = [
   { assignedToMe: true },
   { assignedToMe: false },
   {},
 ];
 
-/**
- * Apply a transform to a task in every cached `tasks.listAll` variant. Return
- * `null` from `update` to remove the task from that list.
- */
 function patchListAllTasks(
   store: OptimisticLocalStore,
   taskId: Id<"tasks">,
@@ -72,15 +67,21 @@ function applyCounts(summary: ProjectSummary, deltas: CountDeltas): ProjectSumma
   };
 }
 
-/** Apply a transform to a project's summary in both the list and single-project caches. */
-function patchProjectSummaries(
+function byUpdatedAt(a: ProjectSummary, b: ProjectSummary): number {
+  return b.updatedAt - a.updatedAt;
+}
+
+function writeProjectSummary(
   store: OptimisticLocalStore,
   projectId: Id<"projects">,
   update: (summary: ProjectSummary) => ProjectSummary,
 ) {
+  const updatedAt = Date.now();
+  const stamp = (summary: ProjectSummary) => ({ ...update(summary), updatedAt });
+
   const single = store.getQuery(api.projects.get, { projectId });
   if (single) {
-    store.setQuery(api.projects.get, { projectId }, update(single));
+    store.setQuery(api.projects.get, { projectId }, stamp(single));
   }
 
   const list = store.getQuery(api.projects.list, {});
@@ -88,38 +89,13 @@ function patchProjectSummaries(
     store.setQuery(
       api.projects.list,
       {},
-      list.map((project) => (project._id === projectId ? update(project) : project)),
+      list
+        .map((project) => (project._id === projectId ? stamp(project) : project))
+        .sort(byUpdatedAt),
     );
   }
 }
 
-/**
- * Mirror the server's ordering for `projects.list`: most recently updated
- * first.
- */
-function byUpdatedAt(a: ProjectSummary, b: ProjectSummary): number {
-  return b.updatedAt - a.updatedAt;
-}
-
-/**
- * Mirror the server: stamp a project's summary `updatedAt` to `now` (in both
- * the list and single-project caches) and resort the dashboard list so the
- * touched project moves to the top instantly, matching `projects.list`'s
- * updated-at ordering. Call this wherever the corresponding server mutation
- * patches the project's `updatedAt`.
- */
-function bumpProjectUpdatedAt(store: OptimisticLocalStore, projectId: Id<"projects">, now: number) {
-  patchProjectSummaries(store, projectId, (summary) => ({
-    ...summary,
-    updatedAt: now,
-  }));
-  const list = store.getQuery(api.projects.list, {});
-  if (list) {
-    store.setQuery(api.projects.list, {}, [...list].sort(byUpdatedAt));
-  }
-}
-
-/** Optimistically move/reorder a task and shift the project's counters. */
 export function moveTaskOptimistic(projectId: Id<"projects">) {
   return (
     store: OptimisticLocalStore,
@@ -136,13 +112,10 @@ export function moveTaskOptimistic(projectId: Id<"projects">) {
         }
         return task;
       });
-      // Keep the cached list ordered by position so the board renders the new
-      // order immediately, before the server confirms.
       next.sort((a, b) => a.position - b.position);
       store.setQuery(api.tasks.list, { projectId }, next);
     }
 
-    // Keep the cross-project Tasks board in sync when it's cached.
     patchListAllTasks(store, args.taskId, (task) => {
       if (!from) {
         from = task.status;
@@ -159,15 +132,11 @@ export function moveTaskOptimistic(projectId: Id<"projects">) {
       const deltas: CountDeltas = {};
       deltas[statusCountKey[from]] = -1;
       deltas[statusCountKey[args.status]] = (deltas[statusCountKey[args.status]] ?? 0) + 1;
-      patchProjectSummaries(store, projectId, (summary) => applyCounts(summary, deltas));
-      // The server bumps the project's updatedAt on a status change (a pure
-      // within-column reorder does not), so mirror that and resort.
-      bumpProjectUpdatedAt(store, projectId, Date.now());
+      writeProjectSummary(store, projectId, (summary) => applyCounts(summary, deltas));
     }
   };
 }
 
-/** Optimistically add a new Todo task to the board and bump the project's counters. */
 export function createTaskOptimistic(projectId: Id<"projects">) {
   return (
     store: OptimisticLocalStore,
@@ -176,7 +145,7 @@ export function createTaskOptimistic(projectId: Id<"projects">) {
       title: string;
       description?: string;
       dueDate?: string;
-      assigneeSubject?: string;
+      assigneeSubject?: string | null;
       assigneeName?: string;
     },
   ) => {
@@ -184,14 +153,14 @@ export function createTaskOptimistic(projectId: Id<"projects">) {
     if (tasks) {
       const now = Date.now();
       const temp: TaskItem = {
-        _id: idFromString<"tasks">(crypto.randomUUID()),
+        _id: placeholderId<"tasks">(),
         _creationTime: now,
         projectId,
         title: args.title,
         description: args.description,
         dueDate: args.dueDate,
         status: "todo",
-        assigneeSubject: args.assigneeSubject,
+        assigneeSubject: args.assigneeSubject ?? undefined,
         assigneeName: args.assigneeName,
         currentSprintId: undefined,
         completedAt: undefined,
@@ -204,15 +173,12 @@ export function createTaskOptimistic(projectId: Id<"projects">) {
       };
       store.setQuery(api.tasks.list, { projectId }, [...tasks, temp]);
     }
-    patchProjectSummaries(store, projectId, (summary) =>
+    writeProjectSummary(store, projectId, (summary) =>
       applyCounts(summary, { taskCount: 1, todoCount: 1 }),
     );
-    // The server bumps the project's updatedAt on task create; mirror it.
-    bumpProjectUpdatedAt(store, projectId, Date.now());
   };
 }
 
-/** Optimistically prepend a new project to the dashboard list. */
 export function createProjectOptimistic(
   store: OptimisticLocalStore,
   args: { name: string; icon?: string; color?: string },
@@ -223,7 +189,7 @@ export function createProjectOptimistic(
   }
   const now = Date.now();
   const temp: ProjectSummary = {
-    _id: idFromString<"projects">(crypto.randomUUID()),
+    _id: placeholderId<"projects">(),
     _creationTime: now,
     name: args.name,
     icon: args.icon,
@@ -239,7 +205,6 @@ export function createProjectOptimistic(
   store.setQuery(api.projects.list, {}, [temp, ...list]);
 }
 
-/** Optimistically apply name/icon/color edits to a project. */
 export function updateProjectOptimistic(
   store: OptimisticLocalStore,
   args: {
@@ -249,24 +214,16 @@ export function updateProjectOptimistic(
     color?: string;
   },
 ) {
-  const now = Date.now();
-  patchProjectSummaries(store, args.projectId, (summary) => ({
+  writeProjectSummary(store, args.projectId, (summary) => ({
     ...summary,
     name: args.name ?? summary.name,
     icon: args.icon ?? summary.icon,
     color: args.color ?? summary.color,
-    updatedAt: now,
   }));
-  // The server bumps updatedAt on a project edit, so resort the dashboard list.
-  const list = store.getQuery(api.projects.list, {});
-  if (list) {
-    store.setQuery(api.projects.list, {}, [...list].sort(byUpdatedAt));
-  }
 }
 
 /**
- * Remove a project from every cached page of the paginated `listArchived`
- * query, returning its summary if it was found. `usePaginatedQuery` stores each
+ * `usePaginatedQuery` stores each
  * loaded page as a separate query keyed by its `paginationOpts`, so we sweep
  * them all via `getAllQueries` rather than a single fixed-args read.
  */
@@ -294,11 +251,6 @@ function removeFromArchivedPages(
   return removed;
 }
 
-/**
- * Optimistically remove a project from the dashboard and every archived page,
- * and clear its board cache. Deletion happens from the Archived page, so the
- * archived list is the one the user is looking at when it fires.
- */
 export function removeProjectOptimistic(
   store: OptimisticLocalStore,
   args: { projectId: Id<"projects"> },
@@ -318,12 +270,6 @@ export function removeProjectOptimistic(
   }
 }
 
-/**
- * Optimistically archive a project: drop it from the active dashboard list and
- * the sidebar's separate `names` cache so it disappears instantly. The archived
- * list is a paginated, server-reactive query the user isn't on when archiving
- * (there's no archive action there), so it refreshes on its own.
- */
 export function archiveProjectOptimistic(
   store: OptimisticLocalStore,
   args: { projectId: Id<"projects"> },
@@ -336,8 +282,6 @@ export function archiveProjectOptimistic(
       list.filter((project) => project._id !== args.projectId),
     );
   }
-  // The sidebar reads a separate `names` cache; drop the project there too so
-  // it doesn't linger in the sidebar until the server refetch lands.
   const names = store.getQuery(api.projects.names, {});
   if (names) {
     store.setQuery(
@@ -348,12 +292,6 @@ export function archiveProjectOptimistic(
   }
 }
 
-/**
- * Optimistically unarchive a project: drop it from the archived pages and add it
- * back to the active dashboard list (resorted to mirror the server's
- * most-recently-updated ordering) and the sidebar's `names` cache, so it moves
- * back instantly from the Archived page the user is on.
- */
 export function unarchiveProjectOptimistic(
   store: OptimisticLocalStore,
   args: { projectId: Id<"projects"> },
@@ -363,8 +301,6 @@ export function unarchiveProjectOptimistic(
   if (list && moved) {
     store.setQuery(api.projects.list, {}, [moved, ...list].sort(byUpdatedAt));
   }
-  // Restore the project to the sidebar's separate `names` cache as well, rebuilt
-  // from the summary (openCount = todo + in-progress), so it reappears instantly.
   const names = store.getQuery(api.projects.names, {});
   if (names && moved && !names.some((p) => p._id === moved._id)) {
     const entry: ProjectName = {
@@ -400,10 +336,6 @@ type TaskFields = Partial<
   >
 >;
 
-/**
- * Apply a change to one task wherever it is cached: the task dialog, every
- * cached board, the Tasks page and the current Sprint.
- */
 function patchTaskEverywhere(
   store: OptimisticLocalStore,
   taskId: Id<"tasks">,
@@ -441,7 +373,6 @@ function patchTaskEverywhere(
   }
 }
 
-/** Where a cached task lives, so its board can be updated too. */
 function cachedProjectOf(
   store: OptimisticLocalStore,
   taskId: Id<"tasks">,
@@ -466,7 +397,6 @@ function cachedProjectOf(
     ?.projectId;
 }
 
-/** Title, description, due date and assignee edits show at once. */
 export function updateTaskOptimistic(
   store: OptimisticLocalStore,
   args: {
@@ -474,7 +404,7 @@ export function updateTaskOptimistic(
     title?: string;
     description?: string;
     dueDate?: string;
-    assigneeSubject?: string;
+    assigneeSubject?: string | null;
     assigneeName?: string;
   },
 ) {
@@ -497,7 +427,6 @@ export function updateTaskOptimistic(
   });
 }
 
-/** A status change from anywhere: dialog, board, Tasks page or Sprint. */
 export function moveTaskAnywhereOptimistic(
   store: OptimisticLocalStore,
   args: { taskId: Id<"tasks">; status: Status; position?: number },
@@ -532,7 +461,6 @@ export function moveTaskAnywhereOptimistic(
   }
 }
 
-/** Deleting a task takes it off every cached list right away. */
 export function removeTaskOptimistic(store: OptimisticLocalStore, args: { taskId: Id<"tasks"> }) {
   for (const { args: listArgs, value } of store.getAllQueries(api.tasks.list)) {
     if (!value?.some((task) => task._id === args.taskId)) {
@@ -587,7 +515,7 @@ export function createSubtaskOptimistic(
 ) {
   const now = Date.now();
   const row: Subtask = {
-    _id: idFromString<"subtasks">(`optimistic-${now}`),
+    _id: placeholderId<"subtasks">(),
     _creationTime: now,
     taskId: args.taskId,
     title: args.title.trim(),
@@ -650,7 +578,6 @@ export function removeSubtaskOptimistic(
 
 type CommentAuthor = { subject: string; name: string };
 
-/** A new comment or reply appears at the end of its thread at once. */
 export function addCommentOptimistic(
   author: CommentAuthor | undefined,
   taskId: Id<"tasks">,
@@ -665,7 +592,7 @@ export function addCommentOptimistic(
     }
     const now = Date.now();
     const comment: CommentRow = {
-      _id: idFromString<"taskComments">(`optimistic-${now}`),
+      _id: placeholderId<"taskComments">(),
       _creationTime: now,
       taskId,
       parentCommentId: parent?._id,
@@ -677,8 +604,6 @@ export function addCommentOptimistic(
       createdAt: now,
       updatedAt: now,
     };
-    // Append to the thread's last page, if it's loaded; otherwise the
-    // comment shows up when that page loads.
     for (const { args: pageArgs, value } of store.getAllQueries(api.taskComments.list)) {
       if (
         !value?.isDone ||

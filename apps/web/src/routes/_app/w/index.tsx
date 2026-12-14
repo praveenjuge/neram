@@ -23,10 +23,7 @@ function WorkspacesPage() {
   );
 }
 
-/** Opens the session's workspace, or lets the person pick or create one. */
 function WorkspacePicker() {
-  // A saved active workspace is enough to move on; the workspace page checks
-  // it again. Anything else waits for the live list.
   const { data: savedOrLive, fresh } = useQueryWithStatus(api.workspaces.listMine);
   const workspaces = fresh ? savedOrLive : undefined;
   const me = useQuery(api.users.me);
@@ -52,7 +49,7 @@ function WorkspacePicker() {
         onClick={() => void signOut().then(() => navigate({ to: "/", reloadDocument: true }))}
         type="button"
       >
-        Sign out
+        Sign Out
       </button>
     </>
   );
@@ -60,9 +57,9 @@ function WorkspacePicker() {
   if (workspaces.length === 0) {
     return (
       <AuthCard
-        description="A workspace holds your team’s projects and tasks. You can invite people next."
+        description="A workspace holds your team's projects and tasks. You can invite people next."
         footer={footer}
-        title="Create your workspace"
+        title="Create Your Workspace"
       >
         <CreateWorkspaceForm autoFocus />
       </AuthCard>
@@ -70,7 +67,7 @@ function WorkspacePicker() {
   }
 
   return (
-    <AuthCard footer={footer} title="Choose a workspace">
+    <AuthCard footer={footer} title="Choose a Workspace">
       <ul className="grid gap-1">
         {workspaces.map((workspace) => (
           <li key={workspace.organizationId}>
@@ -88,7 +85,7 @@ function WorkspacePicker() {
       </ul>
       <details className="group grid gap-3">
         <summary className="cursor-pointer text-sm text-muted-foreground hover:text-foreground">
-          Create another workspace
+          Create Another Workspace
         </summary>
         <div className="pt-3">
           <CreateWorkspaceForm />

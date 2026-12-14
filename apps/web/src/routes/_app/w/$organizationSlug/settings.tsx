@@ -28,7 +28,7 @@ import { messageFromError } from "@/lib/errors";
 import { useOrganizationMembers } from "@/lib/use-organization-members";
 
 export const Route = createFileRoute("/_app/w/$organizationSlug/settings")({
-  head: () => ({ meta: [{ title: "Members and settings — Neram" }] }),
+  head: () => ({ meta: [{ title: "Members and Settings — Neram" }] }),
   component: SettingsPage,
 });
 
@@ -40,7 +40,6 @@ const roleLabels: Record<Role, string> = {
   "org:member": "Member",
 };
 
-/** A section's anchor id, from its title: "Workspace name" -> "workspace-name". */
 const sectionId = (title: string) => title.toLowerCase().replaceAll(/\s+/g, "-");
 
 function Section({
@@ -76,7 +75,7 @@ function SettingsPage() {
   return (
     <section className="mx-auto grid w-full max-w-7xl grid-cols-[minmax(0,48rem)] gap-5 p-5">
       <div className="grid gap-1">
-        <h1 className="font-heading text-lg font-medium">Members and settings</h1>
+        <h1 className="font-heading text-lg font-medium">Members and Settings</h1>
         <p className="text-sm text-muted-foreground">
           {isAdmin
             ? "Invite people, change roles and manage this workspace."
@@ -86,14 +85,14 @@ function SettingsPage() {
       <nav aria-label="Settings sections" className="flex flex-wrap gap-1 text-sm">
         {(isAdmin
           ? [
-              "Workspace name",
-              "Invite people",
+              "Workspace Name",
+              "Invite People",
               "Members",
-              "Leave workspace",
-              "Delete workspace",
-              "Delete account",
+              "Leave Workspace",
+              "Delete Workspace",
+              "Delete Account",
             ]
-          : ["Members", "Leave workspace", "Delete account"]
+          : ["Members", "Leave Workspace", "Delete Account"]
         ).map((title) => (
           <a
             className="rounded-full px-2.5 py-1 text-muted-foreground transition-colors hover:bg-muted hover:text-foreground"
@@ -135,7 +134,7 @@ function RenameWorkspace({ name: initialName }: { name: string }) {
   }
 
   return (
-    <Section title="Workspace name">
+    <Section title="Workspace Name">
       <form className="flex flex-wrap items-start gap-3" onSubmit={(event) => void onSubmit(event)}>
         <Input
           aria-label="Workspace name"
@@ -199,8 +198,6 @@ function InviteMembers() {
   const [working, setWorking] = useState(false);
   const [error, setError] = useState<string | null>(null);
 
-  // Several addresses can go in at once, separated by commas, spaces or
-  // new lines.
   const addresses = [
     ...new Set(
       email
@@ -239,7 +236,6 @@ function InviteMembers() {
 
   async function onResend(address: string, inviteRole: Role) {
     try {
-      // A new invitation replaces the pending one and sends a fresh email.
       await invite({ email: address, role: inviteRole });
       toast.success(`Sent the invitation to ${address} again.`);
     } catch (error_) {
@@ -259,11 +255,11 @@ function InviteMembers() {
   return (
     <Section
       description="They get an email with a link that works for 7 days."
-      title="Invite people"
+      title="Invite People"
     >
       <form className="flex flex-wrap items-end gap-3" onSubmit={(event) => void onSubmit(event)}>
         <div className="grid min-w-56 flex-1 gap-2">
-          <Label htmlFor="invite-email">Email addresses</Label>
+          <Label htmlFor="invite-email">Email Addresses</Label>
           <Input
             autoComplete="off"
             id="invite-email"
@@ -281,14 +277,14 @@ function InviteMembers() {
           {working
             ? "Sending…"
             : addresses.length > 1
-              ? `Send ${addresses.length} invites`
-              : "Send invite"}
+              ? `Send ${addresses.length} Invites`
+              : "Send Invite"}
         </Button>
       </form>
       <FormError message={error} />
       {invitations && invitations.length > 0 ? (
         <div className="grid gap-2">
-          <h3 className="text-sm font-medium">Pending invitations</h3>
+          <h3 className="text-sm font-medium">Pending Invitations</h3>
           <ul className="divide-y rounded-xl border">
             {invitations.map((invitation) => (
               <li className="flex items-center gap-3 px-3 py-2" key={invitation._id}>
@@ -396,7 +392,7 @@ function LeaveWorkspace() {
   const [working, setWorking] = useState(false);
 
   async function onLeave() {
-    if (!window.confirm("Leave this workspace? You’ll need an invitation to come back.")) {
+    if (!window.confirm("Leave this workspace? You'll need an invitation to come back.")) {
       return;
     }
     setWorking(true);
@@ -413,8 +409,8 @@ function LeaveWorkspace() {
 
   return (
     <Section
-      description="You lose access to its projects and tasks. If you’re the last member, the workspace is deleted."
-      title="Leave workspace"
+      description="You lose access to its projects and tasks. If you're the last member, the workspace is deleted."
+      title="Leave Workspace"
     >
       <Button
         className="justify-self-start"
@@ -422,7 +418,7 @@ function LeaveWorkspace() {
         onClick={() => void onLeave()}
         variant="outline"
       >
-        Leave workspace
+        Leave Workspace
       </Button>
     </Section>
   );
@@ -452,8 +448,8 @@ function DeleteWorkspace({ current }: { current: Current }) {
 
   return (
     <Section
-      description="Deletes every project, task and Sprint for everyone. This can’t be undone."
-      title="Delete workspace"
+      description="Deletes every project, task and Sprint for everyone. This can't be undone."
+      title="Delete Workspace"
     >
       <form className="grid gap-3" onSubmit={(event) => void onSubmit(event)}>
         <div className="grid gap-2">
@@ -475,7 +471,7 @@ function DeleteWorkspace({ current }: { current: Current }) {
           type="submit"
           variant="destructive"
         >
-          {working ? "Deleting…" : "Delete workspace"}
+          {working ? "Deleting…" : "Delete Workspace"}
         </Button>
       </form>
     </Section>
@@ -504,15 +500,16 @@ function DeleteAccount() {
       return;
     }
     clearSavedQueries();
-    // The server already ended every session; this clears the local one.
     await signOut().catch(() => undefined);
     await navigate({ to: "/", reloadDocument: true });
   }
 
   return (
     <Section
-      description="Deletes your account and signs you out everywhere. Workspaces where you’re the only member are deleted. In shared ones, your comments and history stay but show “Deleted user”, and if you’re the only admin, the longest-standing member becomes admin. This can’t be undone."
-      title="Delete account"
+      description={
+        "Deletes your account and signs you out everywhere. Workspaces where you're the only member are deleted. In shared ones, your comments and history stay but show \"Deleted user\", and if you're the only admin, the longest-standing member becomes admin. This can't be undone."
+      }
+      title="Delete Account"
     >
       <form className="grid gap-3" onSubmit={(event) => void onSubmit(event)}>
         <div className="grid gap-2">
@@ -534,7 +531,7 @@ function DeleteAccount() {
           type="submit"
           variant="destructive"
         >
-          {working ? "Deleting…" : "Delete account"}
+          {working ? "Deleting…" : "Delete Account"}
         </Button>
       </form>
     </Section>

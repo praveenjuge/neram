@@ -1,10 +1,22 @@
 import type { Id, TableNames } from "@neram/convex/data-model";
 
-/**
- * A document id from a string the app can't check: a URL param, or a
- * placeholder for an optimistic row. The backend validates real ids.
- */
-export function idFromString<T extends TableNames>(value: string): Id<T> {
-  // oxlint-disable-next-line typescript/no-unsafe-type-assertion -- ids are opaque strings to the client
-  return value as Id<T>;
+const PLACEHOLDER_PREFIX = "optimistic-";
+
+export function isId<T extends TableNames>(value: string): value is Id<T> {
+  return value.length > 0;
+}
+
+export function toId<T extends TableNames>(value: string): Id<T> {
+  if (!isId<T>(value)) {
+    throw new Error("Expected an id, got an empty string");
+  }
+  return value;
+}
+
+export function placeholderId<T extends TableNames>(): Id<T> {
+  return toId<T>(`${PLACEHOLDER_PREFIX}${crypto.randomUUID()}`);
+}
+
+export function isPlaceholderId(id: string) {
+  return id.startsWith(PLACEHOLDER_PREFIX);
 }

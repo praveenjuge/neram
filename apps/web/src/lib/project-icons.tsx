@@ -12,8 +12,6 @@ export {
   randomProjectIcon,
 } from "@/lib/project-icon-names";
 
-// The ~150 project icons are a separate chunk, loaded the first time any
-// project icon renders, so pages that show none don't download them.
 let iconSet: Record<ProjectIconName, VadivamIcon> | null = null;
 let loading: Promise<void> | null = null;
 const listeners = new Set<() => void>();
@@ -34,7 +32,6 @@ function subscribe(listener: () => void) {
   return () => listeners.delete(listener);
 }
 
-/** Start loading the icons early, e.g. when the app shell mounts. */
 export function preloadProjectIcons() {
   void loadIcons();
 }
@@ -43,10 +40,6 @@ function isIconName(name: string | undefined): name is ProjectIconName {
   return (PROJECT_ICON_NAMES as ReadonlyArray<string>).includes(name ?? "");
 }
 
-/**
- * Render a project's icon by name, falling back to the default icon. Until the
- * icon set has loaded, an empty box of the same size holds its place.
- */
 export function ProjectIcon({ className, name }: { className?: string; name?: string }) {
   const icons = useSyncExternalStore(
     subscribe,

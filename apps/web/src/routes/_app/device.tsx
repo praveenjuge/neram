@@ -32,10 +32,6 @@ const linkClass = "text-foreground underline-offset-4 hover:underline";
 
 type Outcome = "approved" | "denied";
 
-/**
- * Where the Neram apps listen when a sign-in they started is done. The link
- * carries no secret: the app collects its session with its own device code.
- */
 function appReturnUrl(outcome: Outcome) {
   return `neram://auth?status=${outcome}`;
 }
@@ -63,7 +59,7 @@ function DeviceApproval() {
     return (
       <AuthCard
         description="Go back to your terminal. The CLI finishes signing in on its own."
-        title="Device signed in"
+        title="Device Signed In"
       >
         <CircleCheck className="size-8 text-primary" />
       </AuthCard>
@@ -72,8 +68,8 @@ function DeviceApproval() {
   if (outcome?.outcome === "denied") {
     return (
       <AuthCard
-        description="The CLI won’t get access. You can close this tab."
-        title="Request denied"
+        description="The CLI won't get access. You can close this tab."
+        title="Request Denied"
       >
         <CircleX className="size-8 text-muted-foreground" />
       </AuthCard>
@@ -112,7 +108,6 @@ function DeviceApproval() {
   );
 }
 
-/** Hands the browser sheet back to the Neram app that opened it. */
 function ReturnToApp({ outcome }: { outcome: Outcome }) {
   const href = appReturnUrl(outcome);
   useEffect(() => {
@@ -122,8 +117,8 @@ function ReturnToApp({ outcome }: { outcome: Outcome }) {
     <AuthCard
       description={
         outcome === "approved"
-          ? "You’re signed in. Neram opens on its own."
-          : "The app won’t get access."
+          ? "You're signed in. Neram opens on its own."
+          : "The app won't get access."
       }
       title={outcome === "approved" ? "Signed in" : "Request denied"}
     >
@@ -151,7 +146,7 @@ function CodeForm({ error }: { error?: string }) {
   return (
     <AuthCard
       description="Enter the code your terminal shows after `neram login`."
-      title="Sign in a device"
+      title="Sign In a Device"
     >
       <form className="grid gap-4" onSubmit={onSubmit}>
         <div className="grid gap-2">
@@ -209,10 +204,10 @@ function ApproveRequest({
         }
         footer={
           <Link className={linkClass} to="/w">
-            Create a workspace
+            Create a Workspace
           </Link>
         }
-        title="You have no workspace yet"
+        title="No Workspace Yet"
       />
     );
   }

@@ -32,32 +32,18 @@ import { XIcon } from "vadivam-react";
 import { columns } from "./board-shared";
 import type { Status } from "./board-shared";
 
-/*
- * The building blocks of the one task dialog. Creating a task and opening an
- * existing one render the same `TaskSheet` with the same fields, so the two
- * look and behave alike; only the footer differs.
- */
-
 // Radix Select items can't use an empty-string value, so "no one" gets its own
 // sentinel that callers translate back to "no assignee".
 export const UNASSIGNED = "unassigned";
 
-/** A quiet, compact property pill: no fill until hovered or open. */
 const chip =
   "inline-flex h-7 max-w-full min-w-0 items-center gap-1.5 rounded-lg border border-border/70 bg-transparent px-2 text-[13px] font-normal text-foreground shadow-none transition-colors hover:bg-muted focus-visible:border-ring focus-visible:ring-3 focus-visible:ring-ring/30 aria-expanded:bg-muted data-placeholder:text-muted-foreground [&_svg:not([class*='size-'])]:size-3.5";
 
-// SelectTrigger always appends a chevron; the pills read cleaner without it.
 const selectChip = cn(
   chip,
-  "w-auto py-0 data-[size=default]:h-7 *:data-[slot=select-value]:min-w-0 *:data-[slot=select-value]:truncate [&>svg:last-child]:hidden",
+  "w-auto py-0 data-[size=default]:h-7 *:data-[slot=select-value]:min-w-0 *:data-[slot=select-value]:truncate",
 );
 
-/**
- * The shared layout: a slim header (project + actions + close), a plain
- * title and description, one row of property pills, optional body sections
- * (subtasks, comments), and a footer. Scrolls inside the dialog so the header
- * and footer stay put.
- */
 export function TaskSheet({
   className,
   project,
@@ -106,7 +92,6 @@ export function TaskSheet({
   );
 }
 
-/** The big, borderless title. Wraps onto more lines instead of scrolling. */
 export function TaskTitleInput({ className, ...props }: ComponentProps<"textarea">) {
   return (
     <textarea
@@ -123,7 +108,6 @@ export function TaskTitleInput({ className, ...props }: ComponentProps<"textarea
   );
 }
 
-/** The borderless description that grows with its text. */
 export function TaskDescriptionInput({ className, ...props }: ComponentProps<"textarea">) {
   return (
     <textarea
@@ -140,7 +124,6 @@ export function TaskDescriptionInput({ className, ...props }: ComponentProps<"te
   );
 }
 
-/** A small uppercase label for body sections like Subtasks and Comments. */
 export function SectionLabel({ children }: { children: ReactNode }) {
   return <h3 className="text-xs font-medium text-muted-foreground">{children}</h3>;
 }
@@ -162,7 +145,12 @@ export function StatusField({
       }}
       value={value}
     >
-      <SelectTrigger aria-label="Status" className={selectChip} data-testid="task-status-select">
+      <SelectTrigger
+        aria-label="Status"
+        className={selectChip}
+        data-testid="task-status-select"
+        showChevron={false}
+      >
         <SelectValue />
       </SelectTrigger>
       <SelectContent>
@@ -176,10 +164,6 @@ export function StatusField({
   );
 }
 
-/**
- * The project picker, styled as a breadcrumb in the dialog's header. Only
- * subscribes while `enabled`, so a closed dialog holds no query open.
- */
 export function ProjectField({
   value,
   onChange,
@@ -207,6 +191,7 @@ export function ProjectField({
           "-ml-2 border-transparent px-2 text-muted-foreground hover:text-foreground",
         )}
         data-testid="task-project-select"
+        showChevron={false}
       >
         <SelectValue placeholder="Inbox" />
       </SelectTrigger>
@@ -222,11 +207,6 @@ export function ProjectField({
   );
 }
 
-/**
- * Everyone in the active Organization plus "Unassigned". Reports the chosen
- * subject and its display name (null when cleared) so callers can show it
- * optimistically.
- */
 export function AssigneeField({
   value,
   onChange,
@@ -254,6 +234,7 @@ export function AssigneeField({
         aria-label="Assignee"
         className={cn(selectChip, "max-w-56", value === UNASSIGNED && "text-muted-foreground")}
         data-testid="task-assignee-select"
+        showChevron={false}
       >
         <SelectValue />
       </SelectTrigger>
@@ -284,12 +265,11 @@ const QUICK_PICKS = [
   { label: "Today", days: () => 0 },
   { label: "Tomorrow", days: () => 1 },
   { label: "Next Monday", days: daysUntilNextMonday },
-  { label: "In a week", days: () => 7 },
+  { label: "In a Week", days: () => 7 },
 ];
 
-/** "Today", "Tomorrow", "Mar 4" this year, or "Mar 4, 2027". */
-function dueLabel(date: Date) {
-  const days = calendarDaysBetween(new Date(), date);
+function dueLabel(date: Date, today: Date) {
+  const days = calendarDaysBetween(today, date);
   if (days === 0) {
     return "Today";
   }
@@ -299,13 +279,9 @@ function dueLabel(date: Date) {
   if (days === -1) {
     return "Yesterday";
   }
-  return date.getFullYear() === new Date().getFullYear() ? formatMonthDay(date) : formatDate(date);
+  return date.getFullYear() === today.getFullYear() ? formatMonthDay(date) : formatDate(date);
 }
 
-/**
- * An optional due date: a few quick picks plus the browser's own date input.
- * `value` is the stored `yyyy-MM-dd` string, empty when unset.
- */
 export function DueDateField({
   value,
   onChange,
@@ -314,10 +290,9 @@ export function DueDateField({
   onChange: (value: string) => void;
 }) {
   const [open, setOpen] = useState(false);
+  const [today] = useState(() => new Date());
   const selected = parseDueDate(value);
-  // Overdue is measured against today, so reading the clock here is intended.
-  // oxlint-disable-next-line react/purity
-  const overdue = selected && calendarDaysBetween(new Date(), selected) < 0;
+  const overdue = selected && calendarDaysBetween(today, selected) < 0;
 
   function pick(next: string) {
     onChange(next);
@@ -334,7 +309,7 @@ export function DueDateField({
           type="button"
         >
           <CalendarIcon />
-          <span className="truncate">{selected ? dueLabel(selected) : "Due date"}</span>
+          <span className="truncate">{selected ? dueLabel(selected, today) : "Due Date"}</span>
         </button>
       </PopoverTrigger>
       <PopoverContent align="start" className="grid w-56 gap-0.5 p-1.5">
@@ -351,13 +326,13 @@ export function DueDateField({
             >
               {choice.label}
               <span className="text-xs text-muted-foreground">
-                {formatMonthDay(parseDueDate(next) ?? new Date())}
+                {formatMonthDay(parseDueDate(next) ?? today)}
               </span>
             </Button>
           );
         })}
         <label className="mt-1 grid gap-1 border-t px-2 pt-2 pb-1 text-xs text-muted-foreground">
-          Other date
+          Other Date
           <input
             aria-label="Pick a due date"
             className="h-8 rounded-lg border bg-transparent px-2 text-sm text-foreground outline-none focus-visible:ring-3 focus-visible:ring-ring/30"
@@ -378,7 +353,7 @@ export function DueDateField({
             type="button"
             variant="ghost"
           >
-            <X /> Clear date
+            <X /> Clear Date
           </Button>
         ) : null}
       </PopoverContent>

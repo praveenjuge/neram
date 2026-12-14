@@ -2,6 +2,7 @@ import { useMutation } from "convex/react";
 import { Archive } from "vadivam-react";
 import type { FormEvent } from "react";
 import { useState } from "react";
+import { useResetOnOpen } from "@/hooks/use-reset-on-open";
 import { toast } from "sonner";
 
 import { api } from "@neram/convex/api";
@@ -26,7 +27,6 @@ import {
   Dialog,
   DialogClose,
   DialogContent,
-  DialogDescription,
   DialogFooter,
   DialogHeader,
   DialogTitle,
@@ -67,22 +67,16 @@ export function EditProjectDialog({
   );
   const [open, setOpen] = useControlledOpen(openProp, onOpenChange);
   const [nextName, setNextName] = useState(name);
-  // Kept as stored strings: a project can hold a name the pickers don't list.
   const [nextIcon, setNextIcon] = useState<string>(icon ?? DEFAULT_PROJECT_ICON);
   const [nextColor, setNextColor] = useState<string>(color ?? DEFAULT_PROJECT_COLOR);
   const [confirmArchive, setConfirmArchive] = useState(false);
 
-  // Reset the form to the project's current values each time the dialog opens.
-  const [prevOpen, setPrevOpen] = useState(open);
-  if (open !== prevOpen) {
-    setPrevOpen(open);
-    if (open) {
-      setNextName(name);
-      setNextIcon(icon ?? DEFAULT_PROJECT_ICON);
-      setNextColor(color ?? DEFAULT_PROJECT_COLOR);
-      setConfirmArchive(false);
-    }
-  }
+  useResetOnOpen(open, () => {
+    setNextName(name);
+    setNextIcon(icon ?? DEFAULT_PROJECT_ICON);
+    setNextColor(color ?? DEFAULT_PROJECT_COLOR);
+    setConfirmArchive(false);
+  });
 
   function shuffleAppearance() {
     setNextIcon(randomProjectIcon());
@@ -97,7 +91,6 @@ export function EditProjectDialog({
       return;
     }
 
-    // Optimistic edit renders instantly, so close right away.
     void updateProject({
       projectId: id,
       name: trimmed.slice(0, 80),
@@ -112,7 +105,6 @@ export function EditProjectDialog({
   }
 
   function onArchive() {
-    // Optimistic archive moves the card out immediately; close and let it run.
     void archiveProject({ projectId: id })
       .then(() =>
         toast.success(`Archived ${name}.`, {
@@ -134,12 +126,9 @@ export function EditProjectDialog({
   return (
     <Dialog onOpenChange={setOpen} open={open}>
       {trigger}
-      <DialogContent>
+      <DialogContent aria-describedby={undefined}>
         <DialogHeader>
-          <DialogTitle>Edit project</DialogTitle>
-          <DialogDescription>
-            Update the name, icon, and color, or archive this project.
-          </DialogDescription>
+          <DialogTitle>Edit Project</DialogTitle>
         </DialogHeader>
         <form className="grid gap-4" onSubmit={onSubmit}>
           <ProjectPreview
@@ -149,7 +138,7 @@ export function EditProjectDialog({
             onShuffle={shuffleAppearance}
           />
           <div className="grid gap-2">
-            <Label htmlFor={`edit-project-name-${id}`}>Project name</Label>
+            <Label htmlFor={`edit-project-name-${id}`}>Project Name</Label>
             <Input
               autoFocus
               data-testid="edit-project-name-input"
@@ -176,8 +165,8 @@ export function EditProjectDialog({
           {confirmArchive && role === "org:admin" ? (
             <div className="grid gap-3 rounded-2xl border border-border bg-muted/40 p-3">
               <p className="text-sm text-muted-foreground">
-                This hides the project from the sidebar. You can unarchive or permanently delete it
-                later from the Archived page.
+                This hides the project from the sidebar. You can unarchive or delete it later from
+                the Archived page.
               </p>
               <div className="flex justify-end gap-2">
                 <Button onClick={() => setConfirmArchive(false)} type="button" variant="ghost">
@@ -188,7 +177,7 @@ export function EditProjectDialog({
                   onClick={onArchive}
                   type="button"
                 >
-                  <Archive /> Archive project
+                  <Archive /> Archive Project
                 </Button>
               </div>
             </div>
@@ -212,7 +201,7 @@ export function EditProjectDialog({
                 </Button>
               </DialogClose>
               <Button data-testid="save-project-button" type="submit">
-                Save changes
+                Save Changes
               </Button>
             </div>
           </DialogFooter>

@@ -1,6 +1,3 @@
-// Public config the `neram` CLI reads before `neram login`. Served at both
-// /api/agent-config and /.well-known/neram-agent.json (the URL the CLI uses).
-// The CLI signs in with a device code, so it needs only `convexUrl`.
 const corsHeaders = {
   "access-control-allow-origin": "*",
 };

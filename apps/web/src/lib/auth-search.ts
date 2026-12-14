@@ -1,4 +1,3 @@
-/** Search params the sign-in pages share. */
 export type AuthSearch = {
   redirect?: string;
   email?: string;

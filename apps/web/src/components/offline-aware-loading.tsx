@@ -1,4 +1,3 @@
-/** Shown while a page's code loads: the page's outline, not a spinner. */
 export function OfflineAwareLoading() {
   return (
     <div

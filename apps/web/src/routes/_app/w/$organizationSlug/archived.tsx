@@ -79,7 +79,7 @@ function ArchivedPage() {
   return (
     <section className="mx-auto grid w-full max-w-7xl grid-cols-1 gap-5 p-5">
       <div className="grid gap-1">
-        <h1 className="font-heading text-lg font-medium">Archived projects</h1>
+        <h1 className="font-heading text-lg font-medium">Archived Projects</h1>
         <p className="text-sm text-muted-foreground">
           Unarchive a project to bring it back, or permanently delete it here.
         </p>
@@ -111,7 +111,7 @@ function ArchivedPage() {
           </div>
           {shown.length === 0 ? (
             <p className="rounded-lg border border-dashed p-6 text-center text-sm text-muted-foreground">
-              No loaded archived project matches “{search.trim()}”.
+              No loaded archived project matches &quot;{search.trim()}&quot;.
             </p>
           ) : (
             <div className="grid gap-0 divide-y divide-border rounded-lg border">
@@ -134,7 +134,7 @@ function ArchivedPage() {
                 size="sm"
                 variant="outline"
               >
-                {status === "LoadingMore" ? "Loading…" : "Load more"}
+                {status === "LoadingMore" ? "Loading…" : "Load More"}
               </Button>
             </div>
           ) : null}
@@ -186,7 +186,7 @@ function ArchivedRow({
 }) {
   const counts = [
     { label: "Todo", value: project.todoCount },
-    { label: "Doing", value: project.inProgressCount },
+    { label: "In Progress", value: project.inProgressCount },
     { label: "Done", value: project.doneCount },
   ];
 
@@ -230,7 +230,7 @@ function ArchivedRow({
                   </Button>
                 </DialogTrigger>
               </TooltipTrigger>
-              <TooltipContent>Delete permanently</TooltipContent>
+              <TooltipContent>Delete Permanently</TooltipContent>
             </Tooltip>
           }
         />
@@ -247,9 +247,9 @@ function EmptyState() {
           <Inbox className="size-5" />
         </div>
         <div className="space-y-1">
-          <p className="font-medium">No archived projects</p>
+          <p className="font-medium">No Archived Projects</p>
           <p className="text-sm text-muted-foreground">
-            Archive a project from its menu to tuck it away here.
+            Archive a project from its menu to move it here.
           </p>
         </div>
       </CardContent>

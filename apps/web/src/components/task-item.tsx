@@ -9,12 +9,6 @@ import { UserAvatar } from "@/components/user-avatar";
 import { statusMeta } from "@/components/project-board/board-shared";
 import type { Status } from "@/components/project-board/board-shared";
 
-/**
- * A task as shown on board cards. The title wraps (board columns are narrow),
- * and the details sit on a second line under it: due date → project (only
- * when `project` is given, i.e. outside a single-project view) → assignee
- * avatar (only when assigned).
- */
 export function TaskItem({
   status,
   title,
@@ -27,7 +21,6 @@ export function TaskItem({
   title: string;
   dueDate?: string;
   assigneeName?: string | null;
-  /** Pass to show the project chip when the task isn't already in a project view. */
   project?: { name: string; icon?: string; color?: string };
   className?: string;
 }) {

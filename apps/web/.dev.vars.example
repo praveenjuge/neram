@@ -1,6 +1,2 @@
-# Worker runtime values for `bun run dev` / `bun run preview`. Copy to
-# .dev.vars. Production sets these in cloudflare.config.ts (env).
-
-# Optional: point the agent config and hosted MCP at a dev deployment.
 # Uncomment only when set; an empty value overrides the cloudflare.config.ts value.
 # NERAM_CONVEX_URL=

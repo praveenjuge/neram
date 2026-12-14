@@ -1,10 +1,6 @@
 import { Fragment } from "react";
 import type { ReactNode } from "react";
 
-// A small Markdown subset for task descriptions: paragraphs, "-" or "*"
-// lists, `code`, **bold**, *italic*, [links](https://…) and bare URLs. It
-// builds React elements (never HTML strings), so nothing is injected.
-
 const INLINE =
   /(`[^`]+`)|(\*\*[^*]+\*\*)|(\*[^*\s][^*]*\*)|(\[[^\]]+\]\(https?:\/\/[^\s)]+\))|(https?:\/\/[^\s<]+[^\s<.,;:!?)\]'"])/g;
 
