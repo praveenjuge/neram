@@ -340,6 +340,8 @@ export function DueDateField({
 }) {
   const [open, setOpen] = useState(false)
   const selected = parseDueDate(value)
+  // Overdue is measured against today, so reading the clock here is intended.
+  // oxlint-disable-next-line react/purity
   const overdue = selected && calendarDaysBetween(new Date(), selected) < 0
 
   function pick(next: string) {

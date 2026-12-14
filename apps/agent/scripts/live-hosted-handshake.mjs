@@ -51,7 +51,8 @@ async function post(body) {
   } catch (error) {
     if (error?.name === "AbortError") {
       throw new Error(
-        `request timed out after ${TIMEOUT_MS}ms: ${JSON.stringify(body).slice(0, 120)}`
+        `request timed out after ${TIMEOUT_MS}ms: ${JSON.stringify(body).slice(0, 120)}`,
+        { cause: error }
       )
     }
     throw error

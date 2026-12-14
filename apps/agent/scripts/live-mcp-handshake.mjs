@@ -15,7 +15,7 @@ const child = spawn("node", [dist, "mcp"], {
 })
 
 let buf = ""
-let pending = new Map()
+const pending = new Map()
 let nextId = 1
 
 function send(method, params = {}) {
