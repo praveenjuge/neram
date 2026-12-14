@@ -1,9 +1,9 @@
 name: Apple Release
 
 # Ships the iOS app to the App Store when the version in the root package.json
-# changes on main: builds it, uploads it with the metadata and screenshots in
-# apps/apple/fastlane, submits it for review, and Apple releases it to everyone
-# once it's approved. Each released version gets an ios/v<version> tag, so a
+# changes on main: takes fresh screenshots, builds it, uploads it with the
+# metadata in apps/apple/fastlane, submits it for review, and Apple releases it
+# to everyone once it's approved. Each released version gets an ios/v<version> tag, so a
 # push that doesn't change the version does nothing.
 #
 # Repository secrets:
@@ -71,6 +71,17 @@ jobs:
         run: |
           umask 077
           printf '%s\n' "$ASC_KEY_P8" > "$RUNNER_TEMP/asc_key.p8"
+      # Fresh screenshots of the demo workspace, so the store always shows
+      # the app as it is in this build.
+      - name: Take App Store screenshots
+        if: inputs.lane != 'beta'
+        env:
+          NERAM_REVIEW_CODE: ${{ secrets.NERAM_REVIEW_CODE }}
+          FASTLANE_SKIP_UPDATE_CHECK: "1"
+          FASTLANE_HIDE_CHANGELOG: "1"
+        run: |
+          NERAM_REVIEW_EMAIL="$(cat fastlane/metadata/review_information/demo_user.txt)" \
+            bundle exec fastlane screenshots
       - name: Build, upload and submit
         env:
           ASC_KEY_ID: ${{ secrets.ASC_KEY_ID }}
