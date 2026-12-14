@@ -121,11 +121,15 @@ unit tests decode `packages/convex/fixtures`, like `NeramKit`.
 ## Commands
 
 ```bash
-bun run lint
+bun run check
 bun run test
-bun run typecheck
 bun run build
 ```
+
+`bun run check` builds the agent package, then runs [Vite+](https://viteplus.dev)
+(`vp check`) for formatting, lint and type checks across the JS packages.
+`bun run lint` and `bun run format` also run swift-format and ktfmt for the
+native apps.
 
 ## Agent CLI and MCP
 

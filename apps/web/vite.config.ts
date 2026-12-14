@@ -8,7 +8,7 @@ import { defineConfig } from "vite-plus"
 // Docs pages and the text dumps for agents. The dumps are server routes;
 // prerendering turns all of them into static assets that Cloudflare serves
 // without running the Worker.
-// Package scripts and Turbo run Vite from apps/web.
+// Package scripts and `vp run` run Vite from apps/web.
 const docsSlugs = readdirSync("content/docs")
   .filter((file) => file.endsWith(".md"))
   .map((file) => file.slice(0, -".md".length))

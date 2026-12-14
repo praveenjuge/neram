@@ -7,6 +7,7 @@ on:
       - "apps/agent/package.json"
       - "apps/agent/src/**"
       - "apps/agent/README.md"
+      - "apps/agent/vite.config.ts"
       - "packages/convex/convex/_generated/**"
       - "bun.lock"
       - ".github/workflows/publish-cli.yml"
@@ -30,11 +31,12 @@ jobs:
           registry-url: https://registry.npmjs.org/
       - run: npm install -g npm@latest
       - run: bun install --frozen-lockfile
-      - run: bun run test
+      # Vite+ runs format, lint and type checks, tests and the package build.
+      - run: bunx vp check
         working-directory: apps/agent
-      - run: bun run typecheck
+      - run: bunx vp test run
         working-directory: apps/agent
-      - run: bun run build
+      - run: bunx vp pack
         working-directory: apps/agent
       - name: Publish when package.json version is new
         working-directory: apps/agent
