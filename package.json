@@ -9,21 +9,21 @@
     "packages/*"
   ],
   "scripts": {
-    "build": "turbo run build",
-    "codegen": "turbo run codegen --filter=@neram/convex",
-    "deploy:convex": "turbo run deploy --filter=@neram/convex",
-    "dev": "turbo run dev",
-    "docs:build": "turbo run build --filter=@neram/web",
-    "docs:check": "turbo run check:docs --filter=@neram/web",
-    "docs:dev": "turbo run dev --filter=@neram/web",
-    "format": "turbo run format",
-    "lint": "turbo run lint",
-    "preview": "turbo run preview --filter=@neram/web",
-    "test": "turbo run test",
-    "typecheck": "turbo run typecheck"
+    "build": "vp run -r build",
+    "check": "vp run --filter neram build && vp check",
+    "codegen": "vp run --filter @neram/convex codegen",
+    "deploy:convex": "vp run --filter @neram/convex deploy",
+    "dev": "vp run --filter neram build && vp run -r --parallel dev",
+    "docs:build": "vp run --filter @neram/web build",
+    "docs:check": "vp run --filter @neram/web check:docs",
+    "docs:dev": "vp run --filter @neram/web dev",
+    "format": "vp fmt && vp run --filter @neram/apple --filter @neram/android format",
+    "lint": "vp lint && vp run --filter @neram/apple --filter @neram/android lint",
+    "preview": "vp run --filter @neram/web preview",
+    "test": "vp run -r test",
+    "typecheck": "vp run --filter neram build && vp check --no-fmt --no-lint"
   },
   "devDependencies": {
-    "turbo": "^2.10.2",
     "vite": "catalog:",
     "vite-plus": "catalog:"
   },

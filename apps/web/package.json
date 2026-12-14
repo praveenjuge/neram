@@ -9,11 +9,8 @@
     "check:docs": "node scripts/check-docs-drift.mjs",
     "deploy": "wrangler deploy",
     "dev": "vp dev",
-    "format": "vp fmt \"src/**/*.{ts,tsx}\"",
-    "lint": "eslint .",
     "preview": "vp preview",
-    "test": "vp test run",
-    "typecheck": "tsc --noEmit"
+    "test": "vp test run"
   },
   "dependencies": {
     "@convex-dev/auth": "2.1.0",
@@ -38,19 +35,14 @@
   },
   "devDependencies": {
     "@cloudflare/vite-plugin": "^1.70.2",
-    "@eslint/js": "^10",
     "@tailwindcss/vite": "^4.3.5",
     "@types/node": "^24",
     "@types/react": "^19",
     "@types/react-dom": "^19",
     "@vitejs/plugin-react": "^6.3.0",
-    "eslint": "^10",
-    "eslint-plugin-react-hooks": "^7.1.1",
-    "globals": "^17",
     "oxc-transform-react": "0.156.0",
     "shadcn": "^4.11.0",
     "typescript": "~6",
-    "typescript-eslint": "^8",
     "vite": "catalog:",
     "wrangler": "^4.170.0"
   }
