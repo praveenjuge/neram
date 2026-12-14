@@ -1,27 +1,8 @@
-# Releases for the Apple app. Signing is automatic, using an App Store Connect
-# API key (Admin role, so Xcode can manage the distribution certificate):
-#
-#   ASC_KEY_ID      the key's ID
-#   ASC_ISSUER_ID   the team's issuer ID (App Store Connect → Users and Access →
-#                   Integrations → App Store Connect API)
-#   ASC_KEY_PATH    path to the AuthKey_<id>.p8 file
-#
-# The App Review demo account (the REVIEW_EMAIL and REVIEW_CODE Convex env
-# vars on production) is needed for screenshots and for `release`:
-#
-#   NERAM_REVIEW_EMAIL, NERAM_REVIEW_CODE
-#
-# `release` also needs REVIEW_CONTACT_PHONE, the phone number App Review calls.
-#
-# The "Apple Release" workflow runs `release` when the version in the root
-# package.json changes on main.
-
 require "json"
 
 default_platform(:ios)
 
 platform :ios do
-  # The app's version is the monorepo's: the root package.json.
   def neram_version
     JSON.parse(File.read(File.expand_path("../../../package.json", __dir__)))
       .fetch("version")
@@ -35,18 +16,14 @@ platform :ios do
     )
   end
 
-  # Builds a signed App Store .ipa for `version`; returns its path.
   def neram_build(api_key, version)
     key_path = File.expand_path(ENV.fetch("ASC_KEY_PATH"))
 
-    # One above the newest build of any version, including the Expo builds
-    # already on this app record.
     build_number = latest_testflight_build_number(
       api_key: api_key,
       initial_build_number: 0
     ) + 1
 
-    # Lets xcodebuild create or refresh signing assets with the API key.
     signing = "-allowProvisioningUpdates -authenticationKeyPath #{key_path} " \
       "-authenticationKeyID #{ENV.fetch("ASC_KEY_ID")} " \
       "-authenticationKeyIssuerID #{ENV.fetch("ASC_ISSUER_ID")}"

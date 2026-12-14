@@ -1,25 +1,17 @@
 import Foundation
 import Observation
 
-/// The signed-in account: a Convex Auth session kept in a ``SessionStore``.
-///
-/// Signing in happens in the app: ``sendCode(to:)`` emails a 6-digit code and
-/// returns a secret that only this device holds, and ``signIn(email:code:deviceSecret:)``
-/// trades the code and the secret for a session. A code read off the email is
-/// useless anywhere else. See packages/convex/convex/emailCode.ts.
 @MainActor
 @Observable
 public final class Account {
   public enum State: Equatable, Sendable {
     case loading
-    /// `message` explains why the session ended, when it didn't end by choice.
     case signedOut(message: String?)
     case signedIn(userKey: String, workspaceId: String?)
   }
 
   public private(set) var state: State = .loading
 
-  /// Refresh this long before the access token expires (tokens last a minute).
   static let refreshWindow: TimeInterval = 15
 
   private let http: ConvexHTTP
@@ -37,24 +29,19 @@ public final class Account {
     self.now = now
   }
 
-  /// The signed-in user's `userKey`, the ID members and assignees use.
   public var userKey: String? {
     if case let .signedIn(userKey, _) = state { userKey } else { nil }
   }
 
-  /// The workspace the app should open.
   public var workspaceId: String? {
     if case let .signedIn(_, workspaceId) = state { workspaceId } else { nil }
   }
 
-  /// Reads the stored session. Call once at launch.
   public func load() {
     stored = store.read()
     publish()
   }
 
-  /// Emails a sign-in code to `email`, and returns the secret that must come
-  /// back with it.
   public func sendCode(to email: String) async throws(NeramError) -> String {
     let result = try await http.mutation(
       "emailCode:send", ["email": .string(email)], as: CodeSent.self)
@@ -64,7 +51,6 @@ public final class Account {
     return deviceSecret
   }
 
-  /// Signs in with the emailed code.
   public func signIn(email: String, code: String, deviceSecret: String) async throws(NeramError) {
     let result = try await http.mutation(
       "emailCode:verify",
@@ -77,8 +63,6 @@ public final class Account {
     else { throw .unexpected("The code signed in no user.") }
   }
 
-  /// Stores a new session, opening the workspace the server last used.
-  /// Returns false when the tokens don't belong to a user.
   private func adopt(accessToken: String, refreshToken: String) async throws(NeramError) -> Bool {
     guard let me = try await http.query("users:me", token: accessToken, as: Me?.self) else {
       return false
@@ -93,9 +77,6 @@ public final class Account {
     return true
   }
 
-  /// A valid access token, refreshed when it's within ``refreshWindow`` of
-  /// expiring. Throws ``NeramError/signedOut`` when there is no session or the
-  /// server ended it.
   public func accessToken() async throws(NeramError) -> String {
     guard let session = stored.session else { throw .signedOut }
     if let expiry = Self.expiry(of: session.accessToken),
@@ -116,10 +97,9 @@ public final class Account {
     let result = try await http.mutation(
       "auth:refreshSession", ["refreshToken": .string(session.refreshToken)],
       as: RefreshResult.self)
-    // Signed out, or signed in again, while the refresh was running.
-    guard let current = stored.session, current.refreshToken == session.refreshToken else {
-      if let current = stored.session { return current.accessToken }
-      throw .signedOut
+    guard isCurrent(session) else {
+      guard let replacement = stored.session else { throw .signedOut }
+      return replacement.accessToken
     }
     guard result.kind == "rotated", let tokens = result.tokens else {
       save(StoredAuth(), message: "Your session ended. Sign in again.")
@@ -132,7 +112,10 @@ public final class Account {
     return tokens.accessToken
   }
 
-  /// Remembers the workspace this session works in; the app then opens it.
+  private func isCurrent(_ session: StoredSession) -> Bool {
+    stored.session?.refreshToken == session.refreshToken
+  }
+
   public func useWorkspace(_ workspaceId: String?) {
     guard var session = stored.session, session.workspaceId != workspaceId else { return }
     session.workspaceId = workspaceId
@@ -141,7 +124,6 @@ public final class Account {
     save(next)
   }
 
-  /// Forgets the session here and ends it on the server (best effort).
   public func signOut() async {
     let refreshToken = stored.session?.refreshToken
     save(StoredAuth())
@@ -166,7 +148,6 @@ public final class Account {
     if next != state { state = next }
   }
 
-  /// The JWT's `exp`.
   nonisolated static func expiry(of token: String) -> Date? {
     let parts = token.split(separator: ".")
     guard parts.count == 3 else { return nil }

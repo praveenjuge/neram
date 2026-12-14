@@ -1,12 +1,8 @@
 import NeramKit
 import SwiftUI
 
-/// A task's details. Title and description save on submit or when focus
-/// leaves; a newer edit by someone else surfaces as a conflict to resolve,
-/// like the web's task dialog.
 struct TaskView: View {
   let taskId: DocumentID
-  /// A comment to show in context, when opened from a link or Activity.
   var commentId: DocumentID?
 
   @Environment(AppSession.self) private var session
@@ -18,27 +14,11 @@ struct TaskView: View {
   @State private var moves = TaskMoves()
   @State private var comments: TaskComments
   @State private var action = Action()
-  @State private var titleDraft = ""
-  @State private var descriptionDraft = ""
-  /// The server value each field's edit expects; set while editing or saving.
-  /// An empty description is "".
-  @State private var bases: [Field: String] = [:]
-  @State private var saving: [Field: Int] = [:]
-  /// The last value this view saved per field, used until the live task
-  /// shows it, so a quick second edit doesn't conflict with our own save.
-  @State private var saved: [Field: String] = [:]
-  /// One per field, so saving one field never discards the other's conflict.
-  @State private var conflicts: [Field: Conflict] = [:]
+  @State private var edits: [Field: FieldEdit] = [:]
   @State private var confirmingDelete = false
   @FocusState private var focus: Field?
 
   private enum Field: String { case title, description }
-
-  private struct Conflict {
-    let field: Field
-    let mine: String
-    let latest: String?
-  }
 
   init(taskId: DocumentID, commentId: DocumentID? = nil) {
     self.taskId = taskId
@@ -100,20 +80,19 @@ struct TaskView: View {
   private func fields(_ task: TaskItem) -> some View {
     Form {
       ForEach([Field.title, .description], id: \.self) { field in
-        if let conflict = conflicts[field] {
+        if let conflict = edits[field]?.conflict {
           Section {
             Label(
               "The \(field.rawValue) changed elsewhere.", vadivam: "triangle-exclamation-point")
             HStack {
-              Button("Use Latest") { conflicts[field] = nil }
+              Button("Use Latest") { edits[field]?.conflict = nil }
               Spacer()
-              Button("Keep Mine") { Task { await keepMine(conflict) } }
+              Button("Keep Mine") { Task { await keepMine(conflict, in: field) } }
                 .buttonStyle(.borderedProminent)
             }
           }
         }
       }
-      // The same layout as NewTaskView, plus Status and the task's history.
       Section {
         TaskTitleField(text: titleBinding(task))
           .focused($focus, equals: .title)
@@ -167,23 +146,22 @@ struct TaskView: View {
     }
   }
 
-  // MARK: - Bindings
-
   private func titleBinding(_ task: TaskItem) -> Binding<String> {
     Binding {
-      bases[.title] == nil ? known(.title, task) : titleDraft
+      edits[.title]?.draft ?? known(.title, task)
     } set: { value in
-      if bases[.title] == nil { bases[.title] = known(.title, task) }
-      titleDraft = value.replacingOccurrences(of: "\n", with: " ").prefix(utf16Limit: 120)
+      edits[.title, default: FieldEdit()].edit(
+        value.replacingOccurrences(of: "\n", with: " ").prefix(utf16Limit: 120),
+        startingFrom: known(.title, task))
     }
   }
 
   private func descriptionBinding(_ task: TaskItem) -> Binding<String> {
     Binding {
-      bases[.description] == nil ? known(.description, task) : descriptionDraft
+      edits[.description]?.draft ?? known(.description, task)
     } set: { value in
-      if bases[.description] == nil { bases[.description] = known(.description, task) }
-      descriptionDraft = value.prefix(utf16Limit: 2000)
+      edits[.description, default: FieldEdit()].edit(
+        value.prefix(utf16Limit: 2000), startingFrom: known(.description, task))
     }
   }
 
@@ -220,30 +198,28 @@ struct TaskView: View {
     }
   }
 
-  // MARK: - Saving
+  private func live(_ field: Field, _ task: TaskItem) -> String {
+    field == .title ? task.title : task.description ?? ""
+  }
 
-  /// What the server has for a field, as far as this view knows.
   private func known(_ field: Field, _ task: TaskItem) -> String {
-    saved[field] ?? (field == .title ? task.title : task.description ?? "")
+    let live = live(field, task)
+    return edits[field]?.known(live: live) ?? live
   }
 
-  /// The draft as the server will store it: trimmed.
   private func draft(_ field: Field) -> String {
-    (field == .title ? titleDraft : descriptionDraft)
-      .trimmingCharacters(in: .whitespacesAndNewlines)
+    (edits[field]?.draft ?? "").trimmingCharacters(in: .whitespacesAndNewlines)
   }
 
-  /// Saves a finished edit. The field keeps showing the draft until the save
-  /// settles, and a follow-up edit expects this save's value.
   private func commit(_ field: Field) {
-    guard let base = bases[field] else { return }
+    guard let base = edits[field]?.base else { return }
     let value = draft(field)
-    if field == .title, value.isEmpty { titleDraft = base }
+    if field == .title, value.isEmpty { edits[field]?.draft = base }
     guard value != base, !(field == .title && value.isEmpty) else {
-      if saving[field, default: 0] == 0 { bases[field] = nil }
+      if edits[field]?.isSaving == false { edits[field]?.stopEditing() }
       return
     }
-    bases[field] = value
+    edits[field]?.base = value
     Task { await save(field, value: value, expected: base) }
   }
 
@@ -253,40 +229,37 @@ struct TaskView: View {
       ? Calls.updateTask(taskId, title: value, expectedTitle: expected)
       : Calls.updateTask(
         taskId, description: value, expectedDescription: .some(expected.isEmpty ? nil : expected))
-    saving[field, default: 0] += 1
+    edits[field, default: FieldEdit()].beginSave()
     var keepsDraft = false
     do {
       try await session.client.run(call)
-      saved[field] = value
-      conflicts[field] = nil
+      edits[field]?.remember(saved: value)
+      edits[field]?.conflict = nil
     } catch {
       if case .server(let payload) = error, payload.code == "EDIT_CONFLICT" {
-        conflicts[field] = Conflict(field: field, mine: value, latest: payload.latestValue)
+        edits[field]?.conflict = FieldEdit.Conflict(mine: value, latest: payload.latestValue)
       } else {
-        // Keep the typed text; leaving the field again retries against the
-        // value the server still has.
-        if bases[field] == value { bases[field] = expected }
+        if edits[field]?.base == value { edits[field]?.base = expected }
         keepsDraft = true
         action.error = error
       }
     }
-    saving[field, default: 0] -= 1
-    if !keepsDraft, saving[field] == 0, bases[field] == value, draft(field) == value {
-      bases[field] = nil
+    edits[field]?.endSave()
+    if !keepsDraft, edits[field]?.isSaving == false, edits[field]?.base == value,
+      draft(field) == value
+    {
+      edits[field]?.stopEditing()
     }
   }
 
-  /// Forgets our saved values once the live task shows them, or once it
-  /// changes with nothing of ours in flight.
   private func settleSaved(_ task: TaskItem) {
-    for (field, value) in saved {
-      let live = field == .title ? task.title : task.description ?? ""
-      if live == value || saving[field, default: 0] == 0 { saved[field] = nil }
+    for field in edits.keys {
+      edits[field]?.settle(live: live(field, task))
     }
   }
 
-  private func keepMine(_ conflict: Conflict) async {
-    await save(conflict.field, value: conflict.mine, expected: conflict.latest ?? "")
+  private func keepMine(_ conflict: FieldEdit.Conflict, in field: Field) async {
+    await save(field, value: conflict.mine, expected: conflict.latest ?? "")
   }
 
   private func run(_ call: Call<NoResult>) {

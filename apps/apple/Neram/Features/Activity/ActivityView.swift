@@ -1,13 +1,11 @@
 import NeramKit
 import SwiftUI
 
-/// Workspace history, newest first. Rows about a task open it.
 struct ActivityView: View {
   @Environment(AppSession.self) private var session
   @Environment(Account.self) private var account
   @State private var feed = PagedQuery(pageSize: 30) { Queries.activity($0) }
 
-  /// Rows grouped under Today, Yesterday, then the date, newest first.
   private var days: [ActivityDay] {
     let calendar = Calendar.current
     var groups: [ActivityDay] = []

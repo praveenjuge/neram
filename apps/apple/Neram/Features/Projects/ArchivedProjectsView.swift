@@ -1,7 +1,6 @@
 import NeramKit
 import SwiftUI
 
-/// Archived projects (admins only): unarchive or permanently delete.
 struct ArchivedProjectsView: View {
   @Environment(AppSession.self) private var session
   @State private var archived = PagedQuery(pageSize: 30) { Queries.archivedProjects($0) }

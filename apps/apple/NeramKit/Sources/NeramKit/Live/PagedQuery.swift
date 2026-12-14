@@ -38,8 +38,6 @@ public final class PagedQuery<Item: Codable & Sendable & Identifiable> {
   @ObservationIgnored private var nextSlotId = 0
   @ObservationIgnored private weak var client: NeramClient?
 
-  /// - Parameter loadsAllPages: Keep requesting pages until the list is
-  ///   exhausted, for small sets every screen needs whole (like members).
   public init(
     pageSize: Int = 20, loadsAllPages: Bool = false,
     _ makeQuery: @escaping (PageRequest) -> Query<Page<Item>>
@@ -49,8 +47,6 @@ public final class PagedQuery<Item: Codable & Sendable & Identifiable> {
     self.makeQuery = makeQuery
   }
 
-  /// Keeps the list live until the calling task is cancelled. Call from a
-  /// view's `.task`.
   public func run(on client: NeramClient) async {
     self.client = client
     restart()
@@ -60,38 +56,36 @@ public final class PagedQuery<Item: Codable & Sendable & Identifiable> {
     }
   }
 
-  /// Requests the next page once the current last page has loaded.
   public func loadMore() {
     guard status == .canLoadMore, let last = slots.last, let result = last.result else { return }
-    // Pin the current last page so the new page starts exactly where it ends.
-    if last.request.endCursor == nil {
-      replace(
-        slotAt: slots.count - 1,
-        with: [
-          PageRequest(
-            numItems: pageSize, cursor: last.request.cursor, endCursor: result.continueCursor)
-        ], keeping: result)
+    changeSlots {
+      if last.request.endCursor == nil {
+        replace(
+          slotAt: slots.count - 1,
+          with: [
+            PageRequest(
+              numItems: pageSize, cursor: last.request.cursor, endCursor: result.continueCursor)
+          ], keeping: result)
+      }
+      append(PageRequest(numItems: pageSize, cursor: result.continueCursor))
     }
-    append(PageRequest(numItems: pageSize, cursor: result.continueCursor))
-    publish()
   }
 
-  /// Starts over from the first page, for example after a failed load.
   public func retry() {
     restart()
   }
 
-  // MARK: - Slots
-  //
-  // Slot changes don't publish; each entry point publishes once when its
-  // slots are consistent. Publishing midway could start another `loadMore`
-  // from the same cursor while the last page is being pinned.
-
   private func restart() {
-    stopAll()
-    slots = []
-    error = nil
-    append(PageRequest(numItems: pageSize))
+    changeSlots {
+      stopAll()
+      slots = []
+      error = nil
+      append(PageRequest(numItems: pageSize))
+    }
+  }
+
+  private func changeSlots(_ change: () -> Void) {
+    change()
     publish()
   }
 
@@ -100,8 +94,6 @@ public final class PagedQuery<Item: Codable & Sendable & Identifiable> {
     subscribe(slotAt: slots.count - 1)
   }
 
-  /// Swaps one slot for new ones. `keeping` shows the old result until the
-  /// first replacement delivers, so the list never flickers empty.
   private func replace(slotAt index: Int, with requests: [PageRequest], keeping result: Page<Item>?)
   {
     slots[index].task?.cancel()
@@ -120,7 +112,6 @@ public final class PagedQuery<Item: Codable & Sendable & Identifiable> {
     guard let client else { return }
     let slot = slots[index]
     let query = makeQuery(slot.request)
-    // Only the unpinned first page is cached: it's what a fresh launch shows.
     let cached = slot.request.cursor == nil && slot.request.endCursor == nil
     slots[index].task = Task { [weak self] in
       do {
@@ -136,27 +127,26 @@ public final class PagedQuery<Item: Codable & Sendable & Identifiable> {
   private func receive(_ page: Page<Item>, slotId: Int) {
     guard let index = slots.firstIndex(where: { $0.id == slotId }) else { return }
     let request = slots[index].request
-    if let split = page.splitCursor, page.pageStatus != nil {
-      let end = request.endCursor ?? page.continueCursor
-      replace(
-        slotAt: index,
-        with: [
-          PageRequest(numItems: pageSize, cursor: request.cursor, endCursor: split),
-          PageRequest(numItems: pageSize, cursor: split, endCursor: end),
-        ], keeping: nil)
-      publish()
-      return
+    changeSlots {
+      if let split = page.splitCursor, page.pageStatus != nil {
+        let end = request.endCursor ?? page.continueCursor
+        replace(
+          slotAt: index,
+          with: [
+            PageRequest(numItems: pageSize, cursor: request.cursor, endCursor: split),
+            PageRequest(numItems: pageSize, cursor: split, endCursor: end),
+          ], keeping: nil)
+      } else {
+        slots[index].result = page
+        error = nil
+      }
     }
-    slots[index].result = page
-    error = nil
-    publish()
   }
 
   private func fail(_ failure: NeramError, slotId: Int) {
     guard let index = slots.firstIndex(where: { $0.id == slotId }) else { return }
     if index == 0 {
-      error = failure
-      publish()
+      changeSlots { error = failure }
     } else {
       restart()
     }

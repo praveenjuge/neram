@@ -1,11 +1,6 @@
 import Foundation
 
-/// Board ordering and display helpers shared by every task list. Each mirrors
-/// a web helper so both clients order and label tasks identically.
 public enum TaskOrdering {
-  /// The `position` for `tasks:move` when dropping `movingId` at `insertIndex`
-  /// of `destination` (already sorted by position). Mirrors `positionFor` in
-  /// apps/web/src/components/project-board/board-shared.tsx.
   public static func position(
     in destination: [TaskItem], insertingAt insertIndex: Int, moving movingId: DocumentID,
     now: Date = .now
@@ -22,9 +17,6 @@ public enum TaskOrdering {
     }
   }
 
-  /// Like ``position(in:insertingAt:moving:now:)`` for a column that mixes
-  /// projects, as on My Tasks. Positions are per project, so the visual
-  /// index maps onto the moving task's project only, as on the web.
   public static func position(
     inMixed column: [TaskItem], insertingAt insertIndex: Int, moving task: TaskItem,
     now: Date = .now
@@ -34,13 +26,11 @@ public enum TaskOrdering {
     return position(in: sameProject, insertingAt: index, moving: task.id, now: now)
   }
 
-  /// Tasks of one status, in board order.
   public static func column(_ tasks: [TaskItem], status: TaskStatus) -> [TaskItem] {
     tasks.filter { $0.status == status }.sorted { $0.position < $1.position }
   }
 }
 
-/// Due dates are stored as plain `yyyy-MM-dd` calendar dates.
 public enum DueDate {
   private static let calendar = Calendar(identifier: .gregorian)
 
@@ -64,7 +54,6 @@ public enum DueDate {
     return String(format: "%04d-%02d-%02d", parts.year ?? 0, parts.month ?? 0, parts.day ?? 0)
   }
 
-  /// `MMM d, yyyy`, like the web; unparseable values show as stored.
   public static func display(_ value: String?) -> String {
     guard let value else { return "" }
     guard let date = date(from: value) else { return value }
@@ -72,7 +61,6 @@ public enum DueDate {
   }
 }
 
-/// Avatar initials, matching apps/web/src/components/user-avatar.tsx.
 public func initials(_ name: String) -> String {
   let parts = name.split(whereSeparator: \.isWhitespace)
   guard let first = parts.first else { return "?" }

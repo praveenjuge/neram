@@ -10,7 +10,6 @@ extension Color {
   }
 }
 
-/// A project's icon on a tint of its color, like the web's icon box.
 struct ProjectBadge: View {
   let icon: String?
   let color: String?

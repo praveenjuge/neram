@@ -1,5 +1,3 @@
-// Development: the dev Convex deployment, matching apps/web/.env.local. The
-// value is public (it ships in the web bundle).
 // "/$()/" keeps xcconfig from reading "//" in URLs as a comment.
 CONVEX_URL = https:/$()/energized-guineapig-888.convex.cloud
 SENTRY_DSN =

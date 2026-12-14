@@ -1,8 +1,6 @@
 import NeramKit
 import SwiftUI
 
-/// Tab bar on iPhone; sidebar on iPad and Mac. Universal Links pick the tab
-/// and push the page, the same places the web URL points to.
 struct MainView: View {
   enum Section: Hashable { case home, tasks, sprint, profile }
 

@@ -1,7 +1,5 @@
 import Sentry
 
-/// Crash and error reports through Sentry, identified by the Neram user ID
-/// only: no names, emails, or other personal data.
 enum CrashReporting {
   static func start() {
     guard let dsn = AppConfig.sentryDSN else { return }

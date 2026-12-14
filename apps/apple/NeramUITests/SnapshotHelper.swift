@@ -1,19 +1,6 @@
 // swift-format-ignore-file
 // Vendored from fastlane (snapshot/lib/assets/SnapshotHelper.swift). Update with
 // `bundle exec fastlane snapshot update` rather than by hand.
-//
-//  SnapshotHelper.swift
-//  Example
-//
-//  Created by Felix Krause on 10/8/15.
-//
-
-// -----------------------------------------------------
-// IMPORTANT: When modifying this file, make sure to
-//            increment the version number at the very
-//            bottom of the file to notify users about
-//            the new SnapshotHelper.swift
-// -----------------------------------------------------
 
 import Foundation
 import XCTest
@@ -32,10 +19,6 @@ func snapshot(_ name: String, waitForLoadingIndicator: Bool) {
     }
 }
 
-/// - Parameters:
-///   - name: The name of the snapshot
-///   - timeout: Amount of seconds to wait until the network loading indicator disappears. Pass `0` if you don't want to wait.
-///   - screenshotProvider: The provider to screenshot. Otherwise `XCUIScreen.main` is screenshotted. This is useful when taking screenshots for macOS and you'd prefer to screenshot the window and not the screen.
 @MainActor
 func snapshot(_ name: String, timeWaitingForIdle timeout: TimeInterval = 20, screenshotProvider: XCUIScreenshotProviding? = nil) {
     Snapshot.snapshot(name, timeWaitingForIdle: timeout, screenshotProvider: screenshotProvider)
@@ -154,10 +137,10 @@ open class Snapshot: NSObject {
             waitForLoadingIndicatorToDisappear(within: timeout)
         }
 
-        NSLog("snapshot: \(name)") // more information about this, check out https://docs.fastlane.tools/actions/snapshot/#how-does-it-work
+        NSLog("snapshot: \(name)")
 
         if Snapshot.waitForAnimations {
-            sleep(1) // Waiting for the animation to be finished (kind of)
+            sleep(1)
         }
         
         guard self.app != nil else {
@@ -243,8 +226,6 @@ open class Snapshot: NSObject {
 
     class func getCacheDirectory() throws -> URL {
         let cachePath = "Library/Caches/tools.fastlane"
-        // on OSX config is stored in /Users/<username>/Library
-        // and on iOS/tvOS/WatchOS it's in simulator's home dir
         #if os(OSX)
             // NSHomeDirectory() is the sandboxed runner's container; snapshot writes the language and
             // launch arguments to the user's home, which the runner may read

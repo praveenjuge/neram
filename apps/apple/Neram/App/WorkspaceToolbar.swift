@@ -1,7 +1,6 @@
 import NeramKit
 import SwiftUI
 
-/// Workspace switching, shown on the top-level screens except Profile.
 struct WorkspaceToolbar: ToolbarContent {
   var body: some ToolbarContent {
     ToolbarItem(placement: .navigation) {
@@ -10,7 +9,6 @@ struct WorkspaceToolbar: ToolbarContent {
   }
 }
 
-/// Lists the signed-in user's workspaces; picking one opens it.
 private struct WorkspaceMenu: View {
   @Environment(Account.self) private var account
   @Environment(AppSession.self) private var session
@@ -73,7 +71,7 @@ private struct NewWorkspaceView: View {
             .disabled(trimmed.isEmpty || action.isRunning || !session.isConnected)
         }
       }
-      .actionAlert(action, title: "Couldn't create the workspace")
+      .actionAlert(action, title: "Couldn't Create Workspace")
     }
   }
 

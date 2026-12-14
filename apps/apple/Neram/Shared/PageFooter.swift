@@ -1,8 +1,6 @@
 import NeramKit
 import SwiftUI
 
-/// The last row of a paginated list. Requests the next page when it appears,
-/// and again if a page finishes loading while it is still on screen.
 struct PageFooter<Item: Codable & Sendable & Identifiable>: View {
   let query: PagedQuery<Item>
   @State private var isVisible = false

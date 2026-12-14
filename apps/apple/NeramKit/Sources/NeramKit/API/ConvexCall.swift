@@ -22,7 +22,6 @@ public enum Arg: Sendable, Hashable {
     }
   }
 
-  /// Stable JSON text, used as a cache key.
   var canonical: String {
     switch self {
     case let .string(value):
@@ -51,7 +50,6 @@ extension [String: Arg] {
   var encodable: [String: ConvexEncodable?] { mapValues(\.encodable) }
 }
 
-/// Decodes a Convex `null` result, for functions that return nothing.
 public struct NoResult: Codable, Sendable, Hashable {
   public init() {}
   public init(from decoder: Decoder) throws {
@@ -63,7 +61,6 @@ public struct NoResult: Codable, Sendable, Hashable {
   }
 }
 
-/// A typed reference to a Convex query and its arguments.
 public struct Query<Value: Codable & Sendable>: Sendable, Hashable {
   public let name: String
   let args: Args
@@ -73,11 +70,9 @@ public struct Query<Value: Codable & Sendable>: Sendable, Hashable {
     self.args = args
   }
 
-  /// Identifies this exact query and arguments, e.g. for the offline cache.
   public var key: String { name + Arg.object(args).canonical }
 }
 
-/// A typed reference to a Convex mutation or action and its arguments.
 public struct Call<Value: Codable & Sendable>: Sendable, Hashable {
   public enum Kind: Sendable, Hashable {
     case mutation
@@ -101,7 +96,6 @@ public struct Call<Value: Codable & Sendable>: Sendable, Hashable {
   }
 }
 
-/// `paginationOpts` for Convex paginated queries.
 public struct PageRequest: Sendable, Hashable {
   public var numItems: Int
   public var cursor: String?

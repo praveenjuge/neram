@@ -3,16 +3,9 @@ import Testing
 
 @testable import NeramKit
 
-/// Keeps the native icon and color sets identical to the web's, which own the
-/// keys stored in Convex.
 struct ProjectStyleTests {
-  static let webLib = FixtureTests.fixtures
-    .deletingLastPathComponent()  // convex
-    .deletingLastPathComponent()  // packages
-    .deletingLastPathComponent()  // repository root
-    .appending(path: "apps/web/src/lib")
+  static let webLib = repositoryRoot.appending(path: "apps/web/src/lib")
 
-  /// Keys declared inside `export const <name> = { ... }` in a web lib file.
   static func webKeys(file: String, object: String, pattern: String) throws -> [String] {
     let source = try String(contentsOf: webLib.appending(path: file), encoding: .utf8)
     let name = try #require(source.range(of: "\(object)"))
@@ -43,12 +36,11 @@ struct ProjectStyleTests {
     #expect(ProjectStyle.color("plaid").key == ProjectStyle.defaultColor)
   }
 
-  /// Every project icon ships as a Vadivam template image in the app's assets.
   @Test func everyIconIsInTheAssetCatalog() {
     let assets = Self.webLib
-      .deletingLastPathComponent()  // src
-      .deletingLastPathComponent()  // web
-      .deletingLastPathComponent()  // apps
+      .deletingLastPathComponent()
+      .deletingLastPathComponent()
+      .deletingLastPathComponent()
       .appending(path: "apple/Neram/Resources/Assets.xcassets/Vadivam")
     let missing = ProjectStyle.icons.filter {
       let imageset = assets.appending(path: "vadivam-\($0.iconName).imageset")

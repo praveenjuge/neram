@@ -1,12 +1,8 @@
 import Foundation
 
-/// Every Convex query the apps read. Names and arguments mirror
-/// packages/convex/convex; result shapes are pinned by packages/convex/fixtures.
 public enum Queries {
   public static let currentOrganization = Query<CurrentOrganization>("organizations:current")
-  /// The signed-in user; `nil` when signed out.
   public static let me = Query<Me?>("users:me")
-  /// Every workspace the signed-in user belongs to.
   public static let myWorkspaces = Query<[WorkspaceSummary]>("workspaces:listMine")
 
   public static func members(_ page: PageRequest) -> Query<Page<Member>> {
@@ -69,35 +65,25 @@ public enum Queries {
   }
 }
 
-/// Every Convex mutation and action the apps call.
 public enum Calls {
-  // Workspace
 
-  /// Makes a workspace this session's active one. Run before any workspace
-  /// query, and after every switch.
   public static func setActiveWorkspace(_ organizationId: String) -> Call<NoResult> {
     Call(mutation: "workspaces:setActive", ["organizationId": .string(organizationId)])
   }
 
-  /// Creates a workspace with the caller as admin, and makes it active.
   public static func createWorkspace(name: String) -> Call<CreatedWorkspace> {
     Call(mutation: "workspaces:create", ["name": .string(name)])
   }
 
-  /// Deletes the signed-in account and ends all of its sessions. Solo
-  /// workspaces are deleted; in shared ones the person shows as "Deleted user".
   public static func deleteAccount() -> Call<NoResult> {
     Call(mutation: "account:deleteAccount", ["confirm": .bool(true)])
   }
 
-  /// Invites someone by email; returns the invitation's ID.
   public static func invite(email: String, role: OrganizationRole = .member) -> Call<String> {
     Call(
       mutation: "workspaces:invite",
       ["email": .string(email), "role": .string(role.rawValue)])
   }
-
-  // Projects
 
   public static func createProject(name: String, icon: String?, color: String?) -> Call<
     DocumentID
@@ -130,9 +116,6 @@ public enum Calls {
     Call(mutation: "projects:remove", ["projectId": .string(projectId)])
   }
 
-  // Tasks
-
-  /// Without a project, the task goes to the workspace's Inbox.
   public static func createTask(
     projectId: DocumentID?, title: String, description: String? = nil, dueDate: String? = nil,
     assigneeSubject: String? = nil
@@ -145,9 +128,6 @@ public enum Calls {
     return Call(mutation: "tasks:create", args)
   }
 
-  /// Fields left `nil` are untouched. Pass the value the user started editing
-  /// from as `expected…` so a newer edit by someone else returns
-  /// `EDIT_CONFLICT` instead of being overwritten.
   public static func updateTask(
     _ taskId: DocumentID,
     title: String? = nil, expectedTitle: String? = nil,
@@ -160,7 +140,7 @@ public enum Calls {
     args["description"] = description.arg
     if let expectedDescription { args["expectedDescription"] = expectedDescription.arg ?? .null }
     args["dueDate"] = dueDate.arg
-    args["assigneeSubject"] = assigneeSubject.arg
+    args["assigneeSubject"] = assigneeSubject == "" ? .null : assigneeSubject.arg
     return Call(mutation: "tasks:update", args)
   }
 
@@ -189,8 +169,6 @@ public enum Calls {
     return Call(mutation: "tasks:remove", args)
   }
 
-  // Subtasks
-
   public static func createSubtask(taskId: DocumentID, title: String) -> Call<DocumentID> {
     Call(mutation: "subtasks:create", ["taskId": .string(taskId), "title": .string(title)])
   }
@@ -210,8 +188,6 @@ public enum Calls {
   public static func removeSubtask(_ subtaskId: DocumentID) -> Call<NoResult> {
     Call(mutation: "subtasks:remove", ["subtaskId": .string(subtaskId)])
   }
-
-  // Comments
 
   public static func createComment(taskId: DocumentID, body: String, mentions: [Mention]) -> Call<
     DocumentID
@@ -241,8 +217,6 @@ public enum Calls {
     Call(mutation: "taskComments:remove", ["commentId": .string(commentId)])
   }
 
-  // Sprints
-
   public static func startSprint(goal: String? = nil, duration: SprintDuration? = nil) -> Call<
     DocumentID
   > {
@@ -260,7 +234,6 @@ public enum Calls {
     Call(mutation: "sprints:remove", ["taskIds": .array(taskIds.map(Arg.string))])
   }
 
-  /// `nil` clears the goal.
   public static func updateSprintGoal(_ goal: String?) -> Call<NoResult> {
     var args: [String: Arg] = [:]
     args["goal"] = goal.arg
@@ -290,7 +263,7 @@ extension [Mention] {
     .array(
       map {
         .object([
-          "start": .number($0.start), "length": .number($0.length),
+          "start": .number($0.utf16Start), "length": .number($0.utf16Length),
           "subject": .string($0.subject), "label": .string($0.label),
         ])
       })

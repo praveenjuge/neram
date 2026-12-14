@@ -10,7 +10,6 @@ final class TaskComments {
   let taskId: DocumentID
   let roots: PagedQuery<TaskComment>
   let workspace = LiveQuery(Queries.currentOrganization)
-  /// The linked comment's thread, when the task was opened at a comment.
   let linked: LinkedThread?
   var sheet: CommentSheet?
   let action = Action()
@@ -39,10 +38,6 @@ final class TaskComments {
   }
 }
 
-/// The comment sections of a task, like the web: a composer, threaded
-/// replies that load in pages, and, when opened from a link, the linked
-/// comment's thread. Authors edit their comments; authors and admins
-/// delete them.
 struct CommentsSection: View {
   let comments: TaskComments
   let members: [Member]
@@ -88,8 +83,6 @@ struct CommentsSection: View {
     }
   }
 
-  /// The chain from the root down to the linked comment, one row per
-  /// comment so the list can scroll to the linked one.
   @ViewBuilder private func linkedRows(_ linked: LinkedThread) -> some View {
     if let linkedTask = linked.taskId, linkedTask != taskId {
       Text("Comment Unavailable").foregroundStyle(.secondary)
@@ -117,9 +110,6 @@ struct CommentsSection: View {
 
 }
 
-// MARK: - Shared
-
-/// What every comment in a task needs to know to render and act.
 struct CommentContext {
   let taskId: DocumentID
   let currentSubject: String?
@@ -146,10 +136,6 @@ enum CommentSheet: Identifiable {
   }
 }
 
-// MARK: - Thread
-
-/// One comment and, below it, its replies. Indentation stops after three
-/// levels, as on the web.
 private struct CommentNode: View {
   let comment: TaskComment
   let depth: Int
@@ -226,7 +212,6 @@ private struct CommentNode: View {
   }
 }
 
-/// A comment's text with mentions emphasized, or a deleted placeholder.
 private struct CommentBody: View {
   let comment: TaskComment
 
@@ -255,7 +240,6 @@ private struct CommentBody: View {
   }
 }
 
-/// A comment's replies, ten at a time.
 private struct CommentReplies: View {
   let depth: Int
   let context: CommentContext
@@ -292,17 +276,10 @@ private struct CommentReplies: View {
   }
 }
 
-// MARK: - Linked thread
-
-/// The chain from a linked comment's root down to it, kept live while the
-/// task is open, like the web. Very deep chains load older comments in pages
-/// of 100 when asked. Pages run here rather than in row views, so rows can
-/// appear and disappear without stopping updates.
 @MainActor
 @Observable
 final class LinkedThread {
   let targetId: DocumentID
-  /// Nearest page first; each later page holds older comments.
   private(set) var pages: [LiveQuery<CommentAncestry>] = []
   @ObservationIgnored private var tasks: [Task<Void, Never>] = []
   @ObservationIgnored private weak var client: NeramClient?
@@ -311,7 +288,6 @@ final class LinkedThread {
     self.targetId = targetId
   }
 
-  /// Keeps every loaded page live until the calling task is cancelled.
   func run(on client: NeramClient) async {
     self.client = client
     retry()
@@ -332,7 +308,6 @@ final class LinkedThread {
     add(startingAt: older)
   }
 
-  /// Root first, down to the linked comment.
   var comments: [TaskComment] { pages.reversed().flatMap { $0.value?.comments ?? [] } }
   var taskId: DocumentID? { pages.first?.value?.taskId }
   var isLoaded: Bool { pages.first?.value != nil }
@@ -354,7 +329,6 @@ final class LinkedThread {
   }
 }
 
-/// A failed load, with a way to try again.
 private struct LoadErrorRow: View {
   let error: NeramError
   let retry: () -> Void
@@ -370,8 +344,6 @@ private struct LoadErrorRow: View {
     .font(.caption)
   }
 }
-
-// MARK: - Reply and edit
 
 struct CommentEditor: View {
   let sheet: CommentSheet

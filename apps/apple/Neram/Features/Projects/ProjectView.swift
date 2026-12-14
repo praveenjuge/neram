@@ -1,7 +1,6 @@
 import NeramKit
 import SwiftUI
 
-/// A project's board.
 struct ProjectView: View {
   let projectId: DocumentID
 

@@ -2,8 +2,6 @@ import Foundation
 import NeramKit
 import Observation
 
-/// Keeps Convex in step with the account: which user is signed in and which
-/// workspace is open.
 @MainActor
 @Observable
 final class AppSession {
@@ -17,14 +15,12 @@ final class AppSession {
   let client: NeramClient
   private(set) var phase: Phase = .idle
   private(set) var isConnected = true
-  /// The workspace Convex has finished opening.
   private(set) var activeWorkspaceId: String?
 
   init(client: NeramClient) {
     self.client = client
   }
 
-  /// Call whenever the signed-in user or chosen workspace changes.
   func update(userId: String?, organizationId: String?) async {
     guard userId != nil else {
       if activeWorkspaceId != nil || phase != .idle {

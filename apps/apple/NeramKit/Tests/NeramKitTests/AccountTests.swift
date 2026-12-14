@@ -3,7 +3,6 @@ import Testing
 
 @testable import NeramKit
 
-/// An unsigned JWT with the given claims; only the payload matters here.
 func jwt(_ claims: [String: Any]) throws -> String {
   let payload = try JSONSerialization.data(withJSONObject: claims)
     .base64EncodedString()
@@ -13,7 +12,6 @@ func jwt(_ claims: [String: Any]) throws -> String {
   return "eyJhbGciOiJSUzI1NiJ9.\(payload).signature"
 }
 
-/// Answers Convex HTTP calls by function name and records them.
 final class FakeConvex: @unchecked Sendable {
   private let lock = NSLock()
   private var handlers: [String: ([String: Any], String?) -> Any?] = [:]
@@ -105,7 +103,6 @@ struct AccountTests {
     #expect(account.state == .signedIn(userKey: "user_legacy", workspaceId: "org_acme"))
     #expect(account.userKey == "user_legacy")
 
-    // A relaunch reads the same session back.
     let relaunched = makeAccount(server, store: store)
     #expect(relaunched.state == .signedIn(userKey: "user_legacy", workspaceId: "org_acme"))
   }
@@ -143,7 +140,6 @@ struct AccountTests {
           accessToken: fresh, refreshToken: "r1", userKey: "u", workspaceId: nil)))
     let account = makeAccount(server, store: store)
 
-    // More than 15 seconds left: no refresh.
     #expect(try await account.accessToken() == fresh)
     #expect(server.calls.isEmpty)
 

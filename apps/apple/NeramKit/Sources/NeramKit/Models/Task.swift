@@ -1,14 +1,10 @@
 import Foundation
 
-/// A task as returned by `tasks:list`, `tasks:get`, `tasks:listAll`, and the
-/// Sprint queries. The cross-project queries also carry the parent project's
-/// display fields.
 public struct TaskItem: Codable, Sendable, Hashable, Identifiable {
   public var id: DocumentID
   public var projectId: DocumentID
   public var title: String
   public var description: String?
-  /// Calendar date as `YYYY-MM-DD`.
   public var dueDate: String?
   public var status: TaskStatus
   public var assigneeSubject: String?
@@ -50,7 +46,6 @@ public struct Subtask: Codable, Sendable, Hashable, Identifiable {
   }
 }
 
-/// `tasks:remove` result.
 public struct RemovedTask: Codable, Sendable, Hashable {
   public var subtaskCount: Double
   public var commentCount: Double

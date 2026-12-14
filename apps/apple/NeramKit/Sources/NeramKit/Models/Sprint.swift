@@ -26,8 +26,6 @@ public struct Sprint: Codable, Sendable, Hashable, Identifiable {
 }
 
 extension Sprint {
-  /// `MMM d – MMM d, yyyy`, or `Started MMM d, yyyy` with no fixed end.
-  /// Mirrors `dateRange` in apps/web/src/components/sprints/shared.tsx.
   public var dateRange: String {
     let start = startDate
     guard let end = endDate else {
@@ -37,7 +35,6 @@ extension Sprint {
       "\(start.formatted(.dateTime.month(.abbreviated).day())) – \(end.formatted(.dateTime.month(.abbreviated).day().year()))"
   }
 
-  /// "N days remaining", "Ends today", or "No fixed end date".
   public func remaining(now: Date = .now, calendar: Calendar = .current) -> String {
     guard let end = endDate else { return "No fixed end date" }
     let days = max(
@@ -50,7 +47,6 @@ extension Sprint {
   }
 }
 
-/// `sprints:current`: the open Sprint and its focused tasks.
 public struct CurrentSprint: Codable, Sendable, Hashable {
   public var sprint: Sprint
   public var tasks: [TaskItem]

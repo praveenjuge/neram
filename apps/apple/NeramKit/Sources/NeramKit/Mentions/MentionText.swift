@@ -1,24 +1,19 @@
 import Foundation
 
-/// Comment bodies store mentions as UTF-16 offsets, the same units as
-/// JavaScript strings on the server and web. Swift strings index by
-/// `Character`, so all conversions go through `String.utf16`.
 public enum MentionText {
   public enum Segment: Hashable, Sendable {
     case text(String)
     case mention(Mention)
   }
 
-  /// Splits `body` into plain text and mention runs, in order. Mentions that
-  /// overlap or fall outside the body are rendered as plain text.
   public static func segments(body: String, mentions: [Mention]) -> [Segment] {
     let utf16 = body.utf16
     var segments: [Segment] = []
     var cursor = 0
-    for mention in mentions.sorted(by: { $0.start < $1.start }) {
-      let start = Int(mention.start)
-      let end = start + Int(mention.length)
-      guard start >= cursor, end <= utf16.count, mention.length > 0 else { continue }
+    for mention in mentions.sorted(by: { $0.utf16Start < $1.utf16Start }) {
+      let start = Int(mention.utf16Start)
+      let end = start + Int(mention.utf16Length)
+      guard start >= cursor, end <= utf16.count, mention.utf16Length > 0 else { continue }
       if start > cursor, let text = substring(body, from: cursor, to: start) {
         segments.append(.text(text))
       }
@@ -31,8 +26,7 @@ public enum MentionText {
     return segments
   }
 
-  /// The UTF-16 `start` and `length` of `range` within `text`.
-  public static func offsets(of range: Range<String.Index>, in text: String) -> (
+  public static func utf16Offsets(of range: Range<String.Index>, in text: String) -> (
     start: Int, length: Int
   ) {
     let start = text.utf16.distance(from: text.startIndex, to: range.lowerBound)
@@ -40,9 +34,9 @@ public enum MentionText {
     return (start, length)
   }
 
-  /// The `String` range for a UTF-16 `start` and `length`, if it falls on
-  /// character boundaries inside `text`.
-  public static func range(start: Int, length: Int, in text: String) -> Range<String.Index>? {
+  public static func range(utf16Start start: Int, utf16Length length: Int, in text: String)
+    -> Range<String.Index>?
+  {
     let utf16 = text.utf16
     guard start >= 0, length >= 0, start + length <= utf16.count else { return nil }
     let lower = utf16.index(utf16.startIndex, offsetBy: start)
@@ -53,9 +47,6 @@ public enum MentionText {
     return lowerBound..<upperBound
   }
 
-  /// The `@query` being typed just before `caret`, like the web composer: the
-  /// `@` must start the text or follow a space or newline, and the query
-  /// stops at whitespace. `start` is the index of the `@`.
   public static func query(in text: String, caret: String.Index) -> (
     query: String, start: String.Index
   )? {
@@ -75,11 +66,6 @@ public enum MentionText {
     return nil
   }
 
-  /// Mention spans for the tokens inserted into `body`, in text order. Each
-  /// token takes the first `@label` not already taken, so mentions picked in
-  /// any order (a name inserted before an earlier one) all count, and a name
-  /// mentioned twice gets two spans. Tokens whose text was deleted are
-  /// dropped. Offsets are UTF-16.
   public static func mentions(in body: String, tokens: [(subject: String, label: String)])
     -> [Mention]
   {
@@ -98,22 +84,20 @@ public enum MentionText {
       }
       guard let range = found else { continue }
       taken.append(range)
-      let (start, length) = offsets(of: range, in: body)
+      let (start, length) = utf16Offsets(of: range, in: body)
       mentions.append(
-        Mention(start: start, length: length, subject: token.subject, label: token.label))
+        Mention(
+          utf16Start: start, utf16Length: length, subject: token.subject, label: token.label))
     }
-    return mentions.sorted { $0.start < $1.start }
+    return mentions.sorted { $0.utf16Start < $1.utf16Start }
   }
 
   private static func substring(_ text: String, from start: Int, to end: Int) -> String? {
-    range(start: start, length: end - start, in: text).map { String(text[$0]) }
+    range(utf16Start: start, utf16Length: end - start, in: text).map { String(text[$0]) }
   }
 }
 
 extension String {
-  /// The longest prefix of whole characters that fits in `limit` UTF-16 code
-  /// units. Server limits count JavaScript string length (UTF-16), so an
-  /// emoji uses two of them.
   public func prefix(utf16Limit limit: Int) -> String {
     guard utf16.count > limit else { return self }
     var result = ""

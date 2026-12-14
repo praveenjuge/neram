@@ -1,17 +1,12 @@
 import NeramKit
 import SwiftUI
 
-/// A task board. Phones show one status at a time with drag-to-reorder and
-/// swipe moves; wider layouts show kanban columns with drag and drop.
-/// Positions are per project, so boards that mix projects (My Tasks, Sprint)
-/// order each task among its own project's tasks, as on the web.
 struct TaskBoard<Header: View>: View {
   let tasks: [TaskItem]
   let moves: TaskMoves
   var statuses: [TaskStatus] = TaskStatus.allCases
   var showsProject = false
   var rowActions: (TaskItem) -> AnyView = { _ in AnyView(EmptyView()) }
-  /// Shown in an empty column.
   var emptyText = "No Tasks"
   @ViewBuilder var header: () -> Header
 
@@ -20,7 +15,6 @@ struct TaskBoard<Header: View>: View {
   @State private var selected: TaskStatus?
   @State private var showsAllDone = false
 
-  /// A long Done column buries the rest, so it shows a few until asked.
   private static var donePreview: Int { 5 }
 
   private func shown(_ column: [TaskItem], _ status: TaskStatus) -> [TaskItem] {
@@ -43,8 +37,6 @@ struct TaskBoard<Header: View>: View {
       kanban
     }
   }
-
-  // MARK: Phone
 
   private var status: TaskStatus { selected ?? statuses.first ?? .todo }
 
@@ -111,8 +103,6 @@ struct TaskBoard<Header: View>: View {
       move(task, to: task.status, position: position)
     }
   }
-
-  // MARK: iPad and Mac
 
   private var kanban: some View {
     ScrollView([.horizontal, .vertical]) {

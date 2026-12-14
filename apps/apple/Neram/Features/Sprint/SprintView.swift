@@ -1,7 +1,6 @@
 import NeramKit
 import SwiftUI
 
-/// The optional Sprint: one shared focus list across projects.
 struct SprintView: View {
   @Environment(AppSession.self) private var session
   @State private var current = LiveQuery(Queries.currentSprint)
@@ -35,7 +34,7 @@ struct SprintView: View {
             .disabled(!session.isConnected)
             .padding(.top, 8)
         }
-        .background(Color(.systemGroupedBackground))
+        .background(Color.groupedBackground)
       }
     }
     .navigationTitle("Sprint")
@@ -132,7 +131,6 @@ struct SprintView: View {
     }
   }
 
-  /// What an empty column says; matches the web when nothing is left open.
   private func emptyText(_ current: CurrentSprint, open: [TaskItem]) -> String {
     guard open.isEmpty else { return "No Tasks" }
     return current.tasks.isEmpty ? "No Tasks Yet" : "All Done"

@@ -1,8 +1,6 @@
 import NeramKit
 import SwiftUI
 
-/// Create or edit a project: name, color, and icon. Mirrors the web's
-/// NewProjectDialog / EditProjectDialog.
 struct ProjectEditor: View {
   enum Mode {
     case create
@@ -30,7 +28,7 @@ struct ProjectEditor: View {
           preview
         }
         Section("Name") {
-          TextField("Project name", text: $name)
+          TextField("Project Name", text: $name)
             .onChange(of: name) { _, value in
               if value.utf16.count > Self.nameLimit {
                 name = value.prefix(utf16Limit: Self.nameLimit)
@@ -41,7 +39,7 @@ struct ProjectEditor: View {
           colorGrid
         }
         Section("Icon") {
-          TextField("Search icons", text: $iconSearch)
+          TextField("Search Icons", text: $iconSearch)
           iconGrid
         }
         if case .edit(let project) = mode, project.role == .admin {
@@ -75,7 +73,7 @@ struct ProjectEditor: View {
     HStack(spacing: 12) {
       ProjectBadge(icon: icon, color: color, size: 44)
       VStack(alignment: .leading) {
-        Text(trimmedName.isEmpty ? "Untitled project" : trimmedName)
+        Text(trimmedName.isEmpty ? "Untitled Project" : trimmedName)
           .font(.headline)
         Text("\(ProjectStyle.color(color).label) · \(ProjectStyle.icon(icon).label)")
           .font(.subheadline)

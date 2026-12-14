@@ -2,23 +2,37 @@ import ConvexMobile
 import Foundation
 import Synchronization
 
-/// Authenticates Convex with the account's Convex Auth session.
-///
 /// Access tokens last about a minute. The Convex client only asks for a new
 /// one after its socket drops, so this provider refreshes ahead of expiry, like
 /// convex-js, and pushes each token through `onIdToken`.
 public final class SessionAuth: AuthProvider, Sendable {
   public typealias T = String
 
-  /// How long before expiry to fetch the next token.
   static let refreshLead: TimeInterval = 15
 
   private let account: Account
 
-  /// The running refresh loop and the login generation it belongs to. A new
-  /// login or a logout bumps the generation, so an older loop can neither
-  /// publish a token nor keep itself alive.
-  private let refresh = Mutex<(generation: Int, task: Task<Void, Never>?)>((0, nil))
+  private let refresh = Mutex(RefreshSlot())
+
+  private struct RefreshSlot {
+    private(set) var generation = 0
+    private var task: Task<Void, Never>?
+
+    mutating func release() {
+      task?.cancel()
+      task = nil
+      generation += 1
+    }
+
+    mutating func claim() -> Int {
+      release()
+      return generation
+    }
+
+    mutating func fill(_ task: Task<Void, Never>, claimedAs generation: Int) {
+      if generation == self.generation { self.task = task } else { task.cancel() }
+    }
+  }
 
   public init(account: Account) {
     self.account = account
@@ -34,37 +48,23 @@ public final class SessionAuth: AuthProvider, Sendable {
     try await start(onIdToken: onIdToken)
   }
 
-  /// Ending the session is ``Account/signOut()``'s job; this only stops
-  /// token refreshes.
   public func logout() async throws {
-    refresh.withLock { state in
-      state.task?.cancel()
-      state = (state.generation + 1, nil)
-    }
+    refresh.withLock { $0.release() }
   }
 
   public func extractIdToken(from authResult: String) -> String { authResult }
 
   private func start(onIdToken: @Sendable @escaping (String?) -> Void) async throws -> String {
     let token = try await account.accessToken()
-    let generation = refresh.withLock { state in
-      state.task?.cancel()
-      state = (state.generation + 1, nil)
-      return state.generation
-    }
+    let generation = refresh.withLock { $0.claim() }
     let task = Task { [weak self] in
       guard let self else { return }
       await self.keepFresh(after: token, generation: generation, onIdToken: onIdToken)
     }
-    refresh.withLock { state in
-      if state.generation == generation { state.task = task } else { task.cancel() }
-    }
+    refresh.withLock { $0.fill(task, claimedAs: generation) }
     return token
   }
 
-  /// Fetches the next token ahead of each expiry. Failures (offline, server
-  /// hiccups) retry with backoff; the loop ends on logout, a newer login, or
-  /// when the session ends.
   private func keepFresh(
     after token: String, generation: Int, onIdToken: @Sendable @escaping (String?) -> Void
   ) async {
@@ -92,13 +92,10 @@ public final class SessionAuth: AuthProvider, Sendable {
     !Task.isCancelled && refresh.withLock { $0.generation == generation }
   }
 
-  /// 2, 4, 8 … seconds, capped at 30.
   static func retryDelay(afterFailures failures: Int) -> TimeInterval {
     min(30, pow(2, Double(min(failures, 5))))
   }
 
-  /// Seconds until the next refresh: `refreshLead` before the JWT's `exp`,
-  /// at least 5 seconds away; 45 seconds when `exp` can't be read.
   static func refreshDelay(for token: String, now: Date = .now) -> TimeInterval {
     guard let expiry = Account.expiry(of: token) else { return 45 }
     return max(5, expiry.timeIntervalSince(now) - refreshLead)

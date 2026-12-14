@@ -2,7 +2,6 @@ import NeramKit
 import SwiftUI
 
 extension TaskStatus {
-  /// The Vadivam icon for this status, matching the web board.
   var iconName: String {
     switch self {
     case .todo: "circle"
@@ -14,8 +13,6 @@ extension TaskStatus {
   var icon: ImageResource { self == .done ? .vadivamSolid(iconName) : .vadivam(iconName) }
 }
 
-/// One task line: status, title, due date, project (on cross-project lists),
-/// subtask and comment counts, and the assignee. Mirrors the web's TaskItem.
 struct TaskRow: View {
   let task: TaskItem
   var showsProject = false
@@ -72,7 +69,6 @@ struct TaskRow: View {
     return date < Calendar.current.startOfDay(for: .now)
   }
 
-  /// "14 Dec", with the year only when it isn't this year.
   static func shortDate(_ value: String) -> String {
     guard let date = DueDate.date(from: value) else { return value }
     let sameYear = Calendar.current.isDate(date, equalTo: .now, toGranularity: .year)
@@ -82,7 +78,6 @@ struct TaskRow: View {
   }
 }
 
-/// A small icon and its text, set close together.
 private struct MetaItem: View {
   let icon: String
   let text: String

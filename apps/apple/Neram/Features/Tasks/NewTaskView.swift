@@ -1,9 +1,6 @@
 import NeramKit
 import SwiftUI
 
-/// New task. Uses the same layout as an open task (`TaskView`): the title and
-/// description, then Project, Assignee and Due Date in the same order, like
-/// the web's shared task dialog. New tasks start in Todo.
 struct NewTaskView: View {
   var projectId: DocumentID?
 
@@ -27,14 +24,11 @@ struct NewTaskView: View {
     NavigationStack {
       Form {
         Section {
-          TaskTitleField(text: $title, prompt: "Task title")
+          TaskTitleField(text: $title, prompt: "Task Title")
+            .onReturn { if canCreate { Task { await create() } } }
             .focused($titleFocused)
             .onChange(of: title) { _, value in
-              // Return adds the task; the title never holds a line break.
-              if value.contains("\n") {
-                title = value.replacingOccurrences(of: "\n", with: "")
-                if canCreate { Task { await create() } }
-              } else if value.utf16.count > Self.titleLimit {
+              if value.utf16.count > Self.titleLimit {
                 title = value.prefix(utf16Limit: Self.titleLimit)
               }
             }
@@ -95,19 +89,41 @@ struct NewTaskView: View {
   }
 }
 
-/// The task's title, large and plain. Shared by creating and viewing a task.
 struct TaskTitleField: View {
   @Binding var text: String
   var prompt = "Title"
+  private var returnAction: (() -> Void)?
+
+  init(text: Binding<String>, prompt: String = "Title") {
+    _text = text
+    self.prompt = prompt
+  }
+
+  func onReturn(_ action: @escaping () -> Void) -> TaskTitleField {
+    var field = self
+    field.returnAction = action
+    return field
+  }
 
   var body: some View {
-    TextField(prompt, text: $text, axis: .vertical)
+    TextField(prompt, text: returnAction == nil ? $text : returnSubmitsText, axis: .vertical)
       .font(.title3.weight(.semibold))
+  }
+
+  private var returnSubmitsText: Binding<String> {
+    Binding {
+      text
+    } set: { value in
+      guard value.contains("\n") else {
+        text = value
+        return
+      }
+      text = value.replacingOccurrences(of: "\n", with: "")
+      returnAction?()
+    }
   }
 }
 
-/// The task's description, growing with its text. Shared by creating and
-/// viewing a task.
 struct TaskDescriptionField: View {
   @Binding var text: String
 
@@ -117,8 +133,6 @@ struct TaskDescriptionField: View {
   }
 }
 
-/// Every project, each with its own icon and color. With `allowsNone`, a new
-/// task can skip the project and go to the Inbox.
 struct ProjectPicker: View {
   @Binding var selection: DocumentID?
   let projects: [ProjectName]
@@ -142,7 +156,6 @@ struct ProjectPicker: View {
   }
 }
 
-/// A due date that can be added, changed, or removed.
 struct DueDateField: View {
   @Binding var date: Date?
 
@@ -160,7 +173,6 @@ struct DueDateField: View {
   }
 }
 
-/// "Unassigned" plus every member, marking the current user "(you)".
 struct AssigneePicker: View {
   @Binding var selection: String
   let members: [Member]

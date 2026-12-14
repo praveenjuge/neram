@@ -1,13 +1,5 @@
 import Foundation
 
-/// A Universal Link into the app. These are the web's own workspace URLs, so
-/// one link works in the browser and in the app:
-///
-/// - `/w`: the workspace picker
-/// - `/w/{slug}/dashboard`
-/// - `/w/{slug}/projects/{id}?task={taskId}&comment={commentId}`
-/// - `/w/{slug}/tasks?task={taskId}`
-/// - `/w/{slug}/sprints`, `/w/{slug}/activity`, `/w/{slug}/archived`
 public struct DeepLink: Hashable, Sendable {
   public enum Destination: Hashable, Sendable {
     case dashboard
@@ -18,15 +10,11 @@ public struct DeepLink: Hashable, Sendable {
     case archived
   }
 
-  /// The workspace slug; `nil` for the workspace picker.
   public var slug: String?
   public var destination: Destination
 
   public static let host = "neram.praveenjuge.com"
 
-  /// Parses `url`, or returns `nil` when it isn't a workspace link on
-  /// ``host``. Unknown pages inside a workspace open its dashboard, like the
-  /// web's fallback.
   public init?(url: URL) {
     guard url.scheme == "https", url.host()?.lowercased() == Self.host,
       let components = URLComponents(url: url, resolvingAgainstBaseURL: false)
@@ -68,13 +56,10 @@ public struct DeepLink: Hashable, Sendable {
     self.destination = destination
   }
 
-  /// Same rule as the web's `workspaceHref`.
   static func isValidSlug(_ slug: String) -> Bool {
     slug.wholeMatch(of: /[a-z0-9](?:[a-z0-9-]{0,62}[a-z0-9])?/) != nil
   }
 
-  /// Convex document IDs are lowercase base32-style strings; anything else
-  /// is ignored rather than sent to the server.
   static func documentID(_ value: String) -> DocumentID? {
     value.wholeMatch(of: /[a-z0-9]{16,64}/) != nil ? value : nil
   }

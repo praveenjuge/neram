@@ -1,7 +1,6 @@
 import NeramKit
 import SwiftUI
 
-/// Sign in with an emailed 6-digit code, without leaving the app.
 struct SignInView: View {
   let message: String?
   @Environment(Account.self) private var account
@@ -172,7 +171,6 @@ struct SignInView: View {
 }
 
 extension View {
-  /// A rounded, filled text field, the size of a large button.
   fileprivate func fieldBackground() -> some View {
     textFieldStyle(.plain)
       .padding(.horizontal, 18)
@@ -181,7 +179,6 @@ extension View {
   }
 }
 
-/// Signed in, no workspace open yet: pick one or create one.
 struct WorkspacePickerView: View {
   @Environment(Account.self) private var account
   @Environment(AppSession.self) private var session

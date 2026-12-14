@@ -1,6 +1,5 @@
 import Foundation
 
-/// `projects:list`, `projects:get`, and `projects:listArchived` rows.
 public struct ProjectSummary: Codable, Sendable, Hashable, Identifiable {
   public var id: DocumentID
   public var name: String
@@ -23,7 +22,6 @@ public struct ProjectSummary: Codable, Sendable, Hashable, Identifiable {
   }
 }
 
-/// `projects:names`: the lightweight list used by pickers.
 public struct ProjectName: Codable, Sendable, Hashable, Identifiable {
   public var id: DocumentID
   public var name: String

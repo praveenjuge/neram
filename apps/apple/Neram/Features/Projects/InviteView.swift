@@ -1,7 +1,6 @@
 import NeramKit
 import SwiftUI
 
-/// Invite someone to the workspace through Neram's server-checked invite.
 struct InviteView: View {
   @Environment(AppSession.self) private var session
   @Environment(\.dismiss) private var dismiss
@@ -40,7 +39,7 @@ struct InviteView: View {
             .disabled(trimmed.isEmpty || action.isRunning || !session.isConnected)
         }
       }
-      .actionAlert(action, title: "Couldn't send the invitation")
+      .actionAlert(action, title: "Couldn't Send Invite")
     }
   }
 

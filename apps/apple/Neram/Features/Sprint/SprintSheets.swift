@@ -138,7 +138,6 @@ private struct DurationPicker: View {
   }
 }
 
-/// "Add focused work": pick Backlog tasks, grouped by project.
 struct BacklogPickerView: View {
   @Environment(AppSession.self) private var session
   @Environment(\.dismiss) private var dismiss
@@ -189,7 +188,7 @@ struct BacklogPickerView: View {
         }
       }
       .searchable(text: $search)
-      .navigationTitle("Add Focused Work")
+      .navigationTitle("Add from Backlog")
       .toolbar {
         ToolbarItem(placement: .cancellationAction) { Button("Cancel") { dismiss() } }
         ToolbarItem(placement: .confirmationAction) {
@@ -201,13 +200,15 @@ struct BacklogPickerView: View {
       }
       .actionAlert(action)
       .task { await backlog.run(on: session.client) }
-      // Drop picks that left the Backlog (planned, completed, or deleted
-      // elsewhere); search only hides rows, so it keeps them.
       .onChange(of: backlog.value) { _, tasks in
         guard let tasks else { return }
-        selected.formIntersection(tasks.map(\.id))
+        deselectTasksLeavingBacklog(tasks)
       }
     }
+  }
+
+  private func deselectTasksLeavingBacklog(_ backlog: [TaskItem]) {
+    selected.formIntersection(backlog.map(\.id))
   }
 
   private func grouped(_ tasks: [TaskItem]) -> [(name: String, tasks: [TaskItem])] {
@@ -229,7 +230,6 @@ struct BacklogPickerView: View {
   }
 }
 
-/// Completed work in the current Sprint, then closed Sprints.
 struct SprintHistoryView: View {
   let current: CurrentSprint?
 

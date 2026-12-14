@@ -1,7 +1,6 @@
 import NeramKit
 import SwiftUI
 
-/// Tasks across every project, filtered like the web's Tasks page.
 struct MyTasksView: View {
   enum Scope: String, CaseIterable, Identifiable {
     case all = "All"
@@ -74,10 +73,11 @@ struct MyTasksView: View {
     } label: {
       Label("Filter", image: isFiltered ? .vadivamSolid("funnel") : .vadivam("funnel"))
     }
-    .menuActionDismissBehavior(.disabled)
+    #if os(iOS)
+      .menuActionDismissBehavior(.disabled)
+    #endif
   }
 
-  /// Due chips combine with OR; Overdue and Due soon skip done tasks.
   private func filter(_ tasks: [TaskItem]) -> [TaskItem] {
     let scoped = scope == .unassigned ? tasks.filter { $0.assigneeSubject == nil } : tasks
     guard !due.isEmpty else { return scoped }
@@ -93,7 +93,6 @@ struct MyTasksView: View {
   }
 }
 
-/// `tasks:listAll` for one scope, kept live while shown.
 private struct ScopedTasks<Content: View>: View {
   @Environment(AppSession.self) private var session
   @State private var tasks: LiveQuery<[TaskItem]>

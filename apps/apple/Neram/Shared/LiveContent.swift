@@ -1,7 +1,6 @@
 import NeramKit
 import SwiftUI
 
-/// Loading, error, and loaded states for a ``LiveQuery``.
 struct LiveContent<Value: Codable & Sendable, Content: View>: View {
   let live: LiveQuery<Value>
   @ViewBuilder let content: (Value) -> Content

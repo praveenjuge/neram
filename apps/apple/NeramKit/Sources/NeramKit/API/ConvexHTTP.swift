@@ -1,10 +1,6 @@
 import Foundation
 
-/// Calls Convex functions over HTTP (`/api/mutation`, `/api/query`), outside
-/// the WebSocket client. Signing in and refreshing a session have to work
-/// before there is an authenticated connection.
 public struct ConvexHTTP: Sendable {
-  /// Sends a request and returns the response body. Replaced in tests.
   public typealias Transport = @Sendable (URLRequest) async throws -> Data
 
   let deploymentURL: URL
@@ -52,8 +48,6 @@ public struct ConvexHTTP: Sendable {
     return try Self.decode(data)
   }
 
-  /// Reads Convex's `{ status, value }` / `{ status, errorMessage, errorData }`
-  /// envelope. A Neram `ConvexError` payload becomes ``NeramError/server(_:)``.
   static func decode<Value: Decodable>(_ data: Data) throws(NeramError) -> Value {
     let decoder = JSONDecoder()
     guard let envelope = try? decoder.decode(Envelope.self, from: data) else {

@@ -14,21 +14,15 @@ struct TaskOrderingTests {
 
   @Test func positionsMatchTheWebHelper() throws {
     let column = [try Self.task("a", 10), try Self.task("b", 20), try Self.task("c", 30)]
-    // Into the middle: midpoint of the neighbours.
     #expect(TaskOrdering.position(in: column, insertingAt: 1, moving: "x") == 15)
-    // To the top and the bottom.
     #expect(TaskOrdering.position(in: column, insertingAt: 0, moving: "x") == 9)
     #expect(TaskOrdering.position(in: column, insertingAt: 3, moving: "x") == 31)
-    // Moving "a" below "b" skips "a" itself when counting neighbours.
     #expect(TaskOrdering.position(in: column, insertingAt: 2, moving: "a") == 25)
-    // An empty column uses the current time in milliseconds.
     let now = Date(timeIntervalSince1970: 5)
     #expect(TaskOrdering.position(in: [], insertingAt: 0, moving: "x", now: now) == 5000)
   }
 
   @Test func mixedColumnsOrderWithinTheMovingTasksProject() throws {
-    // Visual order: a1, b1, a2. Dropping a3 (project a) between b1 and a2
-    // lands between a1 and a2 in project a's own ordering.
     let column = [
       try Self.task("a1", 10, project: "a"), try Self.task("b1", 5, project: "b"),
       try Self.task("a2", 20, project: "a"),

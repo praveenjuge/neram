@@ -1,6 +1,5 @@
 import Foundation
 
-/// A Convex document ID. IDs are opaque strings on the wire.
 public typealias DocumentID = String
 
 public enum OrganizationRole: String, Codable, Sendable, Hashable {
@@ -24,14 +23,11 @@ public enum TaskStatus: String, Codable, Sendable, Hashable, CaseIterable, Ident
   }
 }
 
-/// One page of a Convex paginated query.
 public struct Page<Item: Codable & Sendable>: Codable, Sendable {
   public var page: [Item]
   public var isDone: Bool
   public var continueCursor: String
-  /// Set when the server recommends or requires splitting this page in two.
   public var splitCursor: String?
-  /// `"SplitRecommended"` or `"SplitRequired"` when present.
   public var pageStatus: String?
 }
 

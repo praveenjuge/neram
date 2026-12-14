@@ -1,8 +1,6 @@
 import NeramKit
 import SwiftUI
 
-/// Signed out → sign in. Signed in without a workspace → the
-/// workspace picker. Otherwise the app, once Convex has opened the workspace.
 struct RootView: View {
   @Environment(Account.self) private var account
   @Environment(AppSession.self) private var session
@@ -40,7 +38,6 @@ struct RootView: View {
         MainView()
           .id(workspaceId)
       case .ready:
-        // Another workspace was chosen; Convex is about to open it.
         ProgressView()
       }
     }

@@ -2,16 +2,22 @@ import Combine
 @preconcurrency import ConvexMobile
 import Foundation
 
-/// The app's single Convex connection, authenticated with the account's
-/// Convex Auth session.
-///
-/// Queries stream live values; the last value of each query is cached per
-/// workspace so screens can show it instantly and while offline.
 @MainActor
 public final class NeramClient {
   public let convex: ConvexClientWithAuth<String>
   private let cache: QueryCache
-  private var workspaceId: String?
+  private var scope = WorkspaceScope.detached
+
+  private struct WorkspaceScope: Equatable {
+    static let detached = WorkspaceScope(generation: 0, workspaceId: nil)
+
+    let generation: Int
+    let workspaceId: String?
+
+    func next(workspaceId: String?) -> WorkspaceScope {
+      WorkspaceScope(generation: generation + 1, workspaceId: workspaceId)
+    }
+  }
 
   public init(deploymentURL: String, account: Account, cache: QueryCache = QueryCache()) {
     self.convex = ConvexClientWithAuth(
@@ -19,27 +25,19 @@ public final class NeramClient {
     self.cache = cache
   }
 
-  /// Opens a workspace: authenticates Convex and makes the workspace this
-  /// session's active one on the server, which every workspace query reads.
-  /// Call after sign-in and after every workspace switch.
   public func activate(workspaceId: String) async throws(NeramError) {
-    // Detach the previous workspace first so its subscriptions stop
-    // delivering (and caching) results for the new one.
-    self.workspaceId = nil
+    scope = scope.next(workspaceId: nil)
     try await connect()
     _ = try await run(Calls.setActiveWorkspace(workspaceId))
-    self.workspaceId = workspaceId
+    scope = scope.next(workspaceId: workspaceId)
   }
 
-  /// Authenticates Convex with the current session, for queries that need a
-  /// signed-in user but no workspace, such as the workspace list.
   public func connect() async throws(NeramError) {
     if case let .failure(error) = await convex.login() {
       throw NeramError(error)
     }
   }
 
-  /// The current value of `query`, read once.
   public func fetch<Value>(_ query: Query<Value>) async throws(NeramError) -> Value {
     try await connect()
     do {
@@ -55,20 +53,20 @@ public final class NeramClient {
     throw .unexpected("No result for \(query.name).")
   }
 
-  /// Drops Convex auth and every cached workspace snapshot.
   public func signOut() async {
-    workspaceId = nil
+    scope = scope.next(workspaceId: nil)
     await convex.logout()
     cache.clear()
   }
 
-  /// Streams `query` into `onValue` until the calling task is cancelled.
-  /// When `cached`, the last stored value is delivered first.
   public func observe<Value>(
     _ query: Query<Value>, cached: Bool = true, _ onValue: (Value) -> Void
   ) async throws(NeramError) {
-    let scope = workspaceId
-    if cached, let scope, let snapshot = cache.read(Value.self, key: query.key, scope: scope) {
+    let subscribedScope = scope
+    let workspaceId = subscribedScope.workspaceId
+    if cached, let workspaceId,
+      let snapshot = cache.read(Value.self, key: query.key, scope: workspaceId)
+    {
       onValue(snapshot)
     }
     let updates = convex.subscribe(
@@ -76,10 +74,9 @@ public final class NeramClient {
     ).values
     do {
       for try await value in updates {
-        // A result from before a workspace switch belongs to neither workspace.
-        guard scope == workspaceId else { return }
+        guard subscribedScope == scope else { return }
         onValue(value)
-        if cached, let scope { cache.write(value, key: query.key, scope: scope) }
+        if cached, let workspaceId { cache.write(value, key: query.key, scope: workspaceId) }
       }
     } catch {
       if error is CancellationError { return }
@@ -87,7 +84,6 @@ public final class NeramClient {
     }
   }
 
-  /// Runs a mutation or action.
   @discardableResult
   public func run<Value>(_ call: Call<Value>) async throws(NeramError) -> Value {
     do {
@@ -102,8 +98,6 @@ public final class NeramClient {
     }
   }
 
-  /// Reports whether the WebSocket to Convex is connected, for the offline
-  /// banner, until the calling task is cancelled.
   public func watchConnection(_ onChange: (Bool) -> Void) async {
     // Map inside the loop, not with Combine operators: ConvexMobile publishes
     // on its WebSocket thread, and a closure written here is main-actor

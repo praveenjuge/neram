@@ -4,23 +4,12 @@ import Testing
 
 @testable import NeramKit
 
-/// Decodes the backend's contract fixtures (packages/convex/fixtures, written
-/// by packages/convex/convex/contract.test.ts) into the app's models. A failure
-/// here means a backend shape changed and the Swift model must follow.
 struct FixtureTests {
-  static let fixtures = URL(filePath: #filePath)
-    .deletingLastPathComponent()  // NeramKitTests
-    .deletingLastPathComponent()  // Tests
-    .deletingLastPathComponent()  // NeramKit
-    .deletingLastPathComponent()  // apple
-    .deletingLastPathComponent()  // apps
-    .deletingLastPathComponent()  // repository root
-    .appending(path: "packages/convex/fixtures")
+  static let fixtures = repositoryRoot.appending(path: "packages/convex/fixtures")
 
   static func decode<Value: Codable>(_ type: Value.Type, _ name: String) throws -> Value {
     let data = try Data(contentsOf: fixtures.appending(path: "\(name).json"))
     let value = try JSONDecoder().decode(Value.self, from: data)
-    // Every model is also written to the offline cache, so it must round-trip.
     _ = try JSONDecoder().decode(Value.self, from: JSONEncoder().encode(value))
     return value
   }
@@ -62,7 +51,7 @@ struct FixtureTests {
   @Test func comments() throws {
     let page = try Self.decode(Page<TaskComment>.self, "taskComments.list")
     let comment = try #require(page.page.first)
-    #expect(comment.mentions.first?.start == 10)
+    #expect(comment.mentions.first?.utf16Start == 10)
     let ancestry = try Self.decode(CommentAncestry.self, "taskComments.getAncestry")
     #expect(ancestry.comments.count == 2)
   }

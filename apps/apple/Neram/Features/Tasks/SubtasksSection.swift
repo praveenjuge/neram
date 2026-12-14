@@ -1,7 +1,6 @@
 import NeramKit
 import SwiftUI
 
-/// Subtasks: check off, rename inline, swipe to delete, add at the bottom.
 struct SubtasksSection: View {
   let taskId: DocumentID
 
@@ -42,8 +41,6 @@ struct SubtasksSection: View {
     .task { await subtasks.run(on: session.client) }
   }
 
-  /// Keeps the typed title until the server accepts it, so a failed add can
-  /// be retried without retyping.
   private func add() {
     let title = newTitle.trimmingCharacters(in: .whitespacesAndNewlines)
     guard !title.isEmpty, !adding else { return }
@@ -70,14 +67,10 @@ private struct SubtaskRow: View {
   let subtask: Subtask
   let run: (Call<NoResult>) async -> Bool
 
-  @State private var draft: String?
-  /// The latest title this row sent, until the live subtask shows it.
-  @State private var sent: String?
-  @State private var renaming = 0
+  @State private var edit = FieldEdit()
   @FocusState private var focused: Bool
 
-  /// The title as far as this row knows, counting renames still in flight.
-  private var known: String { sent ?? subtask.title }
+  private var known: String { edit.known(live: subtask.title) }
 
   var body: some View {
     HStack {
@@ -88,46 +81,41 @@ private struct SubtaskRow: View {
           .foregroundStyle(subtask.completed ? Color.accentColor : .secondary)
       }
       .buttonStyle(.borderless)
-      .accessibilityLabel(subtask.completed ? "Mark not done" : "Mark done")
+      .accessibilityLabel(subtask.completed ? "Mark Not Done" : "Mark Done")
       TextField(
         "Subtask",
-        text: Binding(get: { draft ?? known }, set: { draft = $0.prefix(utf16Limit: 200) })
+        text: Binding(
+          get: { edit.draft ?? known },
+          set: { edit.draft = $0.prefix(utf16Limit: SubtasksSection.titleLimit) })
       )
       .strikethrough(subtask.completed, color: .secondary)
       .foregroundStyle(subtask.completed ? .secondary : .primary)
       .focused($focused)
       .onSubmit(commit)
       .onChange(of: focused) { _, isFocused in if !isFocused { commit() } }
-      .onChange(of: subtask.title) { _, title in
-        if title == sent || renaming == 0 { sent = nil }
-      }
+      .onChange(of: subtask.title) { _, title in edit.settle(live: title) }
     }
   }
 
-  /// Renames compare against the latest title sent, so a quick change back
-  /// is saved too. The draft stays until its rename succeeds; after a
-  /// failure, leaving the field again retries it.
   private func commit() {
-    guard let value = draft?.trimmingCharacters(in: .whitespacesAndNewlines) else { return }
+    guard let value = edit.draft?.trimmingCharacters(in: .whitespacesAndNewlines) else { return }
     if value.isEmpty {
-      draft = nil
+      edit.draft = nil
       return
     }
     guard value != known else {
-      // Already saved, or in flight: that rename settles the draft, and keeps
-      // it if it fails.
-      if renaming == 0 { draft = nil }
+      if !edit.isSaving { edit.draft = nil }
       return
     }
-    sent = value
-    renaming += 1
+    edit.remember(saved: value)
+    edit.beginSave()
     Task {
       let renamed = await run(Calls.renameSubtask(subtask.id, title: value))
-      renaming -= 1
+      edit.endSave()
       if renamed {
-        if draft?.trimmingCharacters(in: .whitespacesAndNewlines) == value { draft = nil }
-      } else if sent == value {
-        sent = nil
+        if edit.draft?.trimmingCharacters(in: .whitespacesAndNewlines) == value { edit.draft = nil }
+      } else {
+        edit.forget(saved: value)
       }
     }
   }

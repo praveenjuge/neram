@@ -1,10 +1,6 @@
 import NeramKit
 import SwiftUI
 
-/// A comment field with @mention suggestions, like the web composer. Typing
-/// `@` after a space suggests members; picking one inserts `@Name ` and
-/// records it, and Post sends UTF-16 mention spans for the names still in
-/// the text.
 struct CommentComposer: View {
   let members: [Member]
   var placeholder = "Add Comment"
@@ -62,7 +58,6 @@ struct CommentComposer: View {
       draft = initialBody
       tokens = initialMentions.map { Token(subject: $0.subject, label: $0.label) }
       if autoFocus {
-        // Editing continues from the end of the existing text.
         selection = TextSelection(insertionPoint: draft.endIndex)
         focused = true
       }
@@ -74,9 +69,6 @@ struct CommentComposer: View {
       && !draft.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty
   }
 
-  // MARK: - Mentions
-
-  /// The caret, when the selection is a single insertion point.
   private var caret: String.Index? {
     guard case .selection(let range) = selection?.indices, range.isEmpty,
       range.lowerBound <= draft.endIndex
@@ -135,7 +127,6 @@ struct CommentComposer: View {
     let posted = await action.run { () async throws(NeramError) in
       try await onSubmit(text, mentions)
     }
-    // Keep anything typed while posting; clear only what was sent.
     if posted, draft == text {
       draft = ""
       tokens = []

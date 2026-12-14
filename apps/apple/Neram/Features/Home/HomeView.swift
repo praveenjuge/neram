@@ -1,7 +1,6 @@
 import NeramKit
 import SwiftUI
 
-/// The dashboard: every active project, newest activity first.
 struct HomeView: View {
   @Environment(AppSession.self) private var session
   @State private var projects = LiveQuery(Queries.projects)
@@ -27,7 +26,7 @@ struct HomeView: View {
               .disabled(!session.isConnected)
               .padding(.top, 8)
           }
-          .background(Color(.systemGroupedBackground))
+          .background(Color.groupedBackground)
         } else {
           List(projects) { project in
             NavigationLink(value: AppRoute.project(project.id)) {
@@ -81,7 +80,7 @@ struct HomeView: View {
         }
       } message: { _ in
         Text(
-          "This hides the project and its tasks from Projects. You can unarchive or permanently delete it later from Archived."
+          "The project and its tasks move to Archived. You can unarchive or delete them there."
         )
       }
       .actionAlert(action)
@@ -106,7 +105,6 @@ private struct ProjectRow: View {
       ProjectBadge(icon: project.icon, color: project.color)
       Text(project.name)
       Spacer(minLength: 8)
-      // One open count, shown only when there is open work.
       let open = Int(project.todoCount + project.inProgressCount)
       if open > 0 {
         Text("\(open)")

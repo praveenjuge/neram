@@ -14,7 +14,6 @@ final class TaskMoves {
     var position: Double?
   }
 
-  /// A Done move the server refused because subtasks are still open.
   struct IncompleteMove: Identifiable {
     let task: TaskItem
     let position: Double?
@@ -22,11 +21,12 @@ final class TaskMoves {
     var id: DocumentID { task.id }
   }
 
+  static let confirmationWait: Duration = .seconds(5)
+
   private(set) var pending: [DocumentID: Pending] = [:]
   var incomplete: IncompleteMove?
   let action = Action()
 
-  /// `tasks` with in-flight moves applied.
   func apply(_ tasks: [TaskItem]) -> [TaskItem] {
     tasks.map { task in
       guard let move = pending[task.id] else { return task }
@@ -37,7 +37,6 @@ final class TaskMoves {
     }
   }
 
-  /// Drops moves the live query now reflects. Call when the tasks change.
   func reconcile(_ tasks: [TaskItem]) {
     for task in tasks {
       guard let move = pending[task.id], task.status == move.status,
@@ -67,19 +66,16 @@ final class TaskMoves {
       }
       return
     }
-    // reconcile(_:) normally clears this as soon as the subscription catches
-    // up; stop overriding regardless if someone else moved the task again.
-    try? await Task.sleep(for: .seconds(5))
+    try? await Task.sleep(for: Self.confirmationWait)
     if pending[task.id]?.id == move.id { pending[task.id] = nil }
   }
 }
 
 extension View {
-  /// The confirmation the web shows as "N subtasks still open".
   func incompleteSubtasksDialog(_ moves: TaskMoves, client: NeramClient) -> some View {
     confirmationDialog(
       moves.incomplete.map {
-        "\($0.unfinished) subtask\($0.unfinished == 1 ? "" : "s") still open"
+        "\($0.unfinished) Subtask\($0.unfinished == 1 ? "" : "s") Still Open"
       } ?? "",
       isPresented: Binding(
         get: { moves.incomplete != nil }, set: { if !$0 { moves.incomplete = nil } }),
@@ -92,9 +88,7 @@ extension View {
             move.task, to: .done, position: move.position, confirmed: true, on: client)
         }
       }
-    } message: { _ in
-      Text("Some subtasks aren't done yet.")
     }
-    .actionAlert(moves.action, title: "Couldn't move that task")
+    .actionAlert(moves.action, title: "Couldn't Move Task")
   }
 }

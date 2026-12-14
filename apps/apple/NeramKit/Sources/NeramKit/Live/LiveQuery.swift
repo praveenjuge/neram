@@ -1,7 +1,5 @@
 import Observation
 
-/// One live Convex query for a view. Call ``run(on:)`` from `.task`; the value
-/// stays current until the view goes away.
 @MainActor
 @Observable
 public final class LiveQuery<Value: Codable & Sendable> {

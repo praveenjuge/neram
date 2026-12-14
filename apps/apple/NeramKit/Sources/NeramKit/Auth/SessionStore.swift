@@ -1,18 +1,13 @@
 import Foundation
 import Security
 
-/// A Convex Auth session: a one-minute access token and the refresh token
-/// that renews it.
 public struct StoredSession: Codable, Sendable, Hashable {
   public var accessToken: String
   public var refreshToken: String
-  /// `users:me`'s `userKey`: the ID that assignees and members use.
   public var userKey: String
-  /// The workspace this session opens; `nil` until one is chosen.
   public var workspaceId: String?
 }
 
-/// Everything the app keeps between launches to stay signed in.
 public struct StoredAuth: Codable, Sendable, Hashable {
   public var session: StoredSession?
 
@@ -24,12 +19,10 @@ public struct StoredAuth: Codable, Sendable, Hashable {
 }
 
 public protocol SessionStore: Sendable {
-  /// The stored auth, or an empty one when there is none or it can't be read.
   func read() -> StoredAuth
   func write(_ auth: StoredAuth)
 }
 
-/// Keeps the session in the Keychain, on this device only.
 public struct KeychainSessionStore: SessionStore {
   let service: String
 
@@ -68,7 +61,6 @@ public struct KeychainSessionStore: SessionStore {
   }
 }
 
-/// Keeps the session in memory only, for tests and previews.
 public final class MemorySessionStore: SessionStore, @unchecked Sendable {
   private let lock = NSLock()
   private var auth: StoredAuth

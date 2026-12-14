@@ -1,8 +1,6 @@
 import CryptoKit
 import Foundation
 
-/// Last-seen query results as JSON files, one folder per workspace. Read-only
-/// data for instant launches and offline viewing; edits always go to Convex.
 public struct QueryCache: Sendable {
   let root: URL
 
@@ -24,7 +22,6 @@ public struct QueryCache: Sendable {
         at: url.deletingLastPathComponent(), withIntermediateDirectories: true)
       try JSONEncoder().encode(value).write(to: url, options: .atomic)
     } catch {
-      // The cache is best effort; live data still flows without it.
     }
   }
 

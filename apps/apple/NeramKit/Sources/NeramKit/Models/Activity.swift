@@ -1,7 +1,5 @@
 import Foundation
 
-/// One row of `activity:list`. `type` stays a string so new server event types
-/// still decode; ``action`` falls back to a generic phrase for unknown ones.
 public struct ActivityItem: Codable, Sendable, Hashable, Identifiable {
   public var id: DocumentID
   public var type: String
@@ -29,8 +27,6 @@ public struct ActivityItem: Codable, Sendable, Hashable, Identifiable {
     case toStatus, assigneeName, createdAt
   }
 
-  /// A short past-tense phrase for what the actor did. Mirrors `describe` in
-  /// apps/web/src/routes/w/$organizationSlug/activity.tsx.
   public var action: String {
     let task = taskTitle ?? "a task"
     let sprint = sprintNumber.map { " \(Int($0))" } ?? ""

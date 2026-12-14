@@ -1,9 +1,6 @@
 import NeramKit
 import SwiftUI
 
-/// The signed-in account, laid out like Settings: who you are, the current
-/// workspace and its people, then help and legal links. Signing out and
-/// deleting the account sit in the options menu.
 struct ProfileView: View {
   @Environment(Account.self) private var account
   @Environment(AppSession.self) private var session
@@ -99,13 +96,13 @@ struct ProfileView: View {
     }
     .sheet(isPresented: $inviting) { InviteView() }
     .confirmationDialog(
-      "Delete your account?", isPresented: $confirmingDelete, titleVisibility: .visible
+      "Delete Account?", isPresented: $confirmingDelete, titleVisibility: .visible
     ) {
       Button("Delete Account", role: .destructive) { Task { await deleteAccount() } }
     } message: {
       Text(Self.deleteMessage)
     }
-    .actionAlert(action, title: "Couldn't delete your account")
+    .actionAlert(action, title: "Couldn't Delete Account")
     .task { await me.run(on: session.client) }
     .task { await workspace.run(on: session.client) }
     .task { await members.run(on: session.client) }
@@ -118,8 +115,8 @@ struct ProfileView: View {
   }
 
   private static let deleteMessage = """
-    Workspaces where you're the only member are deleted. In shared ones, your comments \
-    stay but show "Deleted user", and if you're the only admin, the longest-standing \
+    Workspaces where you're the only member are deleted. In shared workspaces, your \
+    comments stay and show "Deleted user". If you're the only admin, the longest-standing \
     member becomes admin. This can't be undone.
     """
 
@@ -127,12 +124,10 @@ struct ProfileView: View {
     let deleted = await action.run { () async throws(NeramError) in
       try await session.client.run(Calls.deleteAccount())
     }
-    // The server already ended every session; this clears the stored one.
     if deleted { await account.signOut() }
   }
 }
 
-/// A Settings-style row that opens a web page or email.
 private struct ExternalLink: View {
   let title: String
   let icon: String
@@ -156,7 +151,6 @@ private struct ExternalLink: View {
   }
 }
 
-/// Everyone in the workspace, admins first.
 struct MembersView: View {
   @Environment(Account.self) private var account
   @Environment(AppSession.self) private var session

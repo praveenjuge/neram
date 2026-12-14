@@ -29,7 +29,6 @@ struct DeepLinkTests {
     #expect(
       link(url)
         == DeepLink(slug: "acme", destination: .project(project, task: task, comment: comment)))
-    // A comment only makes sense with its task.
     #expect(
       link("https://neram.praveenjuge.com/w/acme/projects/\(project)?comment=\(comment)")
         == DeepLink(slug: "acme", destination: .project(project, task: nil, comment: nil)))

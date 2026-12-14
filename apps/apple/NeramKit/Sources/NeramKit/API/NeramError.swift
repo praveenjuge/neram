@@ -1,30 +1,21 @@
 import ConvexMobile
 import Foundation
 
-/// The `ConvexError` payload every Neram function throws: `{ code, message }`
-/// plus extra fields for the errors clients resolve with a confirm-and-retry.
-/// Shapes are pinned by `packages/convex/fixtures/errors.*.json`.
 public struct ServerError: Codable, Sendable, Hashable {
   public var code: String
   public var message: String
-  /// `EDIT_CONFLICT`: the field that changed and its newest value.
   public var field: String?
   public var latestValue: String?
-  /// `INCOMPLETE_SUBTASKS`
   public var unfinishedCount: Double?
   public var totalSubtasks: Double?
   public var completedSubtasks: Double?
-  /// `CASCADE_CONFIRMATION_REQUIRED`
   public var subtaskCount: Double?
   public var commentCount: Double?
 }
 
 public enum NeramError: Error, LocalizedError, Sendable, Hashable {
-  /// A deliberate error from a Neram function, such as validation or permissions.
   case server(ServerError)
-  /// There is no Neram session to authenticate with, or it has ended.
   case signedOut
-  /// Anything else: transport failures, unexpected server errors, bad payloads.
   case unexpected(String)
 
   public init(_ error: any Error) {
