@@ -19,9 +19,13 @@ final class ScreenshotTests: XCTestCase {
     tasks.tap()
     snapshot("01-Tasks")
 
-    for (index, tab) in ["Sprint", "Projects", "Activity"].enumerated() {
+    for (index, tab) in ["Sprint", "Projects"].enumerated() {
       app.buttons[tab].firstMatch.tap()
       snapshot(String(format: "%02d-%@", index + 2, tab))
     }
+    // Activity lives under Profile.
+    app.buttons["Profile"].firstMatch.tap()
+    app.buttons["Activity"].firstMatch.tap()
+    snapshot("04-Activity")
   }
 }

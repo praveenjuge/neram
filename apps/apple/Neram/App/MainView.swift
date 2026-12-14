@@ -4,7 +4,7 @@ import SwiftUI
 /// Tab bar on iPhone; sidebar on iPad and Mac. Universal Links pick the tab
 /// and push the page, the same places the web URL points to.
 struct MainView: View {
-  enum Section: Hashable { case home, tasks, sprint, activity }
+  enum Section: Hashable { case home, tasks, sprint, profile }
 
   @Environment(AppSession.self) private var session
   @Environment(DeepLinkRouter.self) private var links
@@ -22,8 +22,8 @@ struct MainView: View {
       Tab("Projects", image: "vadivam-folder", value: Section.home) {
         HomeView(path: path(.home))
       }
-      Tab("Activity", image: "vadivam-activity", value: Section.activity) {
-        NavigationStack(path: path(.activity)) { ActivityView().appDestinations() }
+      Tab("Profile", image: "vadivam-circle-user", value: Section.profile) {
+        NavigationStack(path: path(.profile)) { ProfileView().appDestinations() }
       }
     }
     .tabViewStyle(.sidebarAdaptable)
@@ -59,7 +59,7 @@ struct MainView: View {
     case .sprints:
       open(.sprint, [])
     case .activity:
-      open(.activity, [])
+      open(.profile, [.activity])
     case .archived:
       open(.home, [.archived])
     }

@@ -66,7 +66,6 @@ struct ActivityView: View {
       }
     }
     .navigationTitle("Activity")
-    .toolbar { AccountToolbar() }
     .task { await feed.run(on: session.client) }
   }
 }
@@ -85,11 +84,12 @@ private struct ActivityRow: View {
   var body: some View {
     VStack(alignment: .leading, spacing: 3) {
       Text("\(Text(isMine ? "You" : item.actorName).fontWeight(.medium)) \(item.action)")
+        .lineLimit(1)
       if let excerpt = item.commentExcerpt {
         Text("“\(excerpt)”")
           .font(.subheadline)
           .foregroundStyle(.secondary)
-          .lineLimit(2)
+          .lineLimit(1)
       }
       Text("\(context) · \(item.createdDate.formatted(date: .omitted, time: .shortened))")
         .font(.caption)

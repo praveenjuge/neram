@@ -52,9 +52,6 @@ struct TaskBoard<Header: View>: View {
     let column = TaskOrdering.column(tasks, status: status)
     return List {
       Section {
-        if column.isEmpty {
-          Text(emptyText).foregroundStyle(.secondary)
-        }
         rows(shown(column, status))
         showMore(column, status)
       } header: {
@@ -76,6 +73,14 @@ struct TaskBoard<Header: View>: View {
         .listRowInsets(EdgeInsets(top: 0, leading: 0, bottom: 8, trailing: 0))
       }
       .headerProminence(.increased)
+    }
+    .overlay {
+      if column.isEmpty {
+        ContentUnavailableView {
+          Label(emptyText, largeVadivam: status.iconName)
+        }
+        .allowsHitTesting(false)
+      }
     }
   }
 

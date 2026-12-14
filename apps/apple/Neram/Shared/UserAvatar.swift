@@ -16,6 +16,25 @@ struct UserAvatar: View {
   }
 }
 
+/// The workspace's first letter on a rounded square, like the web's WorkspaceMark.
+struct WorkspaceAvatar: View {
+  let name: String
+  var size: CGFloat = 28
+
+  var body: some View {
+    Text(name.trimmingCharacters(in: .whitespaces).prefix(1).uppercased().ifEmpty("?"))
+      .font(.system(size: size * 0.5, weight: .semibold))
+      .foregroundStyle(Color(.systemBackground))
+      .frame(width: size, height: size)
+      .background(.primary, in: .rect(cornerRadius: size * 0.25))
+      .accessibilityHidden(true)
+  }
+}
+
+extension String {
+  fileprivate func ifEmpty(_ fallback: String) -> String { isEmpty ? fallback : self }
+}
+
 /// Every workspace member, loaded in full for pickers and mentions.
 @MainActor
 @Observable

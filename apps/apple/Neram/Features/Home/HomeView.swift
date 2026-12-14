@@ -25,7 +25,9 @@ struct HomeView: View {
             Button("New Project") { creating = true }
               .buttonStyle(.glassProminent)
               .disabled(!session.isConnected)
+              .padding(.top, 8)
           }
+          .background(Color(.systemGroupedBackground))
         } else {
           List(projects) { project in
             NavigationLink(value: AppRoute.project(project.id)) {
@@ -41,7 +43,7 @@ struct HomeView: View {
       .navigationTitle("Projects")
       .appDestinations()
       .toolbar {
-        AccountToolbar()
+        WorkspaceToolbar()
         ToolbarItem(placement: .primaryAction) {
           Menu("Add", image: .vadivam("plus")) {
             Button("New Project", image: .vadivam("folder-plus")) { creating = true }

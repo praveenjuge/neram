@@ -152,10 +152,6 @@ struct BacklogPickerView: View {
       LiveContent(live: backlog) { tasks in
         let groups = grouped(tasks)
         List {
-          if groups.isEmpty {
-            Text(tasks.isEmpty ? "Backlog is empty." : "No matching Backlog tasks.")
-              .foregroundStyle(.secondary)
-          }
           ForEach(groups, id: \.name) { group in
             Section(group.name) {
               ForEach(group.tasks) { task in
@@ -168,7 +164,7 @@ struct BacklogPickerView: View {
                 } label: {
                   let isSelected = selected.contains(task.id)
                   Label {
-                    Text(task.title)
+                    Text(task.title).lineLimit(1)
                   } icon: {
                     VadivamIcon(isSelected ? "circle-check" : "circle", solid: isSelected)
                       .foregroundStyle(
@@ -176,6 +172,17 @@ struct BacklogPickerView: View {
                   }
                 }
                 .foregroundStyle(.primary)
+              }
+            }
+          }
+        }
+        .overlay {
+          if groups.isEmpty {
+            ContentUnavailableView {
+              if tasks.isEmpty {
+                Label("Backlog Is Empty", largeVadivam: "list-todo")
+              } else {
+                Label("No Matching Tasks", largeVadivam: "folder-search")
               }
             }
           }
@@ -230,32 +237,40 @@ struct SprintHistoryView: View {
   @Environment(\.dismiss) private var dismiss
   @State private var history = PagedQuery(pageSize: 10) { Queries.sprintHistory($0) }
 
+  private var completed: [TaskItem] { current?.tasks.filter { $0.status == .done } ?? [] }
+  private var noClosedSprints: Bool { history.status == .exhausted && history.items.isEmpty }
+
   var body: some View {
     NavigationStack {
       List {
-        let completed = current?.tasks.filter { $0.status == .done } ?? []
         if !completed.isEmpty {
           Section("Completed") {
             ForEach(completed) { TaskRow(task: $0, showsProject: true) }
           }
         }
-        Section("Closed Sprints") {
-          if history.status == .exhausted, history.items.isEmpty, completed.isEmpty {
-            Text("No History").foregroundStyle(.secondary)
-          }
-          ForEach(history.items) { sprint in
-            let total = Int(sprint.baselineCount ?? 0)
-            let doneCount = Int(sprint.completedCount ?? 0)
-            VStack(alignment: .leading, spacing: 4) {
-              HStack {
-                Text(sprint.dateRange)
-                Spacer()
-                Text("\(doneCount) of \(total)").font(.caption).foregroundStyle(.secondary)
+        if !noClosedSprints {
+          Section("Closed Sprints") {
+            ForEach(history.items) { sprint in
+              let total = Int(sprint.baselineCount ?? 0)
+              let doneCount = Int(sprint.completedCount ?? 0)
+              VStack(alignment: .leading, spacing: 4) {
+                HStack {
+                  Text(sprint.dateRange)
+                  Spacer()
+                  Text("\(doneCount) of \(total)").font(.caption).foregroundStyle(.secondary)
+                }
+                if let goal = sprint.goal { Text(goal).font(.subheadline) }
               }
-              if let goal = sprint.goal { Text(goal).font(.subheadline) }
             }
+            PageFooter(query: history)
           }
-          PageFooter(query: history)
+        }
+      }
+      .overlay {
+        if noClosedSprints && completed.isEmpty {
+          ContentUnavailableView {
+            Label("No History", largeVadivam: "rotate-ccw-clock")
+          }
         }
       }
       .navigationTitle("History")

@@ -37,7 +37,7 @@ struct MyTasksView: View {
     .id(scope == .mine)
     .navigationTitle("Tasks")
     .toolbar {
-      AccountToolbar()
+      WorkspaceToolbar()
       ToolbarItem(placement: .primaryAction) { filterMenu }
       ToolbarItem(placement: .primaryAction) {
         Button("New Task", image: .vadivam("plus")) { creating = true }

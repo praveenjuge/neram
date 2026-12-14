@@ -33,12 +33,14 @@ struct SprintView: View {
           Button("Start Sprint") { sheet = .start }
             .buttonStyle(.glassProminent)
             .disabled(!session.isConnected)
+            .padding(.top, 8)
         }
+        .background(Color(.systemGroupedBackground))
       }
     }
     .navigationTitle("Sprint")
     .toolbar {
-      AccountToolbar()
+      WorkspaceToolbar()
       ToolbarItem(placement: .primaryAction) {
         Menu("Sprint", image: .vadivam("ellipsis")) {
           Button("History", image: .vadivam("rotate-ccw-clock")) { sheet = .history }

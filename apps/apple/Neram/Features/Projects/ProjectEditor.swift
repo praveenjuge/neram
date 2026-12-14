@@ -119,7 +119,9 @@ struct ProjectEditor: View {
       query.isEmpty ? ProjectStyle.icons : ProjectStyle.icons.filter { $0.label.contains(query) }
     return Group {
       if matches.isEmpty {
-        Text("No icons match \"\(iconSearch)\"").foregroundStyle(.secondary)
+        ContentUnavailableView {
+          Label("No Icons", largeVadivam: "folder-search")
+        }
       } else {
         LazyVGrid(columns: [GridItem(.adaptive(minimum: 40))], spacing: 8) {
           ForEach(matches) { option in

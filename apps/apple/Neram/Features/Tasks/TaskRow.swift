@@ -27,6 +27,7 @@ struct TaskRow: View {
         .accessibilityLabel(task.status.label)
       VStack(alignment: .leading, spacing: 4) {
         Text(task.title)
+          .lineLimit(1)
           .strikethrough(task.status == .done, color: .secondary)
         meta
       }
@@ -62,6 +63,7 @@ struct TaskRow: View {
       }
       .font(.caption)
       .foregroundStyle(.secondary)
+      .lineLimit(1)
     }
   }
 
