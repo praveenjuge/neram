@@ -12,15 +12,10 @@ import { createConvexApi, createTools, outputSchemas, schemas, toAgentError } fr
 import type { NeramApi, TokenProvider } from "./agent.js";
 import { packageVersion } from "./version.js";
 
-// Short guidance surfaced to the calling agent alongside the tool list.
-// Aligned with MCP 2026-07-28: stateless, header-routed, cacheable lists.
-// Destructive tools confirm via explicit args; when the client supports
-// Multi Round-Trip Requests the server may elicit confirmation mid-call
-// instead of requiring the flag up front.
 const INSTRUCTIONS = [
-  "Neram workspace tools for AI agents. Stateless Streamable HTTP (no session); clients may send Mcp-Method/Mcp-Name routing headers, which the server validates against the request body.",
+  "Neram workspace tools for AI agents. Stateless Streamable HTTP (no session); clients may send Mcp-Method/Mcp-Name routing headers, which the server checks against the request body.",
   "Resolve a project or task by its id whenever you know it; otherwise pass an unambiguous name.",
-  "When a name matches more than one record the tool returns an AMBIGUOUS error whose details.matches lists the candidates — retry with one of those ids. Use completion on project/taskTitle args to discover valid values.",
+  "When a name matches more than one record the tool returns an AMBIGUOUS error whose details.matches lists the candidates. Retry with one of those ids. Use completion on project/taskTitle args to discover valid values.",
   "Read-only context is also available as resources (neram://workspace/status, neram://sprint/current, neram://projects, neram://brief/daily) and templates (neram://project/{id}, neram://task/{id}); reusable workflows are exposed as prompts (plan-sprint, daily-standup, project-retro, triage-capture).",
   "Tool failures come back as isError results carrying { error: { code, message, details } } rather than protocol exceptions.",
   "delete_project purges every task in the project and requires an explicit projectId.",
@@ -28,8 +23,6 @@ const INSTRUCTIONS = [
   "Each sign-in works in one workspace at a time; `neram workspace switch` changes it for the CLI and local MCP.",
 ].join(" ");
 
-// MCP tool annotations. readOnly tools never mutate; the write tools flag
-// whether repeating the call is safe (idempotent) or removes data (destructive).
 const readOnly: ToolAnnotations = { readOnlyHint: true };
 const creates: ToolAnnotations = { readOnlyHint: false };
 const idempotent: ToolAnnotations = {
@@ -62,12 +55,10 @@ function resourceText(payload: unknown, uri: string) {
 
 export function createNeramMcpServer(client: NeramApi) {
   const server = new McpServer(
-    { name: "neram", version: packageVersion() },
+    { name: "neram", version: packageVersion },
     { instructions: INSTRUCTIONS },
   );
   const tools = createTools(client);
-  // v2 takes Standard Schema objects directly (zod v4 satisfies
-  // StandardSchemaV1 + JSON Schema conversion); no raw-shape extraction.
   type Schema = z.ZodType;
   const register = (
     name: string,
@@ -88,8 +79,6 @@ export function createNeramMcpServer(client: NeramApi) {
         ...(outputSchema ? { outputSchema } : null),
       },
       async (input: unknown) => {
-        // Surface tool errors as MCP results so the agent sees stable codes and the
-        // AMBIGUOUS candidate list, instead of a protocol-level exception.
         try {
           return result(await run(input));
         } catch (error) {
@@ -116,7 +105,7 @@ export function createNeramMcpServer(client: NeramApi) {
   register(
     "daily_brief",
     "Daily Brief",
-    "Compact daily execution digest with open work, assigned tasks, recent activity, and next actions.",
+    "Daily summary of open tasks, tasks assigned to the caller, recent activity, and suggested next actions.",
     schemas.daily_brief,
     readOnly,
     (input) => tools.daily_brief(schemas.daily_brief.parse(input)),
@@ -143,7 +132,7 @@ export function createNeramMcpServer(client: NeramApi) {
   register(
     "list_tasks",
     "List Tasks",
-    "List a project's tasks (resolved by id or unambiguous name), optionally filtered by status.",
+    "List a project's tasks, found by id or unambiguous name. Filter by status if given.",
     schemas.list_tasks,
     readOnly,
     (input) => tools.list_tasks(schemas.list_tasks.parse(input)),
@@ -152,7 +141,7 @@ export function createNeramMcpServer(client: NeramApi) {
   register(
     "get_task",
     "Get Task",
-    "Get one authorized task by its stable id, including subtask progress and active comment count.",
+    "Get one task by id, with its subtask progress and comment count.",
     schemas.get_task,
     readOnly,
     (input) => tools.get_task(schemas.get_task.parse(input)),
@@ -161,7 +150,7 @@ export function createNeramMcpServer(client: NeramApi) {
   register(
     "list_subtasks",
     "List Subtasks",
-    "List a task's subtasks in canonical manual order.",
+    "List a task's subtasks in their saved order.",
     schemas.list_subtasks,
     readOnly,
     (input) => tools.list_subtasks(schemas.list_subtasks.parse(input)),
@@ -170,7 +159,7 @@ export function createNeramMcpServer(client: NeramApi) {
   register(
     "list_task_comments",
     "List Task Comments",
-    "Page root comments or one direct-reply branch oldest first.",
+    "List a task's root comments, or the direct replies to one comment, oldest first. Paginated.",
     schemas.list_task_comments,
     readOnly,
     (input) => tools.list_task_comments(schemas.list_task_comments.parse(input)),
@@ -179,7 +168,7 @@ export function createNeramMcpServer(client: NeramApi) {
   register(
     "summarize_project",
     "Summarize Project",
-    "Return compact project, task, and count context for an LLM.",
+    "Return a project with its tasks and status counts.",
     schemas.summarize_project,
     readOnly,
     (input) => tools.summarize_project(schemas.summarize_project.parse(input)),
@@ -233,7 +222,7 @@ export function createNeramMcpServer(client: NeramApi) {
   register(
     "get_sprint",
     "Get Sprint",
-    "Return the optional active Sprint dates, goal, simple progress counts, and task count.",
+    "Return the active Sprint, if there is one, with its dates, goal, progress counts, and task count.",
     schemas.get_sprint,
     readOnly,
     (input) => tools.get_sprint(schemas.get_sprint.parse(input)),
@@ -242,7 +231,7 @@ export function createNeramMcpServer(client: NeramApi) {
   register(
     "list_sprint_tasks",
     "List Sprint Tasks",
-    "List Backlog or Current Sprint work with project and child-count context.",
+    "List Backlog tasks or the current Sprint's tasks, with project names and subtask and comment counts.",
     schemas.list_sprint_tasks,
     readOnly,
     (input) => tools.list_sprint_tasks(schemas.list_sprint_tasks.parse(input)),
@@ -251,7 +240,7 @@ export function createNeramMcpServer(client: NeramApi) {
   register(
     "sprint_history",
     "Sprint History",
-    "Page closed Sprints with committed and completed counts.",
+    "List closed Sprints with committed and completed counts. Paginated.",
     schemas.sprint_history,
     readOnly,
     (input) => tools.sprint_history(schemas.sprint_history.parse(input)),
@@ -315,7 +304,7 @@ export function createNeramMcpServer(client: NeramApi) {
   register(
     "create_subtask",
     "Create Subtask",
-    "Append a one-level subtask to a task.",
+    "Add a subtask to the end of a task's list. Subtasks can't have subtasks.",
     schemas.create_subtask,
     creates,
     (input) => tools.create_subtask(schemas.create_subtask.parse(input)),
@@ -342,7 +331,7 @@ export function createNeramMcpServer(client: NeramApi) {
   register(
     "reorder_subtask",
     "Reorder Subtask",
-    "Move a subtask immediately before or after another subtask on the same task.",
+    "Move a subtask right before or after another subtask on the same task.",
     schemas.reorder_subtask,
     idempotent,
     (input) => tools.reorder_subtask(schemas.reorder_subtask.parse(input)),
@@ -387,7 +376,7 @@ export function createNeramMcpServer(client: NeramApi) {
   register(
     "delete_comment",
     "Delete Comment",
-    "Tombstone a comment while preserving its descendants.",
+    "Delete a comment. Its replies stay, and the comment shows as deleted.",
     schemas.delete_comment,
     destructive,
     (input) => tools.delete_comment(schemas.delete_comment.parse(input)),
@@ -460,7 +449,7 @@ export function createNeramMcpServer(client: NeramApi) {
   register(
     "delete_workspace",
     "Delete Workspace",
-    "Purge the workspace's Neram data in resumable batches, then delete the workspace. Requires the exact workspace id and slug.",
+    "Delete all of the workspace's Neram data in batches, then the workspace itself. Requires the exact workspace id and slug.",
     schemas.delete_workspace,
     destructive,
     (input) => tools.delete_workspace(schemas.delete_workspace.parse(input)),
@@ -469,7 +458,7 @@ export function createNeramMcpServer(client: NeramApi) {
   register(
     "plan_sprint_tasks",
     "Add Sprint Tasks",
-    "Add Backlog tasks to the one active Sprint.",
+    "Add Backlog tasks to the active Sprint.",
     schemas.plan_sprint_tasks,
     idempotent,
     (input) => tools.plan_sprint_tasks(schemas.plan_sprint_tasks.parse(input)),
@@ -478,7 +467,7 @@ export function createNeramMcpServer(client: NeramApi) {
   register(
     "remove_sprint_tasks",
     "Remove Sprint Tasks",
-    "Return active Sprint tasks to Backlog; in-progress work also returns to Todo.",
+    "Return active Sprint tasks to Backlog. In-progress tasks also go back to Todo.",
     schemas.remove_sprint_tasks,
     idempotent,
     (input) => tools.remove_sprint_tasks(schemas.remove_sprint_tasks.parse(input)),
@@ -505,7 +494,7 @@ export function createNeramMcpServer(client: NeramApi) {
   register(
     "start_sprint",
     "Start Sprint",
-    "Start the one optional Sprint with an empty focus list and an optional goal or duration override.",
+    "Start a Sprint with no tasks in it. You can set its goal or override its duration.",
     schemas.start_sprint,
     creates,
     (input) => tools.start_sprint(schemas.start_sprint.parse(input)),
@@ -521,9 +510,6 @@ export function createNeramMcpServer(client: NeramApi) {
     outputSchemas.end_sprint,
   );
 
-  // --- Resources (MCP 2026-07-28 server concepts) ---------------------------
-  // Read-only, application-driven context. Same canonical implementation as
-  // the tools above so stdio and Streamable HTTP stay in sync.
   server.registerResource(
     "workspace-status",
     "neram://workspace/status",
@@ -559,7 +545,7 @@ export function createNeramMcpServer(client: NeramApi) {
     "neram://brief/daily",
     {
       title: "Daily Brief",
-      description: "Compact daily execution digest with next actions.",
+      description: "Daily summary with suggested next actions.",
       mimeType: "application/json",
     },
     async (uri) => resourceText(await tools.daily_brief({ projectLimit: 8 }), uri.href),
@@ -569,7 +555,7 @@ export function createNeramMcpServer(client: NeramApi) {
     new ResourceTemplate("neram://project/{id}", { list: undefined }),
     {
       title: "Project",
-      description: "Compact project, task, and count context by project id.",
+      description: "A project's tasks and status counts, by project id.",
       mimeType: "application/json",
     },
     async (uri, { id }) =>
@@ -586,7 +572,6 @@ export function createNeramMcpServer(client: NeramApi) {
     async (uri, { id }) => resourceText(await tools.get_task({ taskId: String(id) }), uri.href),
   );
 
-  // --- Prompts (reusable agent workflows) ------------------------------------
   server.registerPrompt(
     "plan-sprint",
     {
@@ -703,15 +688,12 @@ export async function runStdioMcp(convexUrl: string, getToken: TokenProvider): P
   await server.connect(new StdioServerTransport());
 }
 
-/** The fields of one JSON-RPC message that the routing checks read. */
 type RpcFields = {
   hasId: boolean;
   id?: string | number;
   jsonrpc?: string;
   method?: string;
-  /** `params.name`: the tool name for tools/call, the prompt name for prompts/get. */
   name?: string;
-  /** `params.uri`: the resource URI for resources/read. */
   uri?: string;
 };
 
@@ -737,12 +719,6 @@ function rpcFields(element: unknown): RpcFields {
   };
 }
 
-/**
- * Validate 2026-07-28 Streamable HTTP routing headers when present.
- * Gateways route on Mcp-Method/Mcp-Name without body inspection; a mismatch
- * between headers and the JSON-RPC body must be rejected so a `tools/call`
- * for project A can never execute as project B.
- */
 function mcpHeaderMismatch(
   getHeader: (name: string) => string | null,
   body: unknown,
@@ -752,9 +728,6 @@ function mcpHeaderMismatch(
   if (!headerMethod && !headerName) {
     return null;
   }
-  // JSON-RPC batches carry one routing header pair for N elements, so every
-  // element must agree with the headers — otherwise a batch labeled for one
-  // operation could dispatch another.
   const elements: Array<unknown> = Array.isArray(body) ? body : [body];
   for (const element of elements) {
     const { method, name, uri } = rpcFields(element);
@@ -782,10 +755,6 @@ function isNotification(element: unknown) {
   );
 }
 
-/** JSON-RPC notifications carry no id and must receive no response body. Only
- * well-formed notifications (jsonrpc "2.0" + string method, no id) take the
- * empty-response path — malformed id-less payloads fall through to rejection
- * so clients can diagnose the invalid request. */
 function isNotificationOnlyBody(body: unknown): boolean {
   if (Array.isArray(body)) {
     return body.length > 0 && body.every(isNotification);
@@ -793,11 +762,8 @@ function isNotificationOnlyBody(body: unknown): boolean {
   return isNotification(body);
 }
 
-/** JSON-RPC error envelope for transport-level rejections on a POST body. */
 function headerMismatchResponse(body: unknown, message: string) {
   const error = { code: -32_000, message: `Header mismatch: ${message}` };
-  // Batch rejections answer per request id so no element hangs; a batch of
-  // notifications (no ids) gets a single null-id error.
   if (Array.isArray(body)) {
     const ids = body
       .map((element: unknown) => rpcFields(element).id)
@@ -809,6 +775,25 @@ function headerMismatchResponse(body: unknown, message: string) {
   }
   const id = rpcFields(body).id ?? null;
   return JSON.stringify({ jsonrpc: "2.0", id, error });
+}
+
+const METHOD_NOT_ALLOWED_MESSAGE =
+  "Use POST. This MCP endpoint speaks stateless Streamable HTTP (2026-07-28) with no sessions.";
+
+type HeaderMismatchReply = { status: 202; body: null } | { status: 400; body: string };
+
+function headerMismatchReply(
+  getHeader: (name: string) => string | null,
+  body: unknown,
+): HeaderMismatchReply | null {
+  const mismatch = mcpHeaderMismatch(getHeader, body);
+  if (!mismatch) {
+    return null;
+  }
+  if (isNotificationOnlyBody(body)) {
+    return { status: 202, body: null };
+  }
+  return { status: 400, body: headerMismatchResponse(body, mismatch) };
 }
 
 export async function handleHttpMcp(
@@ -825,25 +810,19 @@ export async function handleHttpMcp(
       JSON.stringify({
         error: {
           code: "METHOD_NOT_ALLOWED",
-          message: "Use POST for MCP Streamable HTTP (2026-07-28, stateless; no session).",
+          message: METHOD_NOT_ALLOWED_MESSAGE,
         },
       }),
     );
     return;
   }
-  const mismatch = mcpHeaderMismatch((name) => {
+  const mismatch = headerMismatchReply((name) => {
     const value = req.headers[name.toLowerCase()];
     return typeof value === "string" ? value : null;
   }, req.body);
   if (mismatch) {
-    // A notification-only batch must not receive a response body: ack it.
-    if (isNotificationOnlyBody(req.body)) {
-      res.writeHead(202, { "content-type": "application/json" });
-      res.end();
-      return;
-    }
-    res.writeHead(400, { "content-type": "application/json" });
-    res.end(headerMismatchResponse(req.body, mismatch));
+    res.writeHead(mismatch.status, { "content-type": "application/json" });
+    res.end(mismatch.body ?? undefined);
     return;
   }
   const server = createNeramMcpServer(client);
@@ -871,7 +850,7 @@ export async function handleFetchMcp(request: Request, client: NeramApi): Promis
       {
         error: {
           code: "METHOD_NOT_ALLOWED",
-          message: "Use POST for MCP Streamable HTTP (2026-07-28, stateless; no session).",
+          message: METHOD_NOT_ALLOWED_MESSAGE,
         },
       },
       { headers: { allow: "POST" }, status: 405 },
@@ -883,15 +862,11 @@ export async function handleFetchMcp(request: Request, client: NeramApi): Promis
   } catch {
     body = undefined;
   }
-  const mismatch = mcpHeaderMismatch((name) => request.headers.get(name), body);
+  const mismatch = headerMismatchReply((name) => request.headers.get(name), body);
   if (mismatch) {
-    // A notification-only batch must not receive a response body: ack it.
-    if (isNotificationOnlyBody(body)) {
-      return new Response(null, { status: 202 });
-    }
-    return new Response(headerMismatchResponse(body, mismatch), {
-      headers: { "content-type": "application/json" },
-      status: 400,
+    return new Response(mismatch.body, {
+      headers: mismatch.body === null ? undefined : { "content-type": "application/json" },
+      status: mismatch.status,
     });
   }
 

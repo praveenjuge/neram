@@ -47,7 +47,7 @@ function fakeApi(overrides: Partial<NeramApi> = {}): NeramApi {
       },
     })),
     workspaceMembers: vi.fn(async () => [membership]),
-    createWorkspace: vi.fn(async () => organization),
+    createAndSwitchWorkspace: vi.fn(async () => organization),
     inviteWorkspaceMember: vi.fn(async () => ({
       invitationId: "inv_1",
       status: "pending",
@@ -148,7 +148,6 @@ const textResultSchema = z.object({
   content: z.array(z.object({ type: z.literal("text"), text: z.string() })).min(1),
 });
 
-/** The text of a tool result's first content block. */
 function firstText(result: unknown) {
   return textResultSchema.parse(result).content[0].text;
 }
@@ -277,7 +276,6 @@ describe("neram mcp server", () => {
   });
 
   test("returns tool failures as isError results with code and details", async () => {
-    // Both projects contain "agent" with no exact match, so the ref is ambiguous.
     const { server, client } = await connect(fakeApi());
     try {
       const result = await client.callTool({
@@ -319,20 +317,14 @@ describe("neram mcp server", () => {
   });
 
   test("starts and lists tools without auth; auth failure is an isError result", async () => {
-    // Regression: `neram mcp` used to exit before the handshake when no
-    // session existed, so MCP clients saw a closed connection and parked the
-    // server. Auth must be deferred to tool-call time so the server always
-    // serves a healthy JSON-RPC peer.
     const api = createConvexApi("https://example.invalid", () => {
       throw new AgentError("UNAUTHENTICATED", "Run `neram login` first.");
     });
     const { server, client } = await connect(api);
     try {
-      // initialize + tools/list succeed without ever touching auth.
       const { tools } = await client.listTools();
       expect(tools.length).toBeGreaterThan(0);
 
-      // The first real call surfaces UNAUTHENTICATED as an isError result.
       const result = await client.callTool({
         name: "list_projects",
         arguments: {},
@@ -380,9 +372,6 @@ describe("neram mcp server", () => {
   });
 
   test("mcp list surfaces resource templates in both output formats", async () => {
-    // Runs the real `neram mcp list` aggregation (buildMcpList, shared with
-    // cli.ts) against an in-memory server, checking the JSON payload and the
-    // human text so either format regressing fails this test.
     const { buildMcpList } = await import("../src/mcp-list.js");
     const { server, client } = await connect(fakeApi());
     try {
@@ -436,7 +425,6 @@ describe("neram mcp server", () => {
     const rejected = await handleFetchMcp(mismatched, api);
     expect(rejected.status).toBe(400);
     const payload: unknown = await rejected.json();
-    // An array matches only when its length matches too.
     expect(payload).toMatchObject([
       {
         jsonrpc: "2.0",
@@ -460,8 +448,6 @@ describe("neram mcp server", () => {
         params: { name: "workspace_status", arguments: {} },
       }),
     });
-    // Matching headers pass validation and reach the tool (which returns an
-    // isError-shaped result body, not a transport rejection).
     const passed = await handleFetchMcp(matched, api);
     expect(passed.status).toBe(200);
   });
@@ -469,8 +455,6 @@ describe("neram mcp server", () => {
   test("acks well-formed notification-only batches without a body", async () => {
     const { handleFetchMcp } = await import("../src/mcp.js");
     const api = fakeApi();
-    // Mismatched routing headers on a well-formed notification batch take
-    // the empty 202 path (there is no id to correlate an error with).
     const notifications = new Request("https://mcp.test/mcp", {
       method: "POST",
       headers: {
@@ -482,7 +466,6 @@ describe("neram mcp server", () => {
       body: JSON.stringify([{ jsonrpc: "2.0", method: "notifications/initialized" }]),
     });
     const acked = await handleFetchMcp(notifications, api);
-    // Per JSON-RPC, notifications receive no response: 202 with empty body.
     expect(acked.status).toBe(202);
     expect(await acked.text()).toBe("");
   });

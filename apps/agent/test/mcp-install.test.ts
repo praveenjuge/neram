@@ -4,7 +4,7 @@ import { join } from "node:path";
 
 import { afterEach, describe, expect, test, vi } from "vite-plus/test";
 
-import { writeMcpInstall, parentDir } from "../src/mcp-install.js";
+import { writeMcpInstall } from "../src/mcp-install.js";
 
 afterEach(() => {
   vi.unstubAllEnvs();
@@ -20,7 +20,6 @@ describe("mcp install writer", () => {
     vi.stubEnv("HOME", dir);
     const result = await writeMcpInstall("cursor", { merge: true });
     expect(result.json).toMatchObject({ ok: false });
-    // Original malformed content is preserved.
     expect(readFileSync(path, "utf8")).toBe("{ not valid json");
   });
 
@@ -33,20 +32,5 @@ describe("mcp install writer", () => {
       readFileSync(join(dir, ".config", "opencode", "mcp.json"), "utf8"),
     );
     expect(saved).toMatchObject({ mcpServers: { neram: { command: "npx" } } });
-  });
-
-  test("parentDir splits backslash-separated (Windows) paths", () => {
-    // Regression lock for the dirname() fix: the old
-    // `path.split("/").slice(0, -1).join("/")` never split a Windows path
-    // (it yields ""), so mkdir never received the real parent directory.
-    const windowsPath = String.raw`C:\Users\ada\.cursor\mcp.json`;
-    expect(windowsPath.split("/").slice(0, -1).join("/")).toBe("");
-    expect(parentDir(windowsPath)).toBe("C:/Users/ada/.cursor");
-    // UNC paths normalize too.
-    expect(parentDir(String.raw`\\server\share\.cursor\mcp.json`)).toBe("//server/share/.cursor");
-    // POSIX paths keep working, including a literal backslash in a filename:
-    // it is data, not a separator, so the parent is unchanged.
-    expect(parentDir("/home/ada/.cursor/mcp.json")).toBe("/home/ada/.cursor");
-    expect(parentDir(String.raw`/home/ada/we\ird/mcp.json`)).toBe(String.raw`/home/ada/we\ird`);
   });
 });

@@ -1,17 +1,4 @@
 #!/usr/bin/env node
-// Authenticated end-to-end smoke test for the HOSTED Neram MCP endpoint.
-//
-// POSTs initialize + tools/list + one read-only tools/call against the
-// Streamable HTTP endpoint and asserts HTTP 200 at each step.
-//
-// Auth: a Neram access token from `neram token` via NERAM_ID_TOKEN (never
-// commit one; it lives for a minute).
-// Without NERAM_ID_TOKEN the script skips cleanly (exit 0) so local runs
-// and CI jobs without the secret never fail.
-//
-// Usage:
-//   NERAM_ID_TOKEN=$(neram token) node scripts/live-hosted-handshake.mjs
-//   NERAM_MCP_URL=https://neram.praveenjuge.com/mcp NERAM_ID_TOKEN=... node scripts/live-hosted-handshake.mjs
 const log = (text) => process.stdout.write(`${text}\n`);
 
 const url = process.env.NERAM_MCP_URL ?? "https://neram.praveenjuge.com/mcp";
@@ -22,8 +9,6 @@ if (!token) {
   process.exit(0);
 }
 
-// CI smoke-test deadline per request: a hung endpoint must fail fast instead
-// of stalling the job on Node's long default transport timeouts.
 const TIMEOUT_MS = Number(process.env.NERAM_MCP_TIMEOUT_MS ?? 30_000);
 
 // The server negotiates the protocol version in the initialize response;
@@ -45,7 +30,6 @@ async function post(body) {
       body: JSON.stringify(body),
       signal: controller.signal,
     });
-    // Keep the signal armed through the body read so a stalled stream fails.
     const text = await res.text();
     return { status: res.status, text };
   } catch (error) {
@@ -117,12 +101,10 @@ assertOk("initialize", init, (result) => {
   if (typeof result.protocolVersion !== "string") {
     throw new Error("initialize missing negotiated protocolVersion");
   }
-  // Pin every later request to the version the server negotiated.
   protocolVersion = result.protocolVersion;
   log(`  negotiated protocol version: ${protocolVersion}`);
 });
 
-// Fire-and-forget per JSON-RPC: notifications get 202 with no body.
 await post({ jsonrpc: "2.0", method: "notifications/initialized" });
 
 const tools = await rpc("tools/list");
@@ -134,7 +116,6 @@ assertOk("tools/list", tools, (result) => {
   log(`  tools: ${names.length} advertised`);
 });
 
-// One read-only call proves the token authorizes real tool execution.
 const call = await rpc("tools/call", {
   name: "workspace_status",
   arguments: {},

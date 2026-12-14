@@ -1,5 +1,7 @@
 import { describe, expect, test } from "vite-plus/test";
 
+import type { CompactActivity, CompactProject, CompactTask } from "../src/agent.js";
+
 import {
   formatActivity,
   formatCaptureTask,
@@ -71,7 +73,7 @@ describe("human formatting", () => {
     expect(text).toContain("Projects:   3");
     expect(text).toContain("Open tasks: 5");
     expect(text).toContain(MCP_INFO.hosted);
-    expect(text).not.toContain("Heads up");
+    expect(text).not.toContain("expires soon");
   });
 
   test("whoami warns when a non-refreshable session is near expiry", () => {
@@ -89,16 +91,16 @@ describe("human formatting", () => {
 
   test("logout reports each revocation outcome", () => {
     expect(formatLogout({ revocation: "succeeded", configRetained: true })).toContain(
-      "Refresh token revoked.",
+      "Signed out on the server too.",
     );
     expect(formatLogout({ revocation: "skipped", configRetained: true })).toContain(
-      "revocation skipped",
+      "no server session",
     );
     expect(formatLogout({ revocation: "failed", configRetained: true })).toContain(
-      "revocation failed",
+      "Couldn't sign out on the server",
     );
     expect(formatLogout({ revocation: "succeeded", configRetained: true })).toContain(
-      "Cached workspace config kept",
+      "Kept your server config",
     );
   });
 
@@ -121,7 +123,6 @@ describe("human formatting", () => {
         message: "Confirm deletion of this task and its children.",
       }),
     ).toContain("--confirm-cascade");
-    // Unknown codes fall back to just the message.
     expect(formatError({ code: "WEIRD", message: "Boom." })).toBe("Boom.");
   });
 });
@@ -158,7 +159,7 @@ describe("additive JSON payloads", () => {
   });
 });
 
-const project = {
+const project: CompactProject = {
   projectId: "pa",
   name: "Agent",
   role: "org:admin",
@@ -166,15 +167,34 @@ const project = {
   openTasks: 2,
   updatedAt: "2026-01-02T00:00:00.000Z",
 };
-const task = {
+const task: CompactTask = {
   taskId: "ta",
   projectId: "pa",
   projectName: "Agent",
   title: "Ship CLI",
+  description: undefined,
   status: "inProgress",
   dueDate: "2026-02-01",
+  assigneeName: undefined,
+  totalSubtasks: 0,
+  completedSubtasks: 0,
+  activeCommentCount: 0,
   updatedAt: "2026-01-02T00:00:00.000Z",
 };
+
+function activity(type: string): CompactActivity {
+  return {
+    type,
+    projectName: "Agent",
+    taskTitle: "Ship CLI",
+    taskId: undefined,
+    commentId: undefined,
+    commentExcerpt: undefined,
+    toStatus: undefined,
+    actorName: "Ada",
+    createdAt: "2026-01-04T00:00:00.000Z",
+  };
+}
 
 describe("workspace formatters (non-TTY plain output)", () => {
   test("daily brief renders sectioned, plain-text output", () => {
@@ -182,22 +202,21 @@ describe("workspace formatters (non-TTY plain output)", () => {
       projects: 4,
       assignedOpenTasks: [task],
       openTasks: [task],
-      recentActivity: [
+      recentActivity: [activity("task.created")],
+      suggestedNextActions: [
         {
-          type: "task.created",
-          projectName: "Agent",
-          taskTitle: "Ship CLI",
-          actorName: "Ada",
-          createdAt: "2026-01-04T00:00:00.000Z",
+          taskId: "ta",
+          projectId: "pa",
+          title: "Ship CLI",
+          status: "inProgress",
+          dueDate: "2026-02-01",
         },
       ],
-      suggestedNextActions: [{ title: "Ship CLI", status: "inProgress", dueDate: "2026-02-01" }],
     });
     expect(text).toContain("Daily brief");
     expect(text).toContain("Next actions");
     expect(text).toContain("Ship CLI");
     expect(text).toContain("Assigned to you");
-    // Non-TTY output carries no ANSI escape codes.
     expect(text).not.toContain("\u001b[");
   });
 
@@ -230,15 +249,7 @@ describe("workspace formatters (non-TTY plain output)", () => {
 
   test("activity feed lists actor and project", () => {
     const text = formatActivity({
-      activity: [
-        {
-          type: "task.moved",
-          projectName: "Agent",
-          taskTitle: "Ship CLI",
-          actorName: "Ada",
-          createdAt: "2026-01-04T00:00:00.000Z",
-        },
-      ],
+      activity: [activity("task.moved")],
     });
     expect(text).toContain("Recent activity (1)");
     expect(text).toContain("Ada");

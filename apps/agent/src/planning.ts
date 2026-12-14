@@ -79,7 +79,7 @@ export type PlanningApi = {
   listWorkspaces(): Promise<Array<WorkspaceSummary>>;
   switchWorkspace(organizationId: string): Promise<void>;
   workspaceMembers(): Promise<Array<OrganizationMember>>;
-  createWorkspace(args: { name: string }): Promise<Organization>;
+  createAndSwitchWorkspace(args: { name: string }): Promise<Organization>;
   inviteWorkspaceMember(args: {
     email: string;
     role: OrganizationRole;
@@ -107,12 +107,10 @@ export type PlanningApi = {
   endSprint(args: { confirm: boolean }): Promise<string>;
 };
 
-/** Arguments for a Convex query or mutation. */
 export type ConvexArgs = Record<string, Value | undefined>;
 
 type Call<Ref> = <T>(fn: Ref, args: ConvexArgs) => Promise<T>;
 
-/** `Ref` is however the caller names a Convex function, such as `anyApi` entries. */
 export function createPlanningApi<Ref>(
   api: Record<string, Record<string, Ref>>,
   calls: { query: Call<Ref>; mutation: Call<Ref> },
@@ -137,8 +135,7 @@ export function createPlanningApi<Ref>(
         cursor = result.continueCursor;
       }
     },
-    // Creating a workspace also makes it this session's active workspace.
-    createWorkspace: async ({ name }) => {
+    createAndSwitchWorkspace: async ({ name }) => {
       const created: { organizationId: string; slug: string } = await calls.mutation(
         api.workspaces.create,
         { name },
@@ -152,8 +149,6 @@ export function createPlanningApi<Ref>(
     updateWorkspaceMemberRole: async (args) => {
       await calls.mutation(api.workspaces.updateRole, args);
     },
-    // The confirmation is checked against the active workspace before the
-    // call, so a stale id can't remove someone from the wrong workspace.
     removeWorkspaceMember: async ({ organizationId, organizationSlug, userId, confirm }) => {
       if (!confirm) {
         throw new AgentError(
@@ -275,7 +270,7 @@ export function createPlanningTools(neram: PlanningApi) {
     },
     async create_workspace(raw: z.input<typeof schemas.create_workspace>) {
       const input = schemas.create_workspace.parse(raw);
-      const organization = await neram.createWorkspace(input);
+      const organization = await neram.createAndSwitchWorkspace(input);
       return { ...organization, switched: true as const };
     },
     async list_workspace_members(raw?: z.input<typeof schemas.list_workspace_members>) {

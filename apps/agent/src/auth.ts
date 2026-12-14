@@ -22,8 +22,6 @@ const lockDir = () => join(appDir(), "refresh.lock");
 const service = "neram";
 const account = "default";
 const defaultConfigUrl = "https://neram.praveenjuge.com/.well-known/neram-agent.json";
-// Access tokens live for a minute. Refresh a little before they expire so an
-// in-flight request never races the token going stale.
 const REFRESH_WINDOW_MS = 15_000;
 const LOCK_STALE_MS = 30_000;
 const LOCK_WAIT_MS = 15_000;
@@ -78,7 +76,7 @@ export async function loadPublicConfig(overrides: Partial<PublicConfig> = {}) {
   const url = process.env.NERAM_AGENT_CONFIG_URL ?? defaultConfigUrl;
   const res = await fetch(url);
   if (!res.ok) {
-    throw new AgentError("MISSING_CONFIG", `Unable to load Neram agent config from ${url}.`);
+    throw new AgentError("MISSING_CONFIG", `Couldn't load the Neram config from ${url}.`);
   }
   return publicConfigSchema.parse(await res.json());
 }
@@ -91,10 +89,6 @@ async function writeConfig(config: PublicConfig) {
   await chmod(configFile(), 0o600);
 }
 
-/**
- * The stored session, or null. Sessions from CLIs before 0.5 read as null, so
- * the next command asks for `neram login`.
- */
 async function readCredentialsFile() {
   try {
     return await readFile(credentialsFile(), "utf8");
@@ -109,9 +103,6 @@ async function readCredentialsFile() {
 const keyringEnabled = () => process.platform === "darwin" || process.platform === "win32";
 
 function readKeyring() {
-  if (!keyringEnabled()) {
-    return null;
-  }
   try {
     return new Entry(service, account).getPassword() ?? null;
   } catch {
@@ -119,11 +110,22 @@ function readKeyring() {
   }
 }
 
-// Once a session lives in the chmod-600 file, the file wins for both reads and
-// writes. Some keyrings accept a write only now and then, and a stale keyring
-// entry must never shadow (or replace) the session in use.
+function writeKeyring(value: string) {
+  try {
+    const entry = new Entry(service, account);
+    entry.setPassword(value);
+    return entry.getPassword() === value;
+  } catch {
+    return false;
+  }
+}
+
+async function sessionStore(): Promise<"keyring" | "file"> {
+  return keyringEnabled() && (await readCredentialsFile()) === null ? "keyring" : "file";
+}
+
 async function readSession(): Promise<Session | null> {
-  const raw = (await readCredentialsFile()) ?? readKeyring();
+  const raw = (await sessionStore()) === "keyring" ? readKeyring() : await readCredentialsFile();
   if (!raw) {
     return null;
   }
@@ -137,16 +139,8 @@ async function readSession(): Promise<Session | null> {
 
 async function writeSession(session: Session) {
   const value = JSON.stringify(session);
-  if (keyringEnabled() && (await readCredentialsFile()) === null) {
-    try {
-      const entry = new Entry(service, account);
-      entry.setPassword(value);
-      if (entry.getPassword() === value) {
-        return;
-      }
-    } catch {
-      // Fall back to the file below.
-    }
+  if ((await sessionStore()) === "keyring" && writeKeyring(value)) {
+    return;
   }
   await ensureDir();
   await writeFile(credentialsFile(), value, { mode: 0o600 });
@@ -174,11 +168,6 @@ function sessionFrom(tokens: Tokens, config: PublicConfig): Session {
   };
 }
 
-/**
- * Run `fn` while holding a lock shared by every `neram` process, so two of
- * them (say, the MCP server and a command) never redeem the same refresh
- * token. A lock left by a crashed process goes stale after 30 seconds.
- */
 async function withRefreshLock<T>(fn: () => Promise<T>): Promise<T> {
   await ensureDir();
   const deadline = Date.now() + LOCK_WAIT_MS;
@@ -224,7 +213,6 @@ type DeviceStart = {
   interval: number;
 };
 
-// The Convex functions this file calls, with the results the backend returns.
 const deviceAuthStart = makeFunctionReference<"mutation", { clientName: string }, DeviceStart>(
   "deviceAuth:start",
 );
@@ -258,7 +246,6 @@ export type LoginIdentity = {
   organization: { name: string; slug: string; role: string };
 };
 
-/** Default prompt: printed to stderr so `--json` output stays clean. */
 function printPrompt(prompt: LoginPrompt) {
   process.stderr.write(
     `${[
@@ -306,7 +293,6 @@ export async function login(
     try {
       result = await client.mutation(deviceAuthPoll, { deviceCode: started.deviceCode });
     } catch {
-      // A dropped request is retried at the next interval.
       continue;
     }
     if (result.status === "slow_down") {
@@ -343,8 +329,7 @@ async function whoAmI(convexUrl: string, accessToken: string): Promise<LoginIden
   };
 }
 
-/** Refresh under the lock, unless another process already did. */
-async function refresh(): Promise<Session> {
+async function refreshIfStale(): Promise<Session> {
   return await withRefreshLock(async () => {
     const latest = await readSession();
     if (!latest) {
@@ -390,15 +375,13 @@ export async function authClientSession(): Promise<
   if (!stored) {
     return { session: null, getToken: null, convexUrl: null };
   }
-  // Cache the session in the closure so the hot path (token still valid)
-  // returns without touching disk, keyring, or the network.
   let current = stored;
   const provider = async () => {
     if (current.expiresAt - Date.now() > REFRESH_WINDOW_MS) {
       return current.accessToken;
     }
     try {
-      current = await refresh();
+      current = await refreshIfStale();
     } catch (error) {
       const err =
         error instanceof AgentError ? error : new AgentError("AUTH_FAILED", String(error));
@@ -407,7 +390,7 @@ export async function authClientSession(): Promise<
       }
       throw new AgentError(
         "UNAUTHENTICATED",
-        `Unable to refresh Neram session (${err.code}). Run "neram login" to sign in.`,
+        `Couldn't refresh your Neram session (${err.code}). Run \`neram login\` to sign in.`,
         { reason: err.code, message: err.message },
       );
     }
@@ -439,9 +422,6 @@ export async function logout(): Promise<{
   configRetained: boolean;
 }> {
   const session = await readSession();
-  // Best-effort sign-out of the session on the server. "skipped" when there's
-  // nothing to sign out, "failed" (non-fatal) when the request fails. Local
-  // credentials are always cleared below.
   let revocation: RevocationResult = "skipped";
   if (session) {
     try {
@@ -454,6 +434,5 @@ export async function logout(): Promise<{
     }
   }
   await clearSession();
-  // Cached public config (config.json) is intentionally kept for the next login.
   return { revocation, configRetained: true };
 }

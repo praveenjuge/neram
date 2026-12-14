@@ -1,4 +1,4 @@
-import { Command } from "commander";
+import { Command } from "@commander-js/extra-typings";
 import { expect, test, vi } from "vite-plus/test";
 import type { Mock } from "vite-plus/test";
 

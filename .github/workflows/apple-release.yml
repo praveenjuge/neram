@@ -1,15 +1,5 @@
 name: Apple Release
 
-# Ships the iOS app to the App Store when the version in the root package.json
-# changes on main: takes fresh screenshots, builds it, uploads it with the
-# metadata in apps/apple/fastlane, submits it for review, and Apple releases it
-# to everyone once it's approved. Each released version gets an ios/v<version> tag, so a
-# push that doesn't change the version does nothing.
-#
-# Repository secrets:
-#   ASC_KEY_ID, ASC_ISSUER_ID, ASC_KEY_P8 (the .p8 key file's contents)
-#   NERAM_REVIEW_CODE      the App Review demo account's code (Convex REVIEW_CODE)
-#   REVIEW_CONTACT_PHONE   the phone number App Review calls
 on:
   push:
     branches: [main]
@@ -61,7 +51,7 @@ jobs:
         working-directory: apps/apple
     steps:
       - uses: actions/checkout@v7
-      - uses: ruby/setup-ruby@14594264cd68ce8a2345dd349bc3d138a4ef85c8 # v1.327.0
+      - uses: ruby/setup-ruby@v1.327.0
         with:
           working-directory: apps/apple
           bundler-cache: true
@@ -71,8 +61,6 @@ jobs:
         run: |
           umask 077
           printf '%s\n' "$ASC_KEY_P8" > "$RUNNER_TEMP/asc_key.p8"
-      # Fresh screenshots of the demo workspace, so the store always shows
-      # the app as it is in this build.
       - name: Take App Store screenshots
         if: inputs.lane != 'beta'
         env:

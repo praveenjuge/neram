@@ -6,9 +6,6 @@ import { afterEach, expect, test, vi } from "vite-plus/test";
 
 import { isConvexAuthToken, requireWorkspaceToken } from "../src/session.js";
 
-// readSession() falls back to ~/.config/neram/credentials.json when the OS
-// keyring is unavailable; force that path so tests are deterministic and never
-// touch a real keyring or a real saved session.
 vi.mock("@napi-rs/keyring", () => ({
   Entry: class {
     getPassword() {
@@ -84,7 +81,6 @@ function storedSession(convexUrl: string, expiresAt: number) {
 
 test("authClientSession never refreshes (or touches the network) at startup", async () => {
   await withFakeHome(async (home) => {
-    // Expired, and the deployment is unreachable: a refresh would fail fast.
     writeCredentials(home, storedSession("http://127.0.0.1:1", Date.now() - 60_000));
     vi.resetModules();
     const { authClientSession } = await import("../src/auth.js");

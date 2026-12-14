@@ -1,6 +1,12 @@
 import { describe, expect, test, vi } from "vite-plus/test";
 
-import { AgentError, createTools, parseInlineMentions, toAgentError } from "../src/agent.js";
+import {
+  AgentError,
+  createTools,
+  parseInlineMentions,
+  schemas,
+  toAgentError,
+} from "../src/agent.js";
 import type { NeramApi } from "../src/agent.js";
 
 function fakeApi(overrides: Partial<NeramApi> = {}): NeramApi {
@@ -64,7 +70,7 @@ function fakeApi(overrides: Partial<NeramApi> = {}): NeramApi {
       },
     })),
     workspaceMembers: vi.fn(async () => [membership]),
-    createWorkspace: vi.fn(async () => organization),
+    createAndSwitchWorkspace: vi.fn(async () => organization),
     inviteWorkspaceMember: vi.fn(async () => ({
       invitationId: "inv_1",
       status: "pending",
@@ -309,7 +315,7 @@ describe("task mutation tools", () => {
     const api = fakeApi();
     await createTools(api).update_task({ taskId: "ta", clearAssignee: true });
     expect(api.updateTask).toHaveBeenCalledWith(
-      expect.objectContaining({ taskId: "ta", assigneeSubject: "" }),
+      expect.objectContaining({ taskId: "ta", assigneeSubject: null }),
     );
   });
 
@@ -398,10 +404,9 @@ describe("project mutation tools", () => {
 
   test("delete_project rejects a name-only reference", async () => {
     const api = fakeApi();
-    // No projectId: the schema requires an explicit id since deletion purges tasks.
-    await expect(
-      // @ts-expect-error -- the input is invalid on purpose: no projectId
-      createTools(api).delete_project({ project: "Agent" }),
+    const nameOnly: unknown = { project: "Agent" };
+    await expect(async () =>
+      createTools(api).delete_project(schemas.delete_project.parse(nameOnly)),
     ).rejects.toBeDefined();
     expect(api.removeProject).not.toHaveBeenCalled();
   });
@@ -475,7 +480,7 @@ describe("Organization and Sprint tools", () => {
       state: "active",
       switched: true,
     });
-    expect(api.createWorkspace).toHaveBeenCalledWith({ name: "Acme" });
+    expect(api.createAndSwitchWorkspace).toHaveBeenCalledWith({ name: "Acme" });
   });
 
   test("lists workspaces and switches by slug", async () => {
@@ -502,14 +507,14 @@ describe("Organization and Sprint tools", () => {
 
   test("requires exact destructive Organization confirmation", async () => {
     const api = fakeApi();
-    await expect(
-      createTools(api).remove_workspace_member({
-        organizationId: "org_1",
-        organizationSlug: "acme",
-        userId: "user_2",
-        // @ts-expect-error -- the input is invalid on purpose: confirm must be true
-        confirm: false,
-      }),
+    const unconfirmed: unknown = {
+      organizationId: "org_1",
+      organizationSlug: "acme",
+      userId: "user_2",
+      confirm: false,
+    };
+    await expect(async () =>
+      createTools(api).remove_workspace_member(schemas.remove_workspace_member.parse(unconfirmed)),
     ).rejects.toMatchObject({ issues: expect.any(Array) });
     expect(api.removeWorkspaceMember).not.toHaveBeenCalled();
 

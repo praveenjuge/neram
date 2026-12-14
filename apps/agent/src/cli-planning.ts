@@ -1,24 +1,24 @@
-import type { Command } from "commander";
+import type { Command } from "@commander-js/extra-typings";
 
 import type { createTools } from "./agent.js";
 import { AgentError, schemas } from "./agent.js";
 
-// Commander hands each action its parsed options untyped. These shapes mirror
-// the options each command declares. Values with a narrower type (a role, a
-// confirm flag) go through the tool's own schema, so a bad value fails with
-// the same VALIDATION error the tool reports.
-type OutputOptions = { json?: boolean };
-type ConfirmOptions = OutputOptions & { confirm?: boolean };
-type WorkspaceOptions = ConfirmOptions & { organizationId: string; organizationSlug: string };
+type JsonFlag = { json?: boolean };
 type Tools = ReturnType<typeof createTools>;
 
 type Runtime = {
   tools: () => Promise<Tools>;
-  emit: (opts: OutputOptions, human: string, json: unknown) => void;
-  wrap: (opts: OutputOptions, fn: () => Promise<void>) => void;
+  emit: (opts: JsonFlag, human: string, json: unknown) => void;
+  wrap: (opts: JsonFlag, fn: () => Promise<void>) => void;
 };
 
 const toInt = (value: string) => Number.parseInt(value, 10);
+
+const SPRINT_PLACEMENT_TITLE = { current: "Current Sprint", backlog: "Backlog" } as const;
+const SPRINT_PLACEMENT_DESCRIPTION = {
+  current: "Show the current Sprint's tasks",
+  backlog: "Show Backlog tasks",
+} as const;
 
 function workspaceLine(context: Awaited<ReturnType<Tools["get_workspace"]>>) {
   return `${context.organization.name} (${context.organization.slug}) · ${context.membership.role}`;
@@ -35,9 +35,7 @@ function memberLines(result: Awaited<ReturnType<Tools["list_workspace_members"]>
 }
 
 function sprintLines(result: Awaited<ReturnType<Tools["list_sprint_tasks"]>>) {
-  const heading = result.details
-    ? `Current Sprint · ${result.tasks.length} tasks`
-    : `${result.sprint} · ${result.tasks.length} tasks`;
+  const heading = `${SPRINT_PLACEMENT_TITLE[result.sprint]} · ${result.tasks.length} tasks`;
   const tasks = result.tasks.map(
     (task) => `  ${task.taskId}  ${task.title} · ${task.projectName} · ${task.status}`,
   );
@@ -63,7 +61,7 @@ export function registerPlanningCommands(program: Command, runtime: Runtime) {
     .command("current")
     .description("Show the active workspace")
     .option("--json")
-    .action((opts: OutputOptions) =>
+    .action((opts) =>
       wrap(opts, async () => {
         const result = await (await tools()).get_workspace({});
         emit(opts, workspaceLine(result), result);
@@ -74,7 +72,7 @@ export function registerPlanningCommands(program: Command, runtime: Runtime) {
     .command("list")
     .description("List the workspaces you belong to")
     .option("--json")
-    .action((opts: OutputOptions) =>
+    .action((opts) =>
       wrap(opts, async () => {
         const result = await (await tools()).list_workspaces({});
         emit(
@@ -94,7 +92,7 @@ export function registerPlanningCommands(program: Command, runtime: Runtime) {
     .description("Create a workspace and switch to it")
     .requiredOption("--name <name>")
     .option("--json")
-    .action((opts: OutputOptions & { name: string }) =>
+    .action((opts) =>
       wrap(opts, async () => {
         const result = await (
           await tools()
@@ -109,7 +107,7 @@ export function registerPlanningCommands(program: Command, runtime: Runtime) {
     .command("switch <slug>")
     .description("Switch the active workspace for this CLI and its MCP server")
     .option("--json")
-    .action((slug: string, opts: OutputOptions) =>
+    .action((slug, opts) =>
       wrap(opts, async () => {
         const result = await (await tools()).switch_workspace({ slug });
         emit(
@@ -124,7 +122,7 @@ export function registerPlanningCommands(program: Command, runtime: Runtime) {
     .command("members")
     .description("List members of the active workspace")
     .option("--json")
-    .action((opts: OutputOptions) =>
+    .action((opts) =>
       wrap(opts, async () => {
         const result = await (await tools()).list_workspace_members({});
         emit(opts, memberLines(result), result);
@@ -137,7 +135,7 @@ export function registerPlanningCommands(program: Command, runtime: Runtime) {
     .requiredOption("--email <email>")
     .option("--role <org:admin|org:member>", "Member role", "org:member")
     .option("--json")
-    .action((opts: OutputOptions & { email: string; role: string }) =>
+    .action((opts) =>
       wrap(opts, async () => {
         const neram = await tools();
         const result = await neram.invite_workspace_member(
@@ -153,7 +151,7 @@ export function registerPlanningCommands(program: Command, runtime: Runtime) {
     .requiredOption("--user-id <id>")
     .requiredOption("--role <org:admin|org:member>")
     .option("--json")
-    .action((opts: OutputOptions & { userId: string; role: string }) =>
+    .action((opts) =>
       wrap(opts, async () => {
         const neram = await tools();
         const result = await neram.update_workspace_member_role(
@@ -169,9 +167,9 @@ export function registerPlanningCommands(program: Command, runtime: Runtime) {
     .requiredOption("--user-id <id>")
     .requiredOption("--organization-id <id>")
     .requiredOption("--organization-slug <slug>")
-    .option("--confirm", "Confirm the destructive operation")
+    .option("--confirm", "Confirm the removal")
     .option("--json")
-    .action((opts: WorkspaceOptions & { userId: string }) =>
+    .action((opts) =>
       wrap(opts, async () => {
         const neram = await tools();
         const result = await neram.remove_workspace_member(
@@ -186,13 +184,13 @@ export function registerPlanningCommands(program: Command, runtime: Runtime) {
     .description("Delete the workspace and all of its data")
     .requiredOption("--organization-id <id>")
     .requiredOption("--organization-slug <slug>")
-    .option("--confirm", "Confirm the destructive operation")
+    .option("--confirm", "Confirm the deletion")
     .option("--json")
-    .action((opts: WorkspaceOptions) =>
+    .action((opts) =>
       wrap(opts, async () => {
         const neram = await tools();
         const result = await neram.delete_workspace(schemas.delete_workspace.parse(opts));
-        emit(opts, `Workspace deletion started (${result.jobId}).`, result);
+        emit(opts, `Deleting the workspace (job ${result.jobId}).`, result);
       }),
     );
 
@@ -201,9 +199,9 @@ export function registerPlanningCommands(program: Command, runtime: Runtime) {
   for (const placement of ["current", "backlog"] as const) {
     sprint
       .command(placement)
-      .description(`Show ${placement} Sprint work`)
+      .description(SPRINT_PLACEMENT_DESCRIPTION[placement])
       .option("--json")
-      .action((opts: OutputOptions) =>
+      .action((opts) =>
         wrap(opts, async () => {
           const result = await (
             await tools()
@@ -221,7 +219,7 @@ export function registerPlanningCommands(program: Command, runtime: Runtime) {
     .option("--cursor <cursor>")
     .option("--limit <n>", "Page size (1-50)", toInt)
     .option("--json")
-    .action((opts: OutputOptions & { cursor?: string; limit?: number }) =>
+    .action((opts) =>
       wrap(opts, async () => {
         const result = await (
           await tools()
@@ -235,11 +233,11 @@ export function registerPlanningCommands(program: Command, runtime: Runtime) {
 
   sprint
     .command("start")
-    .description("Start one optional Sprint with an empty focus list")
+    .description("Start a Sprint")
     .option("--goal <goal>")
     .option("--duration <1|2|4|open>")
     .option("--json")
-    .action((opts: OutputOptions & { goal?: string; duration?: string }) =>
+    .action((opts) =>
       wrap(opts, async () => {
         const result = await (
           await tools()
@@ -256,14 +254,14 @@ export function registerPlanningCommands(program: Command, runtime: Runtime) {
     .description("Add Backlog tasks to the active Sprint")
     .requiredOption("--task-id <ids...>")
     .option("--json")
-    .action((opts: OutputOptions & { taskId: Array<string> }) =>
+    .action((opts) =>
       wrap(opts, async () => {
         const result = await (
           await tools()
         ).plan_sprint_tasks({
           taskIds: opts.taskId,
         });
-        emit(opts, `Added ${result.taskIds.length} task(s) to Current.`, result);
+        emit(opts, `Added ${result.taskIds.length} task(s) to the current Sprint.`, result);
       }),
     );
 
@@ -272,7 +270,7 @@ export function registerPlanningCommands(program: Command, runtime: Runtime) {
     .description("Return active Sprint tasks to Backlog")
     .requiredOption("--task-id <ids...>")
     .option("--json")
-    .action((opts: OutputOptions & { taskId: Array<string> }) =>
+    .action((opts) =>
       wrap(opts, async () => {
         const result = await (
           await tools()
@@ -289,10 +287,10 @@ export function registerPlanningCommands(program: Command, runtime: Runtime) {
     .option("--goal <goal>")
     .option("--clear", "Clear the goal")
     .option("--json")
-    .action((opts: OutputOptions & { goal?: string; clear?: boolean }) =>
+    .action((opts) =>
       wrap(opts, async () => {
         if (opts.goal === undefined && !opts.clear) {
-          throw new AgentError("VALIDATION", "Provide --goal or --clear.");
+          throw new AgentError("VALIDATION", "Pass --goal or --clear.");
         }
         const result = await (
           await tools()
@@ -308,7 +306,7 @@ export function registerPlanningCommands(program: Command, runtime: Runtime) {
     .description("Set the default duration for the next Sprint")
     .requiredOption("--value <1|2|4|open>")
     .option("--json")
-    .action((opts: OutputOptions & { value: string }) =>
+    .action((opts) =>
       wrap(opts, async () => {
         const result = await (
           await tools()
@@ -321,14 +319,14 @@ export function registerPlanningCommands(program: Command, runtime: Runtime) {
 
   sprint
     .command("end")
-    .description("End Current and return unfinished work to Backlog")
-    .option("--confirm", "Confirm the Sprint close")
+    .description("End the current Sprint and move unfinished tasks to Backlog")
+    .option("--confirm", "Confirm ending the Sprint")
     .option("--json")
-    .action((opts: ConfirmOptions) =>
+    .action((opts) =>
       wrap(opts, async () => {
         const neram = await tools();
         const result = await neram.end_sprint(schemas.end_sprint.parse({ confirm: opts.confirm }));
-        emit(opts, `Sprint close started (${result.jobId}).`, result);
+        emit(opts, `Ending the Sprint (job ${result.jobId}).`, result);
       }),
     );
 }

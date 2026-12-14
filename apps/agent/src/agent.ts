@@ -32,6 +32,8 @@ export {
 } from "./schemas.js";
 
 const api = anyApi;
+const INBOX_NAME = "Inbox";
+const CLEAR_ASSIGNEE = null;
 type ConvexFunction = FunctionReference<FunctionType>;
 
 function iso(value?: number) {
@@ -169,7 +171,7 @@ export type NeramApi = PlanningApi & {
     title?: string;
     description?: string;
     dueDate?: string;
-    assigneeSubject?: string;
+    assigneeSubject?: string | null;
     expectedTitle?: string;
     expectedDescription?: string | null;
   }): Promise<void>;
@@ -225,13 +227,9 @@ export type TokenProvider = string | (() => Promise<string>);
 export function createConvexApi(convexUrl: string, token: TokenProvider): NeramApi {
   const client = new ConvexHttpClient(convexUrl);
   const resolveToken = typeof token === "function" ? token : async () => token;
-  // Re-authenticate before every call so a long-lived client (the MCP server)
-  // always carries a fresh id token instead of the one pinned at startup.
   async function auth() {
     client.setAuth(await resolveToken());
   }
-  // The backend's generated types live in another package, so each call names
-  // the result type it expects from the function it calls.
   async function query<T>(fn: ConvexFunction, args: ConvexArgs): Promise<T> {
     await auth();
     return client.query(makeFunctionReference<"query", ConvexArgs, T>(getFunctionName(fn)), args);
@@ -321,7 +319,7 @@ export function createTools(neram: NeramApi) {
       return found;
     }
     if (!ref.project) {
-      throw new AgentError("VALIDATION", "Provide projectId or project.");
+      throw new AgentError("VALIDATION", "Pass projectId or project.");
     }
     const needle = ref.project.trim().toLowerCase();
     const exact = list.filter((p) => p.name.toLowerCase() === needle);
@@ -344,7 +342,7 @@ export function createTools(neram: NeramApi) {
     }
     const project = await resolveProject(input);
     if (!input.taskTitle) {
-      throw new AgentError("VALIDATION", "Provide taskId or taskTitle.");
+      throw new AgentError("VALIDATION", "Pass taskId or taskTitle.");
     }
     const tasks = await neram.tasks(project._id);
     const needle = input.taskTitle.trim().toLowerCase();
@@ -404,9 +402,8 @@ export function createTools(neram: NeramApi) {
     },
     async capture_task(raw: z.input<typeof schemas.capture_task>) {
       const input = schemas.capture_task.parse(raw);
-      // With no project named, the task goes to the workspace's Inbox.
-      const named = input.projectId !== undefined || input.project !== undefined;
-      const project = named ? await resolveProject(input) : null;
+      const goesToInbox = input.projectId === undefined && input.project === undefined;
+      const project = goesToInbox ? null : await resolveProject(input);
       const taskId = await neram.createTask({
         projectId: project?._id,
         title: input.title,
@@ -421,7 +418,7 @@ export function createTools(neram: NeramApi) {
       return {
         taskId,
         projectId,
-        projectName: project?.name ?? "Inbox",
+        projectName: project?.name ?? INBOX_NAME,
         title: input.title,
         status: "todo" as const,
       };
@@ -495,9 +492,7 @@ export function createTools(neram: NeramApi) {
         title: input.title,
         description: input.description,
         dueDate: input.dueDate,
-        // An empty string clears the assignee on the backend; omit the field
-        // entirely to leave the current assignment untouched.
-        ...(input.clearAssignee ? { assigneeSubject: "" } : null),
+        ...(input.clearAssignee ? { assigneeSubject: CLEAR_ASSIGNEE } : null),
       });
       return { taskId };
     },
@@ -547,7 +542,10 @@ export function createTools(neram: NeramApi) {
     async reorder_subtask(raw: z.input<typeof schemas.reorder_subtask>) {
       const input = schemas.reorder_subtask.parse(raw);
       if (Boolean(input.beforeSubtaskId) === Boolean(input.afterSubtaskId)) {
-        throw new AgentError("VALIDATION", "Choose exactly one beforeSubtaskId or afterSubtaskId.");
+        throw new AgentError(
+          "VALIDATION",
+          "Pass exactly one of beforeSubtaskId or afterSubtaskId.",
+        );
       }
       await neram.reorderSubtask(input);
       return { subtaskId: input.subtaskId };

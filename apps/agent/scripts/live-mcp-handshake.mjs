@@ -1,7 +1,4 @@
 #!/usr/bin/env node
-// Live stdio-MCP handshake test against the BUILT neram CLI.
-// Spawns `node dist/cli.mjs mcp`, speaks real JSON-RPC over stdin/stdout,
-// and verifies the server stays alive and healthy even when unauthenticated.
 import { spawn } from "node:child_process";
 import { join } from "node:path";
 

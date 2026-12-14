@@ -1,6 +1,3 @@
-/** Shared `neram mcp list` aggregation so the CLI action is unit-testable.
- * Extracted from cli.ts: the action only wires auth/transport and emits. */
-
 export type McpLister = {
   listTools(): Promise<{ tools: Array<{ name: string }> }>;
   listResources(): Promise<{ resources: Array<{ uri?: string; name?: string }> }>;
