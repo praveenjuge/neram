@@ -58,10 +58,6 @@ import kotlinx.coroutines.launch
 
 private const val GOAL_LIMIT = 500
 
-/**
- * A sheet with Cancel, a title, and an optional confirm button. It stays open while [running], and
- * [content] gets a `close` that hides it.
- */
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
 private fun SprintSheet(
@@ -122,7 +118,6 @@ private fun DurationChoice(selected: SprintDuration?, onSelect: (SprintDuration)
 @Composable
 fun StartSprintSheet(
     viewModel: SprintViewModel,
-    /** The workspace's saved duration, or null while it loads. */
     defaultDuration: SprintDuration?,
     isConnected: Boolean,
     onDismiss: () -> Unit,
@@ -131,7 +126,7 @@ fun StartSprintSheet(
     var duration by rememberSaveable { mutableStateOf<SprintDuration?>(null) }
     val running = viewModel.action.running
     SprintSheet(
-        "Start a Sprint",
+        "Start Sprint",
         running,
         onDismiss,
         confirm = { close ->
@@ -139,10 +134,8 @@ fun StartSprintSheet(
                 enabled = !running && isConnected,
                 onClick = {
                     val trimmed = goal.trim()
-                    viewModel.run(
-                        // Without a pick, the server applies the workspace's saved duration.
-                        Calls.startSprint(trimmed.ifEmpty { null }, duration)
-                    ) { started ->
+                    viewModel.run(Calls.startSprint(trimmed.ifEmpty { null }, duration)) { started
+                        ->
                         if (started) close()
                     }
                 },
@@ -208,7 +201,6 @@ fun SprintDurationSheet(
     isConnected: Boolean,
     onDismiss: () -> Unit,
 ) {
-    // Only a change is kept, so the sheet always starts from the latest saved duration.
     var selection by rememberSaveable { mutableStateOf<SprintDuration?>(null) }
     val running = viewModel.action.running
     SprintSheet(
@@ -230,22 +222,19 @@ fun SprintDurationSheet(
     ) {
         DurationChoice(selection ?: current) { selection = it }
         Text(
-            "Applied when the next Sprint starts. The active Sprint does not change.",
+            "Changes apply to the next Sprint, not the current one.",
             style = MaterialTheme.typography.bodySmall,
             color = MaterialTheme.colorScheme.onSurfaceVariant,
         )
     }
 }
 
-/** "Add focused work": pick Backlog tasks, grouped by project. */
 @Composable
 fun BacklogSheet(viewModel: SprintViewModel, isConnected: Boolean, onDismiss: () -> Unit) {
     val backlog by viewModel.backlog.state.collectAsStateWithLifecycle()
     var search by rememberSaveable { mutableStateOf("") }
     var selected by remember { mutableStateOf(emptySet<DocumentId>()) }
     val running = viewModel.action.running
-    // Drop picks that left the Backlog (planned, completed, or deleted elsewhere); search only
-    // hides rows, so it keeps them.
     LaunchedEffect(backlog) {
         (backlog as? Live.Loaded)?.value?.let { tasks ->
             selected = selected intersect tasks.map { it.id }.toSet()
@@ -323,7 +312,6 @@ fun BacklogSheet(viewModel: SprintViewModel, isConnected: Boolean, onDismiss: ()
     }
 }
 
-/** Matching Backlog tasks by project name, each in board order. */
 private fun grouped(tasks: List<TaskItem>, search: String): List<Pair<String, List<TaskItem>>> {
     val query = search.trim().lowercase()
     return tasks
@@ -335,7 +323,6 @@ private fun grouped(tasks: List<TaskItem>, search: String): List<Pair<String, Li
         .sortedBy { it.first }
 }
 
-/** Completed work in the current Sprint, then closed Sprints. */
 @Composable
 fun SprintHistorySheet(viewModel: SprintViewModel, current: CurrentSprint?, onDismiss: () -> Unit) {
     LaunchedEffect(Unit) { viewModel.runHistory() }
@@ -346,7 +333,7 @@ fun SprintHistorySheet(viewModel: SprintViewModel, current: CurrentSprint?, onDi
     SprintSheet("Sprint History", running = false, onDismiss) {
         LazyColumn(Modifier.fillMaxWidth().heightIn(max = 560.dp)) {
             if (completed.isNotEmpty()) {
-                item { SectionTitle("Completed this Sprint") }
+                item { SectionTitle("Completed This Sprint") }
                 items(completed, key = { it.id }) { TaskRow(it, showsProject = true) }
             }
             item { SectionTitle("Closed Sprints") }
@@ -376,8 +363,7 @@ fun SprintHistorySheet(viewModel: SprintViewModel, current: CurrentSprint?, onDi
                     }
                     sprint.goal?.let { Text(it, style = MaterialTheme.typography.bodyMedium) }
                     Text(
-                        if (done >= total) "All committed work completed"
-                        else "${total - done} unfinished",
+                        if (done >= total) "All done" else "${total - done} unfinished",
                         style = MaterialTheme.typography.labelMedium,
                         color = MaterialTheme.colorScheme.onSurfaceVariant,
                     )

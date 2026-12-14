@@ -32,7 +32,6 @@ import com.praveenjuge.neram.ui.common.rememberHoldingSheetState
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.launch
 
-/** Sends workspace invitations from the owning view model's [scope]. */
 class Invites(private val client: NeramClient, private val scope: CoroutineScope) {
     val action = ActionState()
 
@@ -41,7 +40,6 @@ class Invites(private val client: NeramClient, private val scope: CoroutineScope
     }
 }
 
-/** Invite someone to the workspace through Neram's server-checked invite. */
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
 fun InviteSheet(invites: Invites, isConnected: Boolean, onDismiss: () -> Unit) {
@@ -87,14 +85,12 @@ fun InviteSheet(invites: Invites, isConnected: Boolean, onDismiss: () -> Unit) {
                 modifier = Modifier.fillMaxWidth(),
             )
             Text(
-                "Invite someone to this workspace. They can view and work on every project.",
+                "Invite someone to this workspace. They can see and work on every project.",
                 style = MaterialTheme.typography.bodySmall,
                 color = MaterialTheme.colorScheme.onSurfaceVariant,
             )
-            sentTo?.let {
-                Text("Invitation sent to $it.", color = MaterialTheme.colorScheme.primary)
-            }
+            sentTo?.let { Text("Invite sent to $it.", color = MaterialTheme.colorScheme.primary) }
         }
     }
-    ActionErrorDialog(action, title = "Couldn't send the invitation")
+    ActionErrorDialog(action, title = "Couldn't Send Invite")
 }

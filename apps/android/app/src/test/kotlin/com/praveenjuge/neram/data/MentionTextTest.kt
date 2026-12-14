@@ -11,7 +11,6 @@ class MentionTextTest {
 
     @Test
     fun emojiCountsAsTwoUtf16Units() {
-        // Same body and offsets as the server fixture taskComments.list.
         assertEquals(
             listOf(Segment.Text("Thanks 👋 "), Segment.Tag(bob)),
             MentionText.segments("Thanks 👋 @Bob", listOf(bob)),
@@ -22,7 +21,6 @@ class MentionTextTest {
     fun invalidMentionsStayPlainText() {
         val outside = Mention(50.0, 3.0, "user_x", "X")
         assertEquals(listOf(Segment.Text("Hello")), MentionText.segments("Hello", listOf(outside)))
-        // Splitting the waving hand's surrogate pair isn't a valid span.
         val split = Mention(8.0, 2.0, "user_x", "X")
         assertEquals(
             listOf(Segment.Text("Thanks 👋 @Bob")),
@@ -64,14 +62,12 @@ class MentionTextTest {
                 ),
             )
         assertEquals(listOf("user_bob", "user_al", "user_bob"), mentions.map { it.subject })
-        // The emoji is two UTF-16 units, so "@Bob" starts at 3, not 2.
         assertEquals(listOf(3, 12, 22), mentions.map { it.start.toInt() })
         assertEquals(6, MentionText.segments(body, mentions).size)
     }
 
     @Test
     fun mentionsPickedOutOfTextOrderAllCount() {
-        // @Bob was picked first, then @Al inserted before it.
         val mentions =
             MentionText.mentions("@Al @Bob", listOf("user_bob" to "Bob", "user_al" to "Al"))
         assertEquals(listOf("user_al", "user_bob"), mentions.map { it.subject })

@@ -16,15 +16,6 @@ import kotlinx.serialization.json.jsonObject
 import kotlinx.serialization.json.jsonPrimitive
 import kotlinx.serialization.json.longOrNull
 
-/**
- * The signed-in account: a Convex Auth session kept in [SessionStore].
- *
- * Signing in uses the web's device approval page (`/device`) in a browser tab: [startSignIn] asks
- * the backend for a request and returns the page to open, the person approves it and picks a
- * workspace, and the page sends them back to `neram://auth`. [finishSignIn] then collects the
- * session with the secret device code, which never leaves this app. The same flow signs in the CLI;
- * see packages/convex/convex/deviceAuth.ts.
- */
 class Account(
     private val http: ConvexHttp,
     private val store: SessionStore,
@@ -34,10 +25,8 @@ class Account(
     sealed interface State {
         data object Loading : State
 
-        /** [message] explains why the last sign-in or session ended, when it did not by choice. */
         data class SignedOut(val message: String? = null) : State
 
-        /** A sign-in is open in the browser. */
         data object SigningIn : State
 
         data class SignedIn(val userKey: String, val workspaceId: String?) : State
@@ -49,13 +38,11 @@ class Account(
     private val lock = Mutex()
     private var auth = StoredAuth()
 
-    /** Reads the stored session. Call once at startup, off the main thread. */
     suspend fun load() = lock.withLock {
         auth = store.read()
         publish()
     }
 
-    /** Starts a sign-in and returns the page to open in the browser. */
     suspend fun startSignIn(): String = lock.withLock {
         val started =
             http
@@ -78,15 +65,10 @@ class Account(
         started.text("verificationUriComplete")
     }
 
-    /**
-     * Collects the session once the person has answered in the browser. Safe to call any number of
-     * times (when `neram://auth` opens the app, and whenever it returns to the foreground): while
-     * the request is unanswered, the app stays in [State.SigningIn].
-     */
     suspend fun finishSignIn() = lock.withLock {
         val deviceCode = auth.pendingDeviceCode ?: return@withLock
         if ((auth.pendingExpiresAt ?: 0) <= now()) {
-            return@withLock endSignIn("The sign-in expired. Try again.")
+            return@withLock endSignIn("Sign-in expired. Try again.")
         }
         val result =
             http
@@ -128,13 +110,11 @@ class Account(
                 publish()
             }
             "denied" -> endSignIn("Sign-in was cancelled in the browser.")
-            "expired" -> endSignIn("The sign-in expired. Try again.")
-            // "pending" or "slow_down": not answered yet.
+            "expired" -> endSignIn("Sign-in expired. Try again.")
             else -> Unit
         }
     }
 
-    /** Abandons a sign-in that is still open in the browser. */
     suspend fun cancelSignIn() = lock.withLock { endSignIn(null) }
 
     private fun endSignIn(message: String?) {
@@ -142,10 +122,6 @@ class Account(
         _state.value = auth.session?.let(::signedIn) ?: State.SignedOut(message)
     }
 
-    /**
-     * A valid access token, refreshed when it is within [REFRESH_WINDOW_MS] of expiring. Throws
-     * [NeramError.SignedOut] when there is no session or the server ended it.
-     */
     suspend fun accessToken(): String = lock.withLock {
         val session = auth.session ?: throw NeramError.SignedOut
         if (session.expiresAt - now() > REFRESH_WINDOW_MS) return@withLock session.accessToken
@@ -173,7 +149,6 @@ class Account(
         accessToken
     }
 
-    /** Remembers the workspace this session works in; the app opens it. */
     suspend fun useWorkspace(workspaceId: String?) = lock.withLock {
         val session = auth.session ?: return@withLock
         if (session.workspaceId == workspaceId) return@withLock
@@ -181,7 +156,6 @@ class Account(
         publish()
     }
 
-    /** Ends the session on the server (best effort) and forgets it here. */
     suspend fun signOut() = lock.withLock {
         val refreshToken = auth.session?.refreshToken
         save(StoredAuth())
@@ -214,10 +188,8 @@ class Account(
         State.SignedIn(session.userKey, session.workspaceId)
 
     companion object {
-        /** Refresh this long before the access token expires (tokens last a minute). */
         const val REFRESH_WINDOW_MS = 15_000L
 
-        /** The JWT's `exp`, in ms. */
         fun expiryMillis(token: String): Long? {
             val parts = token.split(".")
             if (parts.size != 3) return null

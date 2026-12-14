@@ -4,43 +4,36 @@ import kotlin.math.min
 import kotlin.math.pow
 import kotlinx.coroutines.coroutineScope
 import kotlinx.coroutines.delay
+import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
-import kotlinx.coroutines.flow.dropWhile
-import kotlinx.coroutines.flow.first
+import kotlinx.coroutines.flow.collectLatest
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.withTimeoutOrNull
 
-/**
- * Keeps Convex in step with the [Account]: which user is signed in and which workspace is active.
- * Call [update] from a single collector that cancels the previous call when the identity changes
- * (`collectLatest`).
- */
 class AppSession(private val client: NeramClient) {
     sealed interface Phase {
         data object Idle : Phase
 
         data object Activating : Phase
 
-        /**
-         * [workspaceId] is open. When not [live], it shows saved data while the app keeps trying to
-         * open it online.
-         */
         data class Ready(val userId: String, val workspaceId: String, val live: Boolean) : Phase
 
         data class Failed(val message: String) : Phase
     }
 
+    data class Identity(val userId: String?, val workspaceId: String?)
+
     private val _phase = MutableStateFlow<Phase>(Phase.Idle)
     val phase: StateFlow<Phase> = _phase.asStateFlow()
-    /** The user whose Convex session and saved data are active, if any. */
     private var userId: String? = null
 
-    suspend fun update(userId: String?, organizationId: String?) {
-        // Signed out (also on a cold start after signing out while the app was closed), or another
-        // account signed in: drop the previous user's auth and saved data. Saved data is also
-        // kept per user, so one account never reads another's.
+    suspend fun follow(identities: Flow<Identity>) {
+        identities.collectLatest { update(it.userId, it.workspaceId) }
+    }
+
+    private suspend fun update(userId: String?, workspaceId: String?) {
         if (userId == null || (this.userId != null && userId != this.userId)) {
             client.signOut()
             this.userId = null
@@ -48,18 +41,14 @@ class AppSession(private val client: NeramClient) {
         }
         if (userId == null) return
         this.userId = userId
-        if (organizationId == null) {
+        if (workspaceId == null) {
             _phase.value = Phase.Idle
             return
         }
-        if (_phase.value == Phase.Ready(userId, organizationId, live = true)) return
-        open(userId, organizationId)
+        if (_phase.value == Phase.Ready(userId, workspaceId, live = true)) return
+        open(userId, workspaceId)
     }
 
-    /**
-     * Opens the workspace online. With saved data, a slow or failed attempt shows that data
-     * instead, and the attempt repeats after a backoff or when the connection comes back.
-     */
     private suspend fun open(userId: String, workspaceId: String) {
         val saved = client.hasSavedData(userId, workspaceId)
         _phase.value = Phase.Activating
@@ -86,11 +75,7 @@ class AppSession(private val client: NeramClient) {
                 }
                 showSaved(userId, workspaceId)
                 failures += 1
-                // Wait out the backoff, or until the connection drops and comes back; an
-                // already-connected socket doesn't count, or a server outage would retry at once.
-                withTimeoutOrNull(retryDelayMs(failures)) {
-                    client.isConnected.dropWhile { it }.first { it }
-                }
+                withTimeoutOrNull(retryDelayMs(failures)) { client.awaitReconnect() }
             }
         }
     }
@@ -108,7 +93,6 @@ class AppSession(private val client: NeramClient) {
     companion object {
         const val SAVED_DATA_AFTER_MS = 3_000L
 
-        /** 2, 4, 8 … seconds, capped at 30. */
         fun retryDelayMs(failures: Int): Long =
             (min(30.0, 2.0.pow(min(failures, 5))) * 1000).toLong()
     }

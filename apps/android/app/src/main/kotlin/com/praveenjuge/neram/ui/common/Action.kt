@@ -9,14 +9,12 @@ import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.setValue
 import com.praveenjuge.neram.data.NeramError
 
-/** One user action at a time (save, archive, send): whether it's running and how it failed. */
 class ActionState {
     var running by mutableStateOf(false)
         private set
 
     var error by mutableStateOf<NeramError?>(null)
 
-    /** Runs [work], keeping its failure for [ActionErrorDialog]. Returns whether it succeeded. */
     suspend fun run(work: suspend () -> Unit): Boolean {
         running = true
         return try {
@@ -31,9 +29,8 @@ class ActionState {
     }
 }
 
-/** Shows the last failed action, if any, until dismissed. */
 @Composable
-fun ActionErrorDialog(state: ActionState, title: String = "Something went wrong") {
+fun ActionErrorDialog(state: ActionState, title: String = "Something Went Wrong") {
     val error = state.error ?: return
     AlertDialog(
         onDismissRequest = { state.error = null },
@@ -43,7 +40,6 @@ fun ActionErrorDialog(state: ActionState, title: String = "Something went wrong"
     )
 }
 
-/** A yes-or-cancel question before a destructive action. */
 @Composable
 fun ConfirmDialog(
     title: String,

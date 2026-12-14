@@ -56,17 +56,12 @@ import com.praveenjuge.vadivam.icons.Shuffle
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.launch
 
-/** What the project editor is for. */
 sealed interface EditorMode {
     data object Create : EditorMode
 
     data class Edit(val project: ProjectSummary) : EditorMode
 }
 
-/**
- * Creates, updates, and archives projects. Requests run in the owning view model's [scope], so
- * closing a sheet or leaving the screen never drops a result; [onDone] runs only on success.
- */
 class ProjectActions(private val client: NeramClient, private val scope: CoroutineScope) {
     val action = ActionState()
 
@@ -99,10 +94,6 @@ class ProjectActions(private val client: NeramClient, private val scope: Corouti
 
 private const val NAME_LIMIT = 80
 
-/**
- * Create or edit a project: name, color, and icon. Mirrors the web's NewProjectDialog and
- * EditProjectDialog. [onCreated] receives the new project's ID.
- */
 @OptIn(ExperimentalMaterial3Api::class, ExperimentalLayoutApi::class)
 @Composable
 fun ProjectEditorSheet(

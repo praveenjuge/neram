@@ -27,17 +27,12 @@ class MainActivity : ComponentActivity() {
         setContent { NeramTheme { RootScreen() } }
     }
 
-    /** Links that arrive while the app is open (the activity is single-top). */
     override fun onNewIntent(intent: Intent) {
         super.onNewIntent(intent)
         setIntent(intent)
         handle(intent)
     }
 
-    /**
-     * Coming back from the browser, by its `neram://auth` link or any other way: collect the
-     * session if the person approved the sign-in. Nothing happens unless a sign-in is open.
-     */
     override fun onResume() {
         super.onResume()
         finishSignIn()
@@ -54,7 +49,6 @@ class MainActivity : ComponentActivity() {
     }
 
     companion object {
-        /** Where the web's approval page sends the browser back to the app. */
         const val AUTH_CALLBACK = "neram://auth"
     }
 }

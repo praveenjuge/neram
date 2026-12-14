@@ -12,7 +12,6 @@
     android:label="@string/app_name"
     android:supportsRtl="true"
     android:theme="@style/Theme.Neram">
-    <!-- CrashReporting starts Sentry itself, and only when the build has a DSN. -->
     <meta-data
       android:name="io.sentry.auto-init"
       android:value="false" />
@@ -38,10 +37,6 @@
         <data android:path="/w" />
         <data android:pathPrefix="/w/" />
       </intent-filter>
-      <!--
-        The web's sign-in page sends the browser back here (neram://auth) once the person approves
-        or denies. The link carries no secret: the app collects its session with its own code.
-      -->
       <intent-filter>
         <action android:name="android.intent.action.VIEW" />
         <category android:name="android.intent.category.DEFAULT" />

@@ -37,7 +37,6 @@ import dagger.hilt.android.lifecycle.HiltViewModel
 import javax.inject.Inject
 import kotlinx.coroutines.launch
 
-/** The top bar's workspace switcher and account menu, in place of the web's shell. */
 @HiltViewModel
 class WorkspaceMenuViewModel
 @Inject
@@ -46,12 +45,10 @@ constructor(private val account: Account, private val client: NeramClient) : Vie
     val me = LiveQuery(viewModelScope) { client.observe(Queries.me) }
     val action = ActionState()
 
-    /** Opens [organizationId]; the app reopens on it. */
     fun switchTo(organizationId: String) {
         viewModelScope.launch { account.useWorkspace(organizationId) }
     }
 
-    /** Creates a workspace and opens it. */
     suspend fun create(name: String) = action.run {
         val created = client.run(Calls.createWorkspace(name.trim()))
         account.useWorkspace(created.organizationId)
@@ -62,7 +59,6 @@ constructor(private val account: Account, private val client: NeramClient) : Vie
     }
 }
 
-/** The active workspace's mark; opens the list of workspaces. */
 @Composable
 fun WorkspaceSwitcher(viewModel: WorkspaceMenuViewModel = hiltViewModel()) {
     val workspaces by viewModel.workspaces.state.collectAsStateWithLifecycle()
@@ -95,7 +91,7 @@ fun WorkspaceSwitcher(viewModel: WorkspaceMenuViewModel = hiltViewModel()) {
         }
         if (list.isNotEmpty()) HorizontalDivider()
         DropdownMenuItem(
-            text = { Text("New workspace") },
+            text = { Text("New Workspace") },
             leadingIcon = { Icon(VadivamIcons.Plus, contentDescription = null) },
             onClick = {
                 open = false
@@ -113,7 +109,7 @@ private fun CreateWorkspaceDialog(viewModel: WorkspaceMenuViewModel, onDismiss: 
     val busy = viewModel.action.running
     AlertDialog(
         onDismissRequest = onDismiss,
-        title = { Text("New workspace") },
+        title = { Text("New Workspace") },
         text = {
             Column {
                 OutlinedTextField(
@@ -143,7 +139,6 @@ private fun CreateWorkspaceDialog(viewModel: WorkspaceMenuViewModel, onDismiss: 
     )
 }
 
-/** The signed-in person; offers sign-out. */
 @Composable
 fun AccountButton(viewModel: WorkspaceMenuViewModel = hiltViewModel()) {
     val me by viewModel.me.state.collectAsStateWithLifecycle()
@@ -159,7 +154,7 @@ fun AccountButton(viewModel: WorkspaceMenuViewModel = hiltViewModel()) {
             HorizontalDivider()
         }
         DropdownMenuItem(
-            text = { Text("Sign out") },
+            text = { Text("Sign Out") },
             leadingIcon = { Icon(VadivamIcons.LogOut, contentDescription = null) },
             onClick = {
                 open = false

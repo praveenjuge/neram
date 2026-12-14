@@ -28,7 +28,6 @@ class AccountTest {
         override fun open(sealed: ByteArray) = sealed
     }
 
-    /** Answers Convex HTTP calls from a table of functions, recording each request. */
     private class FakeServer(val answer: (String, JsonObject, String?) -> String) :
         ConvexHttp("https://example.convex.cloud") {
         val calls = mutableListOf<String>()
@@ -92,7 +91,6 @@ class AccountTest {
         assertEquals("https://neram.example/device?code=BCDF-GHJK", account.startSignIn())
         assertEquals(Account.State.SigningIn, account.state.value)
 
-        // Back in the app before approving: still waiting.
         account.finishSignIn()
         assertEquals(Account.State.SigningIn, account.state.value)
 
@@ -103,11 +101,9 @@ class AccountTest {
             )
         account.finishSignIn()
         assertEquals(Account.State.SignedIn("user_1", "org_1"), account.state.value)
-        // The callback and onResume both arrive; the second has nothing to collect.
         account.finishSignIn()
         assertEquals(1, server.calls.count { it == "users:me" })
 
-        // A restart reads the same session.
         val again = account(server, store)
         again.load()
         assertEquals(Account.State.SignedIn("user_1", "org_1"), again.state.value)
@@ -161,11 +157,9 @@ class AccountTest {
         val account = account(server, store)
         account.load()
 
-        // 10 seconds left: inside the refresh window.
         assertEquals(jwt(3000), account.accessToken())
         assertEquals("r2", store.read().session?.refreshToken)
         assertEquals(3_000_000L, store.read().session?.expiresAt)
-        // Fresh now: no second refresh.
         account.accessToken()
         assertEquals(1, server.calls.count { it == "auth:refreshSession" })
 

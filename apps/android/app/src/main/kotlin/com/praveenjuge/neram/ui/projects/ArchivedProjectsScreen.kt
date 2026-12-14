@@ -69,7 +69,6 @@ class ArchivedProjectsViewModel @Inject constructor(private val client: NeramCli
     }
 }
 
-/** Archived projects (admins only): unarchive or permanently delete. */
 @Composable
 fun ArchivedProjectsScreen(
     onBack: () -> Unit,
@@ -86,7 +85,7 @@ fun ArchivedProjectsScreen(
             error != null && state.items.isEmpty() ->
                 Message(
                     padding,
-                    "Couldn't load archived projects",
+                    "Couldn't Load Archived Projects",
                     error.message ?: "Something went wrong.",
                     viewModel::retry,
                 )
@@ -95,11 +94,7 @@ fun ArchivedProjectsScreen(
                     CircularProgressIndicator()
                 }
             state.items.isEmpty() ->
-                Message(
-                    padding,
-                    "No archived projects",
-                    "Archive a project from its menu to tuck it away here.",
-                )
+                Message(padding, "No Archived Projects", "Projects you archive show up here.")
             else ->
                 LazyColumn(contentPadding = padding) {
                     items(state.items, key = { it.id }) { project ->
@@ -150,7 +145,11 @@ fun ArchivedProjectsScreen(
                             Text(project.name)
                         }
                     }
-                    pageFooter(state, viewModel::loadMore, "More archived projects load online.")
+                    pageFooter(
+                        state,
+                        viewModel::loadMore,
+                        "More archived projects load when you're back online.",
+                    )
                 }
         }
     }
@@ -158,8 +157,7 @@ fun ArchivedProjectsScreen(
     deleting?.let { project ->
         ConfirmDialog(
             title = "Delete ${project.name}?",
-            message =
-                "This permanently deletes the project and all of its tasks. This can't be undone.",
+            message = "This deletes the project and its tasks for good.",
             confirmLabel = "Delete Project",
             onConfirm = { scope.launch { viewModel.delete(project) } },
             onDismiss = { deleting = null },

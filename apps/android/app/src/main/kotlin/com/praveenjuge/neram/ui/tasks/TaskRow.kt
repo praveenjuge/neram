@@ -46,10 +46,6 @@ val TaskStatus.icon: ImageVector
             TaskStatus.Done -> VadivamIcons.CircleCheck
         }
 
-/**
- * One task line: status, title, due date, project (on cross-project lists), subtask and comment
- * counts, and the assignee. Mirrors the web's TaskItem.
- */
 @Composable
 fun TaskRow(
     task: TaskItem,
@@ -83,7 +79,6 @@ fun TaskRow(
     }
 }
 
-/** A status as an icon, highlighted when done. */
 @Composable
 fun StatusIcon(status: TaskStatus, description: String = status.label) {
     Icon(
@@ -140,10 +135,6 @@ private fun RowScope.MetaLabel(icon: ImageVector, text: String, tint: Color = Co
     }
 }
 
-/**
- * Connected toggle buttons for picking a status, one per entry in [statuses]. [label] can add
- * counts; [itemModifier] lets a board make each button a drop target.
- */
 @Composable
 fun StatusPicker(
     selected: TaskStatus,
@@ -155,7 +146,6 @@ fun StatusPicker(
     itemModifier: @Composable (TaskStatus) -> Modifier = { Modifier },
 ) = ChoiceButtons(statuses, selected, onSelect, modifier, enabled, label, itemModifier)
 
-/** Connected toggle buttons for a single choice, the Expressive take on a segmented control. */
 @OptIn(ExperimentalMaterial3ExpressiveApi::class)
 @Composable
 fun <T> ChoiceButtons(

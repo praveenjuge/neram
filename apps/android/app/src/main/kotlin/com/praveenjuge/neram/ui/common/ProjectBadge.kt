@@ -11,7 +11,6 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 
-/** A project's icon on a tint of its color, like the web's icon box. */
 @Composable
 fun ProjectBadge(icon: String?, color: String?, size: Dp = 36.dp) {
     val tint = ProjectStyle.color(color).color

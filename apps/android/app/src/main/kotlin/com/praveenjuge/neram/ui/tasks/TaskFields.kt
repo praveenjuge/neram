@@ -46,12 +46,6 @@ import java.time.Instant
 import java.time.LocalDate
 import java.time.ZoneOffset
 
-/*
- * The fields of the one task layout. Creating a task (NewTaskSheet) and opening one (TaskScreen)
- * show the same plain title and description, then Project, Status (open tasks only), Assignee and
- * Due date in that order, like the web's shared task dialog.
- */
-
 @Composable
 private fun plainFieldColors() =
     TextFieldDefaults.colors(
@@ -63,7 +57,6 @@ private fun plainFieldColors() =
         disabledIndicatorColor = Color.Transparent,
     )
 
-/** The task's title: large, borderless, wrapping. Enter means done. */
 @Composable
 fun TaskTitleField(
     value: String,
@@ -86,7 +79,6 @@ fun TaskTitleField(
     )
 }
 
-/** The task's description: borderless, growing with its text. */
 @Composable
 fun TaskDescriptionField(
     value: String,
@@ -106,7 +98,6 @@ fun TaskDescriptionField(
     )
 }
 
-/** A read-only field that opens a menu of [options] (key to label). */
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
 private fun MenuField(
@@ -160,12 +151,10 @@ fun ProjectPicker(
     modifier: Modifier = Modifier,
     allowsNone: Boolean = false,
 ) {
-    // With allowsNone, a new task can skip the project ("" here) and go to the Inbox.
     val none = if (allowsNone) listOf("" to "None") else emptyList()
     MenuField(
         label = "Project",
-        value =
-            projects.firstOrNull { it.id == selected }?.name ?: if (allowsNone) "None" else "",
+        value = projects.firstOrNull { it.id == selected }?.name ?: if (allowsNone) "None" else "",
         options = none + projects.map { it.id to it.name },
         onSelect = onSelect,
         enabled = enabled,
@@ -177,7 +166,6 @@ fun ProjectPicker(
     )
 }
 
-/** "Unassigned" plus every member, marking the current user "(you)". An empty key unassigns. */
 @Composable
 fun AssigneePicker(
     selected: String,
@@ -203,7 +191,6 @@ fun AssigneePicker(
     )
 }
 
-/** A due date that can be added, changed, or removed. `null` means no due date. */
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
 fun DueDateField(

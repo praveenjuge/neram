@@ -29,10 +29,6 @@ import com.praveenjuge.neram.data.PagedQuery
 import com.praveenjuge.vadivam.VadivamIcons
 import com.praveenjuge.vadivam.icons.ArrowLeft
 
-/**
- * A top-level screen: title, workspace switcher, and the account button, like the web's shell.
- * [actions] go before the account button.
- */
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
 fun TopLevelScreen(
@@ -55,7 +51,6 @@ fun TopLevelScreen(
     )
 }
 
-/** A pushed screen with a back button. */
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
 fun DetailScreen(
@@ -80,10 +75,6 @@ fun DetailScreen(
     )
 }
 
-/**
- * The end of a paged list: requests the next page when it scrolls into view, and explains when only
- * saved pages are available offline.
- */
 fun <T> LazyListScope.pageFooter(
     state: PagedQuery.State<T>,
     loadMore: () -> Unit,
@@ -114,7 +105,6 @@ fun <T> LazyListScope.pageFooter(
     }
 }
 
-/** Loading, error, and loaded states for a [Live] value. */
 @Composable
 fun <T> LiveContent(
     live: Live<T>,
@@ -130,7 +120,7 @@ fun <T> LiveContent(
         is Live.Failed ->
             Message(
                 padding,
-                "Couldn't load this",
+                "Couldn't Load",
                 live.error.message ?: "Something went wrong.",
                 onRetry,
             )
@@ -138,7 +128,6 @@ fun <T> LiveContent(
     }
 }
 
-/** A centered title and explanation, for empty and error states, with Try Again for errors. */
 @Composable
 fun Message(padding: PaddingValues, title: String, body: String, onRetry: (() -> Unit)? = null) {
     Box(Modifier.fillMaxSize().padding(padding).padding(24.dp), Alignment.Center) {

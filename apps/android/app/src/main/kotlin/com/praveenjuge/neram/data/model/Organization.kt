@@ -39,7 +39,6 @@ data class Member(
     val imageUrl: String? = null,
 )
 
-/** Default length for new Sprints: 1, 2, or 4 weeks (a number), or `"open"`. */
 @Serializable(with = SprintDuration.Serializer::class)
 enum class SprintDuration(val label: String) {
     OneWeek("1 week"),
@@ -47,7 +46,6 @@ enum class SprintDuration(val label: String) {
     FourWeeks("4 weeks"),
     Open("No fixed end");
 
-    /** The server's value: weeks as a number, or `"open"`. */
     val wire: JsonPrimitive
         get() =
             when (this) {
@@ -80,7 +78,6 @@ enum class SprintDuration(val label: String) {
 
 @Serializable data class OrganizationSettings(val sprintDuration: SprintDuration)
 
-/** `organizations:current`: the active workspace and the caller's membership. */
 @Serializable
 data class CurrentOrganization(
     val organization: Organization,
@@ -91,20 +88,15 @@ data class CurrentOrganization(
         get() = membership.role == OrganizationRole.Admin
 }
 
-/** `workspaces:listMine`: a workspace the user belongs to. */
 @Serializable
 data class WorkspaceSummary(
     val organizationId: String,
     val slug: String,
     val name: String,
     val role: OrganizationRole,
-    /** Whether this session works in it. */
     val active: Boolean,
 )
 
-/** `workspaces:create` result. */
 @Serializable data class CreatedWorkspace(val organizationId: String, val slug: String)
 
-/** `users:me` */
-@Serializable
-data class Me(val userKey: String, val email: String? = null)
+@Serializable data class Me(val userKey: String, val email: String? = null)

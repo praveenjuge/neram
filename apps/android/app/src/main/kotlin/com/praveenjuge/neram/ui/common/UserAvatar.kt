@@ -15,7 +15,6 @@ import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import com.praveenjuge.neram.data.initials
 
-/** Initials in a muted circle, like the web's UserAvatar. */
 @Composable
 fun UserAvatar(name: String, modifier: Modifier = Modifier, size: Dp = 24.dp) {
     Box(

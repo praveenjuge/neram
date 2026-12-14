@@ -66,7 +66,6 @@ class HomeViewModel @Inject constructor(val client: NeramClient) : ViewModel() {
     val invites = Invites(client, viewModelScope)
 }
 
-/** The dashboard: every active project, newest activity first. */
 @Composable
 fun HomeScreen(
     onOpenProject: (String) -> Unit,
@@ -100,9 +99,9 @@ fun HomeScreen(
                     verticalArrangement = Arrangement.spacedBy(12.dp, Alignment.CenterVertically),
                     horizontalAlignment = Alignment.CenterHorizontally,
                 ) {
-                    Text("No projects yet", style = MaterialTheme.typography.titleMedium)
+                    Text("No Projects", style = MaterialTheme.typography.titleMedium)
                     Text(
-                        "Create your first project to open a kanban board.",
+                        "Create a project to start adding tasks.",
                         textAlign = TextAlign.Center,
                         color = MaterialTheme.colorScheme.onSurfaceVariant,
                     )
@@ -149,8 +148,7 @@ fun HomeScreen(
             onDismiss = { archiving = null },
         )
     }
-    // The editor shows its own failures; archiving from the list shows them here.
-    if (editor == null) ActionErrorDialog(viewModel.actions.action, "Couldn't archive the project")
+    if (editor == null) ActionErrorDialog(viewModel.actions.action, "Couldn't Archive Project")
 }
 
 @Composable
@@ -200,7 +198,6 @@ private fun AddMenu(
     }
 }
 
-/** A project with its counts; long-press for Edit and (admins) Archive. */
 @OptIn(ExperimentalFoundationApi::class)
 @Composable
 private fun ProjectRow(
@@ -216,7 +213,6 @@ private fun ProjectRow(
             modifier = Modifier.combinedClickable(onClick = onOpen, onLongClick = { menu = true }),
             leadingContent = { ProjectBadge(project.icon, project.color) },
             trailingContent = {
-                // One open count, shown only when there is open work.
                 val open = (project.todoCount + project.inProgressCount).toInt()
                 if (open > 0) {
                     Text(

@@ -18,35 +18,29 @@ import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.launch
 
+private const val UNCONFIRMED_MOVE_SHOWN_MS = 5_000L
+
 /**
  * Moves tasks between statuses and positions. Keeps each move visible until the live query confirms
  * it (the native SDK has no optimistic updates) and asks before marking a task Done while it has
  * open subtasks. Owned by a view model; call from the main thread.
  */
 class TaskMoves(private val client: NeramClient, private val scope: CoroutineScope) {
-    /** Compared by identity, so a newer move of the same task is never cleared by an older one. */
     private class Pending(val status: TaskStatus, val position: Double?) {
-        /**
-         * Where to show the task meanwhile. Without a position the server appends at the current
-         * time in milliseconds (`tasks:move`), so show it there too.
-         */
         val shownPosition = position ?: System.currentTimeMillis().toDouble()
     }
 
-    /** A Done move the server refused because subtasks are still open. */
     data class IncompleteMove(val task: TaskItem, val position: Double?, val unfinished: Int)
 
     private val pending = mutableStateMapOf<DocumentId, Pending>()
     var incomplete by mutableStateOf<IncompleteMove?>(null)
     val action = ActionState()
 
-    /** [tasks] with in-flight moves applied. */
     fun apply(tasks: List<TaskItem>): List<TaskItem> = tasks.map { task ->
         val move = pending[task.id] ?: return@map task
         task.copy(status = move.status, position = move.shownPosition)
     }
 
-    /** Drops moves the live query now reflects. Call when the tasks change. */
     fun reconcile(tasks: List<TaskItem>) {
         for (task in tasks) {
             val move = pending[task.id] ?: continue
@@ -81,25 +75,22 @@ class TaskMoves(private val client: NeramClient, private val scope: CoroutineSco
                 }
                 return@launch
             }
-            // reconcile() normally clears this as soon as the subscription catches up; stop
-            // overriding regardless if someone else moved the task again.
-            delay(5_000)
+            delay(UNCONFIRMED_MOVE_SHOWN_MS)
             if (pending[task.id] === move) pending.remove(task.id)
         }
     }
 }
 
-/** The confirmation the web shows as "N subtasks still open", plus move failures. */
 @Composable
 fun TaskMoveDialogs(moves: TaskMoves) {
     moves.incomplete?.let { move ->
         ConfirmDialog(
             title = "${move.unfinished} subtask${if (move.unfinished == 1) "" else "s"} still open",
-            message = "Marking a task Done normally requires all of its subtasks to be finished.",
+            message = "Move this task to Done anyway?",
             confirmLabel = "Move Anyway",
             onConfirm = { moves.move(move.task, TaskStatus.Done, move.position, confirmed = true) },
             onDismiss = { moves.incomplete = null },
         )
     }
-    ActionErrorDialog(moves.action, "Couldn't move that task")
+    ActionErrorDialog(moves.action, "Couldn't Move Task")
 }

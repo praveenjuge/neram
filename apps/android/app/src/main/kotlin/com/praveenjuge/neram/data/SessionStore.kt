@@ -10,35 +10,28 @@ import javax.crypto.SecretKey
 import javax.crypto.spec.GCMParameterSpec
 import kotlinx.serialization.Serializable
 
-/** A signed-in Convex Auth session. [expiresAt] is when [accessToken] expires, in ms. */
 @Serializable
 data class StoredSession(
     val accessToken: String,
     val refreshToken: String,
     val expiresAt: Long,
-    /** The member id the backend uses for this user (`users:me`'s `userKey`). */
     val userKey: String,
-    /** The workspace this session works in; null until one is chosen. */
     val workspaceId: String? = null,
 )
 
-/** What survives a restart: the session, or a sign-in still waiting in the browser. */
 @Serializable
 data class StoredAuth(
     val session: StoredSession? = null,
-    /** The secret code of a sign-in started in the browser, collected when the app returns. */
     val pendingDeviceCode: String? = null,
     val pendingExpiresAt: Long? = null,
 )
 
-/** Encrypts bytes at rest. */
 interface SecretBox {
     fun seal(plain: ByteArray): ByteArray
 
     fun open(sealed: ByteArray): ByteArray
 }
 
-/** AES-GCM with a key that lives in the Android Keystore and never leaves it. */
 class KeystoreBox(private val alias: String = "neram-session") : SecretBox {
     private fun key(): SecretKey {
         val store = KeyStore.getInstance("AndroidKeyStore").apply { load(null) }
@@ -81,7 +74,6 @@ class KeystoreBox(private val alias: String = "neram-session") : SecretBox {
     }
 }
 
-/** Keeps [StoredAuth] in one encrypted file. A file that can't be read counts as signed out. */
 class SessionStore(private val file: File, private val box: SecretBox = KeystoreBox()) {
     @Synchronized
     fun read(): StoredAuth = runCatching {

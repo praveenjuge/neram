@@ -42,13 +42,10 @@ import kotlinx.serialization.json.JsonPrimitive
  */
 typealias Args = Map<String, Any?>
 
-/** A typed reference to a Convex query and its arguments. */
 class Query<T>(val name: String, val args: Args, val serializer: KSerializer<T>) {
-    /** Identifies this exact query and arguments, e.g. for the offline cache. */
     val key: String = name + canonical(args)
 }
 
-/** A typed reference to a Convex mutation or action and its arguments. */
 class Call<T>(val name: String, val kind: Kind, val args: Args, val serializer: KSerializer<T>) {
     enum class Kind {
         Mutation,
@@ -56,7 +53,6 @@ class Call<T>(val name: String, val kind: Kind, val args: Args, val serializer: 
     }
 }
 
-/** `paginationOpts` for Convex paginated queries. */
 data class PageRequest(
     val numItems: Int,
     val cursor: String? = null,
@@ -70,7 +66,6 @@ data class PageRequest(
         }
 }
 
-/** Decodes a Convex `null` result, for functions that return nothing. */
 object NoResult : KSerializer<Unit> {
     override val descriptor: SerialDescriptor = JsonElement.serializer().descriptor
 
@@ -83,18 +78,12 @@ object NoResult : KSerializer<Unit> {
     }
 }
 
-/**
- * Every Convex query the app reads. Names and arguments mirror packages/convex/convex; result
- * shapes are pinned by packages/convex/fixtures.
- */
 object Queries {
     val currentOrganization =
         Query("organizations:current", emptyMap(), CurrentOrganization.serializer())
 
-    /** The signed-in user's name and email. */
     val me = Query("users:me", emptyMap(), Me.serializer().nullable)
 
-    /** Every workspace the user belongs to; `active` marks this session's. */
     val myWorkspaces =
         Query("workspaces:listMine", emptyMap(), ListSerializer(WorkspaceSummary.serializer()))
 
@@ -182,7 +171,6 @@ object Queries {
         )
 }
 
-/** Every Convex mutation and action the app calls. */
 object Calls {
     private fun mutation(name: String, args: Args = emptyMap()) =
         Call(name, Call.Kind.Mutation, args, NoResult)
@@ -190,28 +178,18 @@ object Calls {
     private fun <T> mutation(name: String, args: Args, serializer: KSerializer<T>) =
         Call(name, Call.Kind.Mutation, args, serializer)
 
-    // Workspace
-
-    /**
-     * Makes [organizationId] the workspace this session works in. Run when a workspace opens,
-     * before any query, so the server and the app agree on it.
-     */
     fun setActiveWorkspace(organizationId: String) =
         mutation("workspaces:setActive", mapOf("organizationId" to organizationId))
 
-    /** Creates a workspace and makes it this session's. */
     fun createWorkspace(name: String) =
         mutation("workspaces:create", mapOf("name" to name), CreatedWorkspace.serializer())
 
-    /** Emails an invitation; returns its id. */
     fun invite(email: String, role: OrganizationRole = OrganizationRole.Member) =
         mutation(
             "workspaces:invite",
             mapOf("email" to email, "role" to role.wire),
             String.serializer(),
         )
-
-    // Projects
 
     fun createProject(name: String, icon: String?, color: String?) =
         mutation(
@@ -249,9 +227,6 @@ object Calls {
     fun removeProject(projectId: DocumentId) =
         mutation("projects:remove", mapOf("projectId" to projectId))
 
-    // Tasks
-
-    /** Without a project, the task goes to the workspace's Inbox. */
     fun createTask(
         projectId: DocumentId?,
         title: String,
@@ -271,11 +246,6 @@ object Calls {
             String.serializer(),
         )
 
-    /**
-     * Fields left out are untouched. Pass the value the user started editing from as `expected…` so
-     * a newer edit by someone else returns `EDIT_CONFLICT` instead of being overwritten. For the
-     * description, [ExpectedDescription.Empty] means it was empty.
-     */
     fun updateTask(
         taskId: DocumentId,
         title: String? = null,
@@ -338,8 +308,6 @@ object Calls {
             RemovedTask.serializer(),
         )
 
-    // Subtasks
-
     fun createSubtask(taskId: DocumentId, title: String) =
         mutation(
             "subtasks:create",
@@ -355,8 +323,6 @@ object Calls {
 
     fun removeSubtask(subtaskId: DocumentId) =
         mutation("subtasks:remove", mapOf("subtaskId" to subtaskId))
-
-    // Comments
 
     fun createComment(taskId: DocumentId, body: String, mentions: List<Mention>) =
         mutation(
@@ -381,8 +347,6 @@ object Calls {
     fun removeComment(commentId: DocumentId) =
         mutation("taskComments:remove", mapOf("commentId" to commentId))
 
-    // Sprints
-
     fun startSprint(goal: String? = null, duration: SprintDuration? = null) =
         mutation(
             "sprints:start",
@@ -399,7 +363,6 @@ object Calls {
     fun returnToBacklog(taskIds: List<DocumentId>) =
         mutation("sprints:remove", mapOf("taskIds" to taskIds))
 
-    /** `null` clears the goal. */
     fun updateSprintGoal(goal: String?) =
         mutation("sprints:updateGoal", buildMap { if (goal != null) put("goal", goal) })
 
@@ -437,7 +400,6 @@ private val List<Mention>.arg: List<Args>
         )
     }
 
-/** Stable JSON for [args], with sorted keys, used as a cache key. */
 internal fun canonical(args: Args): String = toJson(args).toString()
 
 private fun toJson(value: Any?): JsonElement =

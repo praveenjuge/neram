@@ -16,13 +16,10 @@ android {
         applicationId = "com.praveenjuge.neram"
         minSdk = 35
         targetSdk = 37
-        // The release lane passes the next Play version code; local builds use 1.
         versionCode = providers.gradleProperty("versionCode").map(String::toInt).getOrElse(1)
         versionName = "1.0.0"
     }
 
-    // The Play upload key, from the environment (the release workflow writes the keystore from a
-    // secret). Without it, release builds are unsigned, which is fine for local checks.
     val uploadKeystore =
         providers.environmentVariable("ANDROID_UPLOAD_KEYSTORE").orNull?.takeIf { it.isNotBlank() }
     signingConfigs {
@@ -37,7 +34,6 @@ android {
     }
 
     buildTypes {
-        // Public values only: Convex deployment URLs.
         debug {
             applicationIdSuffix = ".debug"
             buildConfigField(
@@ -45,7 +41,6 @@ android {
                 "CONVEX_URL",
                 "\"https://energized-guineapig-888.convex.cloud\"",
             )
-            // Debug builds don't report crashes.
             buildConfigField("String", "SENTRY_DSN", "\"\"")
         }
         release {
@@ -57,7 +52,6 @@ android {
                 "proguard-rules.pro",
             )
             buildConfigField("String", "CONVEX_URL", "\"https://impartial-clam-554.convex.cloud\"")
-            // teakvault/neram-android. A DSN only lets a client send events, so it's safe to ship.
             buildConfigField(
                 "String",
                 "SENTRY_DSN",
@@ -78,8 +72,6 @@ kotlin { jvmToolchain(21) }
 
 ktfmt { kotlinLangStyle() }
 
-// Crash reports only, like the Apple app: no tracing instrumentation or source context. R8 mapping
-// files upload when SENTRY_AUTH_TOKEN is set (the release workflow), so stack traces read clearly.
 sentry {
     org = "teakvault"
     projectName = "neram-android"

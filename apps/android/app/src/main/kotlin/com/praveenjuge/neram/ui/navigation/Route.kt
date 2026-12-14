@@ -18,6 +18,5 @@ sealed interface Route : NavKey {
 
     @Serializable data object Archived : Route
 
-    /** [commentId] opens the task at that comment's thread. */
     @Serializable data class Task(val id: String, val commentId: String? = null) : Route
 }

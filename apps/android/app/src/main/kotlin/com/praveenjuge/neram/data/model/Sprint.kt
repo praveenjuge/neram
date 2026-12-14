@@ -29,10 +29,6 @@ data class Sprint(
         @SerialName("closed") Closed,
     }
 
-    /**
-     * `MMM d – MMM d, yyyy`, or `Started MMM d, yyyy` with no fixed end. Mirrors `dateRange` in
-     * apps/web/src/components/sprints/shared.tsx.
-     */
     fun dateRange(zone: ZoneId = ZoneId.systemDefault()): String {
         val start = convexInstant(startsAt).atZone(zone)
         val end = endsAt?.let { convexInstant(it).atZone(zone) }
@@ -40,7 +36,6 @@ data class Sprint(
         else "${start.format(shortDate)} – ${end.format(fullDate)}"
     }
 
-    /** "N days remaining", "Ends today", or "No fixed end date". */
     fun remaining(now: Instant = Instant.now(), zone: ZoneId = ZoneId.systemDefault()): String {
         val end = endsAt ?: return "No fixed end date"
         val days =
@@ -57,5 +52,4 @@ data class Sprint(
     }
 }
 
-/** `sprints:current`: the open Sprint and its focused tasks. */
 @Serializable data class CurrentSprint(val sprint: Sprint, val tasks: List<TaskItem>)

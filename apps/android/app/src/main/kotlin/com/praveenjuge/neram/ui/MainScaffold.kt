@@ -55,16 +55,11 @@ private enum class Section(val label: String, val icon: ImageVector, val root: R
     Activity("Activity", VadivamIcons.Activity, Route.Activity),
 }
 
-/**
- * Bottom bar on phones, rail on tablets and unfolded foldables, drawer on wide screens. Each tab
- * keeps its own back stack.
- */
 @Composable
 fun MainScaffold(isConnected: Boolean, links: DeepLinkRouter, workspaceId: String) {
     var selected by rememberSaveable { mutableStateOf(Section.Tasks) }
     val stacks = Section.entries.associateWith { rememberNavBackStack(it.root) }
 
-    // Opens an App Link for this workspace: picks its tab and builds that tab's stack.
     val pending by links.pending.collectAsStateWithLifecycle()
     val slugs by links.slugs.collectAsStateWithLifecycle()
     LaunchedEffect(pending, workspaceId, slugs) {
@@ -84,7 +79,6 @@ fun MainScaffold(isConnected: Boolean, links: DeepLinkRouter, workspaceId: Strin
                 item(
                     selected = selected == section,
                     onClick = {
-                        // Tapping the current tab again returns to its first screen.
                         if (section == selected) stacks.getValue(section).popToRoot()
                         selected = section
                     },
@@ -97,7 +91,7 @@ fun MainScaffold(isConnected: Boolean, links: DeepLinkRouter, workspaceId: Strin
         Column {
             if (!isConnected) {
                 Text(
-                    "Offline. Showing saved data; changes are paused.",
+                    "You're offline. You can see saved data, but changes are paused.",
                     style = MaterialTheme.typography.labelLarge,
                     textAlign = TextAlign.Center,
                     modifier =
@@ -107,7 +101,6 @@ fun MainScaffold(isConnected: Boolean, links: DeepLinkRouter, workspaceId: Strin
                             .padding(vertical = 6.dp),
                 )
             }
-            // The banner already sits below the status bar, so the screen mustn't pad for it again.
             Box(
                 if (isConnected) Modifier else Modifier.consumeWindowInsets(WindowInsets.statusBars)
             ) {
@@ -119,7 +112,6 @@ fun MainScaffold(isConnected: Boolean, links: DeepLinkRouter, workspaceId: Strin
     }
 }
 
-/** One tab's back stack. Pushed screens get their own view models, cleared when popped. */
 @Composable
 private fun TabContent(stack: NavBackStack<NavKey>) {
     val back: () -> Unit = { if (stack.size > 1) stack.removeLastOrNull() }
@@ -161,7 +153,6 @@ private fun TabContent(stack: NavBackStack<NavKey>) {
     )
 }
 
-/** The tab a link opens and the screens to push on its root. */
 private fun DeepLink.Destination.screens(): Pair<Section, List<Route>> =
     when (this) {
         DeepLink.Destination.Dashboard -> Section.Home to emptyList()

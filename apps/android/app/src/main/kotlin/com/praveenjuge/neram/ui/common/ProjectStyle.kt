@@ -145,17 +145,11 @@ import com.praveenjuge.vadivam.icons.Wine
 import com.praveenjuge.vadivam.icons.Wrench
 import com.praveenjuge.vadivam.icons.Zap
 
-/**
- * Project icons and colors. Keys are the web's stable identifiers stored in Convex
- * (apps/web/src/lib/project-icons.ts and project-colors.ts); each icon maps to the closest Material
- * icon. Unknown keys fall back to the defaults, as on the web.
- */
 object ProjectStyle {
     const val DEFAULT_ICON = "folder-kanban"
     const val DEFAULT_COLOR = "slate"
 
     data class Icon(val key: String, val vector: ImageVector) {
-        /** Search label, matching the web picker: hyphens become spaces. */
         val label: String
             get() = key.replace('-', ' ')
     }
@@ -168,7 +162,6 @@ object ProjectStyle {
             get() = key.replaceFirstChar { it.uppercase() }
     }
 
-    /** Tailwind 500 shades, opaque. */
     private val colorTable =
         listOf(
             "slate" to 0xFF64748B,
@@ -197,7 +190,6 @@ object ProjectStyle {
 
     private val iconTable =
         listOf(
-            // Boards & planning
             "folder-kanban" to VadivamIcons.FolderKanban,
             "list-checks" to VadivamIcons.ListChecks,
             "layout-grid" to VadivamIcons.LayoutGrid,
@@ -220,7 +212,6 @@ object ProjectStyle {
             "bookmark" to VadivamIcons.Bookmark,
             "target" to VadivamIcons.Target,
             "briefcase" to VadivamIcons.Briefcase,
-            // Goals & energy
             "rocket" to VadivamIcons.Rocket,
             "star" to VadivamIcons.Star,
             "sparkles" to VadivamIcons.Sparkles,
@@ -237,7 +228,6 @@ object ProjectStyle {
             "smile" to VadivamIcons.FaceSlightlySmiling,
             "lightbulb" to VadivamIcons.Lightbulb,
             "compass" to VadivamIcons.Compass,
-            // Engineering
             "code" to VadivamIcons.Code,
             "terminal" to VadivamIcons.Terminal,
             "binary" to VadivamIcons.Binary,
@@ -259,7 +249,6 @@ object ProjectStyle {
             "wrench" to VadivamIcons.Wrench,
             "key" to VadivamIcons.Key,
             "lock" to VadivamIcons.Lock,
-            // Design & media
             "pen-tool" to VadivamIcons.PenTool,
             "pencil" to VadivamIcons.Pencil,
             "brush" to VadivamIcons.Brush,
@@ -276,7 +265,6 @@ object ProjectStyle {
             "mic" to VadivamIcons.Mic,
             "music" to VadivamIcons.EighthNotes,
             "headphones" to VadivamIcons.Headphones,
-            // Communication & people
             "mail" to VadivamIcons.Mail,
             "message-square" to VadivamIcons.MessageSquare,
             "message-circle" to VadivamIcons.MessageCircle,
@@ -289,7 +277,6 @@ object ProjectStyle {
             "user" to VadivamIcons.User,
             "book-open" to VadivamIcons.BookOpen,
             "graduation-cap" to VadivamIcons.GraduationCap,
-            // Places & weather
             "globe" to VadivamIcons.Globe,
             "map" to VadivamIcons.Map,
             "map-pin" to VadivamIcons.MapPin,
@@ -304,7 +291,6 @@ object ProjectStyle {
             "snowflake" to VadivamIcons.Snowflake,
             "wind" to VadivamIcons.Wind,
             "umbrella" to VadivamIcons.Umbrella,
-            // Commerce
             "shopping-cart" to VadivamIcons.ShoppingCart,
             "shopping-bag" to VadivamIcons.ShoppingBag,
             "credit-card" to VadivamIcons.CreditCard,
@@ -314,7 +300,6 @@ object ProjectStyle {
             "line-chart" to VadivamIcons.ChartLine,
             "ticket" to VadivamIcons.Ticket,
             "truck" to VadivamIcons.Truck,
-            // Food & drink
             "coffee" to VadivamIcons.Coffee,
             "cup-soda" to VadivamIcons.CupSoda,
             "wine" to VadivamIcons.Wine,
@@ -327,7 +312,6 @@ object ProjectStyle {
             "ice-cream-cone" to VadivamIcons.IceCreamCone,
             "salad" to VadivamIcons.Salad,
             "utensils" to VadivamIcons.Utensils,
-            // Play & sport
             "dumbbell" to VadivamIcons.Dumbbell,
             "bike" to VadivamIcons.PersonCycling,
             "car" to VadivamIcons.Car,
@@ -337,7 +321,6 @@ object ProjectStyle {
             "shield" to VadivamIcons.Shield,
             "ghost" to VadivamIcons.Ghost,
             "wifi" to VadivamIcons.Wifi,
-            // Nature & animals
             "leaf" to VadivamIcons.Leaf,
             "sprout" to VadivamIcons.Sprout,
             "trees" to VadivamIcons.Trees,
@@ -351,7 +334,6 @@ object ProjectStyle {
             "beaker" to VadivamIcons.Beaker,
         )
 
-    /** Picker order matches the web. */
     val icons: List<Icon> = iconTable.map { (key, vector) -> Icon(key, vector) }
     val colors: List<Color> = colorTable.map { (key, argb) -> Color(key, argb) }
 

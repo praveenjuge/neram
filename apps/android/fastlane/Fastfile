@@ -1,17 +1,3 @@
-# Releases for the Android app, uploaded to Google Play with a service account:
-#
-#   PLAY_JSON_KEY_PATH              the service account's JSON key (Play Console → Users and
-#                                   permissions; it needs "Release to testing tracks")
-#   ANDROID_UPLOAD_KEYSTORE         path to the upload keystore (.jks)
-#   ANDROID_UPLOAD_STORE_PASSWORD   its store password
-#   ANDROID_UPLOAD_KEY_ALIAS        the upload key's alias
-#   ANDROID_UPLOAD_KEY_PASSWORD     the upload key's password
-#   SENTRY_AUTH_TOKEN               optional: uploads the R8 mapping so crash reports are readable
-#
-# Play App Signing re-signs builds with Google's app signing key; the upload key only proves an
-# upload came from us. Run with `bundle exec fastlane internal` from apps/android, or the
-# "Android Release" workflow.
-
 default_platform(:android)
 
 platform :android do
@@ -19,7 +5,6 @@ platform :android do
   lane :internal do
     json_key = File.expand_path(ENV.fetch("PLAY_JSON_KEY_PATH"))
 
-    # One above the highest version code on any track.
     version_codes = %w[internal alpha beta production].flat_map do |track|
       google_play_track_version_codes(track: track, json_key: json_key)
     rescue StandardError

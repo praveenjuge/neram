@@ -11,11 +11,6 @@ import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
 
-/**
- * Holds the App Link being opened until the app can show it. A link to another workspace switches
- * to it first (the same path as the workspace switcher), then the main screen opens the page.
- * Mirrors the Apple app's `DeepLinkRouter`.
- */
 @Singleton
 class DeepLinkRouter
 @Inject
@@ -24,17 +19,14 @@ constructor(private val account: Account, private val client: NeramClient) {
     val pending: StateFlow<DeepLink?> = _pending.asStateFlow()
 
     private val _problem = MutableStateFlow<String?>(null)
-    /** Why the last link couldn't open, shown once. */
     val problem: StateFlow<String?> = _problem.asStateFlow()
 
     private val _slugs = MutableStateFlow<Map<String, String>>(emptyMap())
-    /** Workspace ids to slugs, from the last lookup; [take] needs the active one's. */
     val slugs: StateFlow<Map<String, String>> = _slugs.asStateFlow()
 
     fun open(url: String?) {
         val link = url?.let(DeepLink::parse) ?: return
         _problem.value = null
-        // The workspace picker link only brings the app forward.
         _pending.value = link.takeIf { it.slug != null }
     }
 
@@ -42,7 +34,6 @@ constructor(private val account: Account, private val client: NeramClient) {
         _problem.value = null
     }
 
-    /** Takes the pending link if it belongs to the active workspace, [workspaceId]. */
     fun take(workspaceId: String): DeepLink? {
         val link = _pending.value ?: return null
         if (link.slug == null || link.slug != _slugs.value[workspaceId]) return null
@@ -50,11 +41,6 @@ constructor(private val account: Account, private val client: NeramClient) {
         return link
     }
 
-    /**
-     * Makes [link]'s workspace active when it isn't already. Signed-out users keep the link until
-     * they sign in. Runs from a `collectLatest`, so a newer link cancels this one; results for a
-     * replaced link are ignored.
-     */
     suspend fun switchWorkspaceIfNeeded(link: DeepLink, activeWorkspaceId: String?) {
         val workspaces =
             try {

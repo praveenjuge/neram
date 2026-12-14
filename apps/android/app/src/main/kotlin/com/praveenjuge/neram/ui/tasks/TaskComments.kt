@@ -23,10 +23,6 @@ import kotlinx.coroutines.NonCancellable
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
 
-/**
- * A task's comments and their live queries, owned by the task's view model. Lazy rows come and go
- * as they scroll, so nothing long-lived hangs off them: replies and the linked thread run here.
- */
 class TaskComments(
     val taskId: DocumentId,
     targetId: DocumentId?,
@@ -35,7 +31,6 @@ class TaskComments(
 ) {
     val roots = PagedQuery(pageSize = 20) { Queries.comments(taskId, it) }
     private val replies = mutableMapOf<DocumentId, PagedQuery<TaskComment>>()
-    /** The linked comment's thread, when the task was opened at a comment. */
     val linked = targetId?.let { LinkedThread(it, client, scope) }
     val action = ActionState()
 
@@ -43,7 +38,6 @@ class TaskComments(
         scope.launch { roots.run(client) }
     }
 
-    /** A comment's replies, ten at a time; started on first use and kept live after. */
     fun replies(parentId: DocumentId): PagedQuery<TaskComment> =
         replies.getOrPut(parentId) {
             PagedQuery(pageSize = 10) { Queries.comments(taskId, it, parentId) }
@@ -69,16 +63,11 @@ class TaskComments(
 
     fun delete(comment: TaskComment) = send(Calls.removeComment(comment.id)) {}
 
-    /** Finishes even if the task screen closes meanwhile, so a posted comment is never dropped. */
     private fun send(call: Call<*>, onDone: (Boolean) -> Unit) {
         scope.launch { onDone(action.run { withContext(NonCancellable) { client.run(call) } }) }
     }
 }
 
-/**
- * The chain from a linked comment's root down to it, kept live while the task is open, like the
- * web. Very deep chains load older comments in pages of 100 when asked.
- */
 class LinkedThread(
     val targetId: DocumentId,
     private val client: NeramClient,
@@ -89,7 +78,6 @@ class LinkedThread(
         var job: Job? = null
     }
 
-    /** Nearest page first; each later page holds older comments. */
     private val pages = mutableStateListOf<Page>()
 
     init {
@@ -107,7 +95,6 @@ class LinkedThread(
         add(start = older)
     }
 
-    /** Root first, down to the linked comment. */
     val comments: List<TaskComment>
         get() = pages.reversed().flatMap { loaded(it)?.comments.orEmpty() }
 

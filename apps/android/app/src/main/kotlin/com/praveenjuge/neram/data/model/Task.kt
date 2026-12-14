@@ -3,17 +3,12 @@ package com.praveenjuge.neram.data.model
 import kotlinx.serialization.SerialName
 import kotlinx.serialization.Serializable
 
-/**
- * A task as returned by `tasks:list`, `tasks:get`, `tasks:listAll`, and the Sprint queries. The
- * cross-project queries also carry the parent project's display fields.
- */
 @Serializable
 data class TaskItem(
     @SerialName("_id") val id: DocumentId,
     val projectId: DocumentId,
     val title: String,
     val description: String? = null,
-    /** Calendar date as `YYYY-MM-DD`. */
     val dueDate: String? = null,
     val status: TaskStatus,
     val assigneeSubject: String? = null,
@@ -40,5 +35,4 @@ data class Subtask(
     val position: Double,
 )
 
-/** `tasks:remove` result. */
 @Serializable data class RemovedTask(val subtaskCount: Double, val commentCount: Double)

@@ -57,10 +57,8 @@ fun RootScreen(viewModel: RootViewModel = hiltViewModel()) {
             RootViewModel.UiState.ChooseWorkspace -> WorkspacePicker(viewModel)
             RootViewModel.UiState.Opening -> Progress("Opening your workspace…")
             is RootViewModel.UiState.Failed -> WorkspaceUnavailable(current.message, viewModel)
-            // Each user and workspace, and the switch from saved to live data, gets fresh screens
-            // and view models, so every query subscribes again with the current workspace's auth.
             is RootViewModel.UiState.Ready ->
-                WorkspaceScope(current) {
+                WorkspaceScope(current.userId, current.workspaceId, current.live) {
                     LocalUserId.Provide(current.userId) {
                         MainScaffold(isConnected, viewModel.links, current.workspaceId)
                     }
@@ -70,7 +68,7 @@ fun RootScreen(viewModel: RootViewModel = hiltViewModel()) {
     problem?.let { message ->
         AlertDialog(
             onDismissRequest = viewModel.links::dismissProblem,
-            title = { Text("Couldn't open that link") },
+            title = { Text("Couldn't Open That Link") },
             text = { Text(message) },
             confirmButton = {
                 TextButton(onClick = viewModel.links::dismissProblem) { Text("OK") }
@@ -114,7 +112,7 @@ private fun SignIn(viewModel: RootViewModel, message: String?) {
     CenteredColumn {
         Text("Neram", style = MaterialTheme.typography.displaySmall)
         Text(
-            "Plan projects and Sprints with your team. Sign in with a link sent to your email.",
+            "Sign in with a link sent to your email.",
             textAlign = TextAlign.Center,
             style = MaterialTheme.typography.bodyLarge,
         )
@@ -124,7 +122,7 @@ private fun SignIn(viewModel: RootViewModel, message: String?) {
             enabled = !busy,
             modifier = Modifier.fillMaxWidth(),
         ) {
-            Text("Sign in")
+            Text("Sign In")
         }
     }
 }
@@ -136,9 +134,9 @@ private fun WaitingForBrowser(viewModel: RootViewModel) {
     val busy by viewModel.busy.collectAsStateWithLifecycle()
     CenteredColumn {
         CircularProgressIndicator()
-        Text("Finish signing in", style = MaterialTheme.typography.titleLarge)
+        Text("Finish Signing In", style = MaterialTheme.typography.titleLarge)
         Text(
-            "Approve the request in your browser. Neram opens again on its own.",
+            "Approve the request in your browser. Neram reopens when you're done.",
             textAlign = TextAlign.Center,
         )
         ProblemText(problem)
@@ -147,14 +145,14 @@ private fun WaitingForBrowser(viewModel: RootViewModel) {
             enabled = !busy,
             modifier = Modifier.fillMaxWidth(),
         ) {
-            Text("Open the browser again")
+            Text("Open Browser Again")
         }
         OutlinedButton(
             onClick = viewModel::checkSignIn,
             enabled = !busy,
             modifier = Modifier.fillMaxWidth(),
         ) {
-            Text("I've approved it")
+            Text("I've Approved It")
         }
         TextButton(onClick = viewModel::cancelSignIn) { Text("Cancel") }
     }
@@ -168,7 +166,7 @@ private fun WorkspacePicker(viewModel: RootViewModel) {
     var name by rememberSaveable { mutableStateOf("") }
     LaunchedEffect(Unit) { viewModel.loadWorkspaces() }
     CenteredColumn {
-        Text("Choose a workspace", style = MaterialTheme.typography.titleLarge)
+        Text("Choose a Workspace", style = MaterialTheme.typography.titleLarge)
         val list = workspaces
         when {
             list == null && busy -> CircularProgressIndicator()
@@ -196,7 +194,7 @@ private fun WorkspacePicker(viewModel: RootViewModel) {
         OutlinedTextField(
             value = name,
             onValueChange = { name = it.take(80) },
-            label = { Text("New workspace name") },
+            label = { Text("Workspace name") },
             singleLine = true,
             keyboardOptions =
                 KeyboardOptions(
@@ -214,10 +212,10 @@ private fun WorkspacePicker(viewModel: RootViewModel) {
             enabled = !busy && name.isNotBlank(),
             modifier = Modifier.fillMaxWidth(),
         ) {
-            Text("Create workspace")
+            Text("Create Workspace")
         }
         ProblemText(problem)
-        TextButton(onClick = viewModel::signOut) { Text("Sign out") }
+        TextButton(onClick = viewModel::signOut) { Text("Sign Out") }
     }
 }
 
@@ -236,12 +234,12 @@ private fun Progress(label: String? = null) {
 @Composable
 private fun WorkspaceUnavailable(message: String, viewModel: RootViewModel) {
     CenteredColumn {
-        Text("Couldn't open this workspace", style = MaterialTheme.typography.titleLarge)
+        Text("Couldn't Open Workspace", style = MaterialTheme.typography.titleLarge)
         Text(message, textAlign = TextAlign.Center)
         Button(onClick = viewModel::retry) { Text("Try Again") }
         OutlinedButton(onClick = { viewModel.openWorkspace(null) }) {
-            Text("Choose another workspace")
+            Text("Choose Another Workspace")
         }
-        TextButton(onClick = viewModel::signOut) { Text("Sign out") }
+        TextButton(onClick = viewModel::signOut) { Text("Sign Out") }
     }
 }

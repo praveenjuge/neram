@@ -46,26 +46,17 @@ import com.praveenjuge.vadivam.icons.X
 
 private const val SUBTASK_LIMIT = 200
 
-/**
- * The subtask list's drafts and in-flight requests. Owned by the task's view model, not the list's
- * rows, so scrolling a row away never loses a draft or forgets a request still running. [run]
- * performs a change and reports whether it worked.
- */
 class SubtaskEdits(
     private val taskId: DocumentId,
     private val run: (Call<*>, (Boolean) -> Unit) -> Unit,
 ) {
-    /** The add field's text; kept until the server accepts it, so a failed add can be retried. */
     var newTitle by mutableStateOf("")
         private set
 
     var adding by mutableStateOf(false)
         private set
 
-    private val drafts = mutableStateMapOf<DocumentId, String>()
-    /** The latest title sent per subtask, until the live subtask shows it. */
-    private val sent = mutableStateMapOf<DocumentId, String>()
-    private val renaming = mutableStateMapOf<DocumentId, Int>()
+    private val edits = mutableStateMapOf<DocumentId, FieldEdit>()
 
     fun changeNewTitle(value: String) {
         newTitle = value.replace('\n', ' ').prefixUtf16(SUBTASK_LIMIT)
@@ -81,54 +72,52 @@ class SubtaskEdits(
         }
     }
 
-    /** The title as far as this screen knows, counting renames still in flight. */
-    private fun known(subtask: Subtask) = sent[subtask.id] ?: subtask.title
+    private fun edit(id: DocumentId) = edits[id] ?: FieldEdit()
 
-    fun text(subtask: Subtask) = drafts[subtask.id] ?: known(subtask)
-
-    fun change(subtask: Subtask, value: String) {
-        drafts[subtask.id] = value.replace('\n', ' ').prefixUtf16(SUBTASK_LIMIT)
+    private fun update(id: DocumentId, change: (FieldEdit) -> FieldEdit) {
+        val next = change(edit(id))
+        if (next.isIdle) edits.remove(id) else edits[id] = next
     }
 
-    /**
-     * Renames compare against the latest title sent, so a quick change back is saved too. The draft
-     * stays until its rename succeeds; after a failure, committing again retries it.
-     */
+    private fun known(subtask: Subtask) = edit(subtask.id).known(live = subtask.title)
+
+    fun text(subtask: Subtask) = edit(subtask.id).draft ?: known(subtask)
+
+    fun change(subtask: Subtask, value: String) {
+        update(subtask.id) { it.copy(draft = value.replace('\n', ' ').prefixUtf16(SUBTASK_LIMIT)) }
+    }
+
     fun commit(subtask: Subtask) {
         val id = subtask.id
-        val value = drafts[id]?.trim() ?: return
+        val value = edit(id).draft?.trim() ?: return
         if (value.isEmpty()) {
-            drafts.remove(id)
+            update(id) { it.copy(draft = null) }
             return
         }
         if (value == known(subtask)) {
-            // Already saved, or in flight: that rename settles the draft, and keeps it if it fails.
-            if ((renaming[id] ?: 0) == 0) drafts.remove(id)
+            update(id) { if (it.isSaving) it else it.copy(draft = null) }
             return
         }
-        sent[id] = value
-        renaming[id] = (renaming[id] ?: 0) + 1
+        update(id) { it.beginSave(value) }
         run(Calls.renameSubtask(id, value)) { renamed ->
-            renaming[id] = (renaming[id] ?: 1) - 1
-            if (renamed) {
-                if (drafts[id]?.trim() == value) drafts.remove(id)
-            } else if (sent[id] == value) {
-                sent.remove(id)
+            update(id) {
+                val ended = it.endSave()
+                when {
+                    !renamed -> ended.forget(saved = value)
+                    ended.draft?.trim() == value -> ended.copy(draft = null)
+                    else -> ended
+                }
             }
         }
     }
 
-    /** Saves every unfinished rename, for leaving the screen. */
     fun commitAll(subtasks: List<Subtask>) = subtasks.forEach(::commit)
 
-    /** Forgets what was sent once the live title shows it, or changes with nothing in flight. */
     fun settle(subtask: Subtask) {
-        val value = sent[subtask.id] ?: return
-        if (subtask.title == value || (renaming[subtask.id] ?: 0) == 0) sent.remove(subtask.id)
+        update(subtask.id) { it.settle(live = subtask.title) }
     }
 }
 
-/** Subtasks: check off, rename inline, remove, and add at the bottom. */
 fun LazyListScope.subtasksSection(
     subtasks: Live<List<Subtask>>,
     viewModel: TaskViewModel,

@@ -8,10 +8,6 @@ import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.rememberUpdatedState
 
-/**
- * A full-height sheet that can't be swiped, tapped, or backed away while [holding] is true, so a
- * request it started finishes in view.
- */
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
 fun rememberHoldingSheetState(holding: () -> Boolean): SheetState {

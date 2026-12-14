@@ -27,7 +27,6 @@ class EditableFieldTest {
         field.commit(this)
         testScheduler.advanceUntilIdle()
         assertEquals(listOf("New title" to "Old"), sent)
-        // Until the live task catches up, the field shows what was saved.
         assertEquals("New title", field.text(live = "Old"))
         field.settle(live = "New title")
         assertEquals("Newer", field.text(live = "Newer"))
@@ -55,7 +54,6 @@ class EditableFieldTest {
         testScheduler.advanceUntilIdle()
         assertEquals(EditableField.Conflict("Mine", "Theirs"), field.conflict)
         assertNull(action.error)
-        // The field shows the latest server value while the conflict is open.
         assertEquals("Theirs", field.text(live = "Theirs"))
 
         failure = null
@@ -113,7 +111,6 @@ class EditableFieldTest {
         racing.change("Mine", live = "Old")
         racing.commit(this)
         testScheduler.advanceUntilIdle()
-        // Keep typing while the save is still in flight, then it conflicts.
         racing.change("Mine, more", live = "Old")
         gate.complete(Unit)
         testScheduler.advanceUntilIdle()
@@ -122,7 +119,6 @@ class EditableFieldTest {
         racing.useLatest()
         assertNull(racing.conflict)
         assertEquals("Theirs", racing.text(live = "Theirs"))
-        // Leaving the field afterwards sends nothing more.
         racing.commit(this)
         testScheduler.advanceUntilIdle()
         assertEquals(listOf("Mine" to "Old"), sent)

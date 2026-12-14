@@ -45,7 +45,6 @@ constructor(@Assisted projectId: String, client: NeramClient) : ViewModel() {
     }
 }
 
-/** A project's board. */
 @Composable
 fun ProjectScreen(
     projectId: String,
@@ -79,8 +78,8 @@ fun ProjectScreen(
             if (loaded == null) {
                 Message(
                     padding,
-                    "Project not found",
-                    "It may have been archived or removed, or the link is incorrect.",
+                    "Project Not Found",
+                    "It was archived or deleted, or the link is wrong.",
                 )
             } else {
                 LiveContent(tasks, padding, viewModel.tasks::retry) { list ->

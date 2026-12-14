@@ -60,7 +60,6 @@ private val DarkColors =
         outlineVariant = Color(0xFF44473F),
     )
 
-/** Material 3 Expressive with Neram's lime; follows the system light or dark setting. */
 @OptIn(ExperimentalMaterial3ExpressiveApi::class)
 @Composable
 fun NeramTheme(content: @Composable () -> Unit) {

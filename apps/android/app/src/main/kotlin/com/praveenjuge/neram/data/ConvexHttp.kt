@@ -13,13 +13,7 @@ import kotlinx.serialization.json.buildJsonObject
 import kotlinx.serialization.json.jsonObject
 import kotlinx.serialization.json.jsonPrimitive
 
-/**
- * Calls Convex functions over its HTTP API (`/api/query`, `/api/mutation`). Sign-in, refresh, and
- * sign-out run here rather than on the WebSocket client, because that client's auth depends on the
- * very tokens these calls produce.
- */
 open class ConvexHttp(private val deploymentUrl: String) {
-    /** Sends one request and returns the response body; open so tests can stub the network. */
     protected open suspend fun post(path: String, body: String, token: String?): String =
         withContext(Dispatchers.IO) {
             val connection = URL("${deploymentUrl.trimEnd('/')}/api/$path").openConnection()
@@ -71,10 +65,6 @@ open class ConvexHttp(private val deploymentUrl: String) {
     }
 
     companion object {
-        /**
-         * `{"status":"success","value":…}`, or `{"status":"error","errorMessage":…,"errorData":…}`
-         * where `errorData` is a Neram `{code, message}` payload for deliberate errors.
-         */
         fun parseResponse(text: String): JsonElement {
             val response = runCatching {
                 NeramJson.parseToJsonElement(text).jsonObject

@@ -31,7 +31,6 @@ class DeepLinkTest {
             DeepLink("acme", Destination.Project(project, task, comment)),
             DeepLink.parse("$base/projects/$project?task=$task&comment=$comment"),
         )
-        // A comment only makes sense with its task.
         assertEquals(
             DeepLink("acme", Destination.Project(project, null, null)),
             DeepLink.parse("$base/projects/$project?comment=$comment"),

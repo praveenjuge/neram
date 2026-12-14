@@ -3,10 +3,6 @@ package com.praveenjuge.neram.data
 import java.io.File
 import java.security.MessageDigest
 
-/**
- * Last-seen query results as JSON files, one folder per workspace. Read-only data for instant
- * launches and offline viewing; edits always go to Convex.
- */
 class QueryCache(private val root: File) {
     fun read(key: String, scope: String): String? = runCatching {
         file(key, scope).takeIf { it.exists() }?.readText()
@@ -14,7 +10,6 @@ class QueryCache(private val root: File) {
         .getOrNull()
 
     fun write(json: String, key: String, scope: String) {
-        // The cache is best effort; live data still flows without it.
         runCatching {
             val file = file(key, scope)
             file.parentFile?.mkdirs()
@@ -24,7 +19,6 @@ class QueryCache(private val root: File) {
         }
     }
 
-    /** Whether anything is saved for [scope], so the app can open it offline. */
     fun has(scope: String): Boolean = folder(scope).list()?.isNotEmpty() == true
 
     fun clear() {

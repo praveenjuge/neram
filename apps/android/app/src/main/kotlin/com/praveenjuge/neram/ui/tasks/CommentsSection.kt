@@ -61,7 +61,6 @@ import com.praveenjuge.vadivam.icons.Pencil
 import com.praveenjuge.vadivam.icons.Trash
 import kotlinx.coroutines.launch
 
-/** What every comment in a task needs to render and act. */
 class CommentContext(
     val comments: TaskComments,
     val currentSubject: String?,
@@ -71,7 +70,6 @@ class CommentContext(
     val onEdit: (TaskComment) -> Unit,
 )
 
-/** A comment being replied to or edited in a sheet. */
 sealed interface CommentSheet {
     data class Reply(val parent: TaskComment) : CommentSheet
 
@@ -80,11 +78,6 @@ sealed interface CommentSheet {
 
 private fun linkedCommentKey(commentId: DocumentId) = "linked-$commentId"
 
-/**
- * The list index of the linked comment's row, for scrolling to it, when [linkedThreadSection]
- * starts at [sectionStart]. Mirrors that section's items: a header, then a loading or "Show
- * earlier" row, then the chain.
- */
 fun linkedCommentIndex(linked: LinkedThread, sectionStart: Int): Int? {
     val position = linked.comments.indexOfFirst { it.id == linked.targetId }
     if (position < 0) return null
@@ -92,13 +85,9 @@ fun linkedCommentIndex(linked: LinkedThread, sectionStart: Int): Int? {
     return sectionStart + 1 + extra + position
 }
 
-/**
- * The linked comment's thread, when the task was opened at one: the chain from its root down to it,
- * highlighted, with its replies.
- */
 fun LazyListScope.linkedThreadSection(context: CommentContext) {
     val linked = context.comments.linked ?: return
-    item(key = "linked-header") { SectionTitle("Linked thread") }
+    item(key = "linked-header") { SectionTitle("Linked Thread") }
     val linkedTask = linked.taskId
     if (linkedTask != null && linkedTask != context.comments.taskId) {
         item(key = "linked-unavailable") { Note("Linked comment unavailable.") }
@@ -112,7 +101,7 @@ fun LazyListScope.linkedThreadSection(context: CommentContext) {
                 onClick = linked::showOlder,
                 modifier = Modifier.padding(horizontal = 8.dp),
             ) {
-                Text("Show earlier comments")
+                Text("Show Earlier Comments")
             }
         }
     }
@@ -132,7 +121,6 @@ fun LazyListScope.linkedThreadSection(context: CommentContext) {
     linked.error?.let { error -> item(key = "linked-error") { LoadError(error, linked::retry) } }
 }
 
-/** The task's comments: a composer, then threads whose replies load in pages. */
 fun LazyListScope.commentsSection(
     context: CommentContext,
     members: List<Member>,
@@ -163,10 +151,6 @@ fun LazyListScope.commentsSection(
     pageFooter(roots, comments.roots::loadMore, "Older comments load when you're back online.")
 }
 
-/**
- * One comment and, below it, its replies. Indentation stops after three levels, as on the web.
- * Authors edit their comments; authors and admins delete them.
- */
 @Composable
 private fun CommentNode(
     comment: TaskComment,
@@ -229,7 +213,7 @@ private fun CommentNode(
     }
     if (confirmingDelete) {
         ConfirmDialog(
-            title = "Delete this comment?",
+            title = "Delete Comment?",
             message = "Replies stay, and the comment shows as deleted.",
             confirmLabel = "Delete Comment",
             onConfirm = { context.comments.delete(comment) },
@@ -241,7 +225,6 @@ private fun CommentNode(
 @Composable
 private fun CommentHeader(comment: TaskComment, modifier: Modifier) {
     val time =
-        // The server's clock can run slightly ahead; never say "in 0 minutes".
         System.currentTimeMillis().let { now ->
             DateUtils.getRelativeTimeSpanString(
                 comment.createdAt.toLong().coerceAtMost(now),
@@ -275,7 +258,7 @@ private fun CommentMenu(
     Box {
         var open by remember { mutableStateOf(false) }
         IconButton(onClick = { open = true }, enabled = enabled) {
-            Icon(VadivamIcons.EllipsisVertical, contentDescription = "Comment actions")
+            Icon(VadivamIcons.EllipsisVertical, contentDescription = "Comment Actions")
         }
         DropdownMenu(expanded = open, onDismissRequest = { open = false }) {
             if (canEdit) {
@@ -302,7 +285,6 @@ private fun CommentMenu(
     }
 }
 
-/** A comment's text with mentions emphasized, or a deleted placeholder. */
 @Composable
 private fun CommentBody(comment: TaskComment, maxLines: Int = Int.MAX_VALUE) {
     if (comment.isDeleted) {
@@ -332,7 +314,6 @@ private fun mentionText(comment: TaskComment, color: Color) = buildAnnotatedStri
     }
 }
 
-/** A comment's replies, ten at a time. */
 @Composable
 private fun CommentReplies(parent: TaskComment, depth: Int, context: CommentContext) {
     val query = remember(parent.id) { context.comments.replies(parent.id) }
@@ -343,8 +324,7 @@ private fun CommentReplies(parent: TaskComment, depth: Int, context: CommentCont
         replies.items.forEach { reply -> CommentNode(reply, depth, context) }
         when (replies.status) {
             PagedQuery.Status.CanLoadMore ->
-                TextButton(onClick = query::loadMore) { Text("Load more replies") }
-            // So a thread doesn't look empty on a slow connection while its replies load.
+                TextButton(onClick = query::loadMore) { Text("Load More Replies") }
             PagedQuery.Status.LoadingFirstPage,
             PagedQuery.Status.LoadingMore ->
                 if (error == null) {
@@ -389,7 +369,6 @@ private fun Progress() {
     Box(Modifier.fillMaxWidth().padding(16.dp), Alignment.Center) { CircularProgressIndicator() }
 }
 
-/** A failed load, with a way to try again. */
 @Composable
 private fun LoadError(error: NeramError, retry: () -> Unit) {
     Row(
@@ -406,7 +385,6 @@ private fun LoadError(error: NeramError, retry: () -> Unit) {
     }
 }
 
-/** Reply to or edit a comment. The sheet stays open while it saves and closes once it has. */
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
 fun CommentEditorSheet(
@@ -445,7 +423,6 @@ fun CommentEditorSheet(
                         placeholder = "Reply to ${sheet.parent.authorName}…",
                         autoFocus = true,
                         onCancel = close,
-                        // Stays open if more was typed while saving.
                         onPosted = close,
                     )
                 }

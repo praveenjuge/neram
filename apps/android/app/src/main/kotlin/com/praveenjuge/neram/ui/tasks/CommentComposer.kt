@@ -43,12 +43,6 @@ private val tokenSaver =
         restore = { flat -> flat.chunked(2).map { it[0] to it[1] } },
     )
 
-/**
- * A comment field with @mention suggestions, like the web composer. Typing `@` after a space
- * suggests members; picking one inserts `@Name ` and records it, and Post sends UTF-16 mention
- * spans for the names still in the text. [onSubmit] reports whether the comment was saved; only
- * then is the text cleared, and only if nothing was typed meanwhile.
- */
 @Composable
 fun CommentComposer(
     members: List<Member>,
@@ -61,15 +55,12 @@ fun CommentComposer(
     initialMentions: List<Mention> = emptyList(),
     autoFocus: Boolean = false,
     onCancel: (() -> Unit)? = null,
-    /** After a post that cleared the field; not when newer typing was kept. */
     onPosted: () -> Unit = {},
 ) {
-    // Editing continues from the end of the existing text.
     var value by
         rememberSaveable(stateSaver = TextFieldValue.Saver) {
             mutableStateOf(TextFieldValue(initialBody, TextRange(initialBody.length)))
         }
-    // Kept with the text, so a draft restored after rotation or scrolling still mentions people.
     var tokens by
         rememberSaveable(stateSaver = tokenSaver) {
             mutableStateOf(initialMentions.map { it.subject to it.label })
@@ -92,7 +83,6 @@ fun CommentComposer(
 
     fun insert(member: Member) {
         val found = query ?: return
-        // The query runs from its `@` to the caret.
         val start = found.start
         val end = start + 1 + found.query.length
         val insertion = "@${member.displayName} "
@@ -106,7 +96,6 @@ fun CommentComposer(
         val text = value.text
         if (text.isBlank()) return
         onSubmit(text, MentionText.mentions(text, tokens)) { posted ->
-            // Keep anything typed while posting; clear only what was sent.
             if (posted && value.text == text) {
                 value = TextFieldValue("")
                 tokens = emptyList()
@@ -116,8 +105,6 @@ fun CommentComposer(
     }
 
     Column(modifier, verticalArrangement = Arrangement.spacedBy(8.dp)) {
-        // Above the field: the field scrolls to sit just over the keyboard, so anything below it
-        // would be hidden.
         if (matches.isNotEmpty()) {
             Column {
                 matches.forEach { member ->

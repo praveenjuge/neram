@@ -4,7 +4,6 @@ import androidx.compose.runtime.Composable
 import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.staticCompositionLocalOf
 
-/** The signed-in member's id (`users:me`'s `userKey`), as tasks' assignees use it. */
 object LocalUserId {
     private val local = staticCompositionLocalOf<String?> { null }
 

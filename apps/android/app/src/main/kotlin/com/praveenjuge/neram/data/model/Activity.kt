@@ -3,10 +3,6 @@ package com.praveenjuge.neram.data.model
 import kotlinx.serialization.SerialName
 import kotlinx.serialization.Serializable
 
-/**
- * One row of `activity:list`. `type` stays a string so new server event types still decode;
- * [action] falls back to a generic phrase for unknown ones.
- */
 @Serializable
 data class ActivityItem(
     @SerialName("_id") val id: DocumentId,
@@ -26,10 +22,6 @@ data class ActivityItem(
     val assigneeName: String? = null,
     val createdAt: Double,
 ) {
-    /**
-     * A short past-tense phrase for what the actor did. Mirrors `describe` in
-     * apps/web/src/routes/w/$organizationSlug/activity.tsx.
-     */
     val action: String
         get() {
             val task = taskTitle ?: "a task"

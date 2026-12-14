@@ -43,7 +43,6 @@ import com.praveenjuge.vadivam.icons.Plus
 import dagger.hilt.android.lifecycle.HiltViewModel
 import javax.inject.Inject
 
-/** Whose tasks My Tasks shows, like the web's Tasks page. */
 enum class TaskScope(val label: String) {
     All("All"),
     Mine("Mine"),
@@ -52,7 +51,6 @@ enum class TaskScope(val label: String) {
 
 @HiltViewModel
 class MyTasksViewModel @Inject constructor(client: NeramClient) : ViewModel() {
-    // Only the shown scope's query stays subscribed.
     val mine = LiveQuery(viewModelScope) { client.observe(Queries.allTasks(assignedToMe = true)) }
     val everyone =
         LiveQuery(viewModelScope) { client.observe(Queries.allTasks(assignedToMe = false)) }
@@ -61,7 +59,6 @@ class MyTasksViewModel @Inject constructor(client: NeramClient) : ViewModel() {
     var scope by mutableStateOf(TaskScope.All)
     var due by mutableStateOf(emptySet<DueFilter>())
 
-    /** Unassigned narrows everyone's tasks; due chips combine with OR. */
     fun filter(tasks: List<TaskItem>): List<TaskItem> {
         val scoped =
             if (scope == TaskScope.Unassigned) tasks.filter { it.assigneeSubject == null }
@@ -75,7 +72,6 @@ class MyTasksViewModel @Inject constructor(client: NeramClient) : ViewModel() {
     }
 }
 
-/** Tasks across every project, filtered like the web's Tasks page. */
 @Composable
 fun MyTasksScreen(
     onOpenTask: (DocumentId) -> Unit,
@@ -112,8 +108,6 @@ fun MyTasksScreen(
                     Filters(viewModel, viewModel.filter(viewModel.moves.apply(tasks)).size)
                 }
             }
-            // Keep the filters while a scope loads or fails (say it was never saved offline), so
-            // switching back to one that works stays possible.
             else ->
                 Column(Modifier.padding(padding)) {
                     Box(Modifier.padding(horizontal = 16.dp, vertical = 8.dp)) {
@@ -139,7 +133,6 @@ private fun Filters(viewModel: MyTasksViewModel, shownCount: Int?) {
             modifier = Modifier.fillMaxWidth(),
             label = { it.label },
         )
-        // With large text the chips scroll sideways rather than run off-screen.
         Row(
             Modifier.fillMaxWidth().horizontalScroll(rememberScrollState()),
             horizontalArrangement = Arrangement.spacedBy(8.dp),
@@ -156,7 +149,6 @@ private fun Filters(viewModel: MyTasksViewModel, shownCount: Int?) {
                 )
             }
         }
-        // Shown when any filter differs from the default, like the web.
         if (viewModel.due.isNotEmpty() || viewModel.scope != TaskScope.All) {
             Row(verticalAlignment = Alignment.CenterVertically) {
                 Text(

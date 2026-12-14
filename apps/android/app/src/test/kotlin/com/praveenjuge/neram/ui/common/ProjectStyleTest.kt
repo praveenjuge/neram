@@ -5,20 +5,21 @@ import org.junit.Assert.assertEquals
 import org.junit.Assert.assertTrue
 import org.junit.Test
 
-/**
- * Keeps the native icon and color sets identical to the web's, which own the keys stored in Convex.
- */
 class ProjectStyleTest {
     private val webLib = File("../../../apps/web/src/lib")
 
-    /** Keys declared inside `export const <name> = { ... }` in a web lib file. */
-    private fun webKeys(file: String, name: String, pattern: String): List<String> {
+    private fun webKeys(
+        file: String,
+        opener: String,
+        closer: String,
+        pattern: String,
+    ): List<String> {
         val source = File(webLib, file).readText()
-        val start = source.indexOf("$name = {")
-        assertTrue("$name not found in $file", start >= 0)
-        val bodyStart = start + "$name = {".length
-        val end = source.indexOf("\n}", bodyStart)
-        assertTrue("end of $name not found in $file", end >= 0)
+        val start = source.indexOf(opener)
+        assertTrue("$opener not found in $file", start >= 0)
+        val bodyStart = start + opener.length
+        val end = source.indexOf(closer, bodyStart)
+        assertTrue("end of $opener not found in $file", end >= 0)
         return Regex(pattern, RegexOption.MULTILINE)
             .findAll(source.substring(bodyStart, end))
             .map { it.groupValues[1] }
@@ -27,14 +28,20 @@ class ProjectStyleTest {
 
     @Test
     fun iconKeysMatchTheWebInOrder() {
-        val web = webKeys("project-icons.ts", "PROJECT_ICONS", """^\s+"?([a-z0-9-]+)"?:\s*[A-Z]""")
+        val web =
+            webKeys(
+                "project-icon-names.ts",
+                "PROJECT_ICON_NAMES = [",
+                "\n]",
+                """^\s+"([a-z0-9-]+)",""",
+            )
         assertEquals(142, web.size)
         assertEquals(web, ProjectStyle.icons.map { it.key })
     }
 
     @Test
     fun colorKeysMatchTheWebInOrder() {
-        val web = webKeys("project-colors.ts", "PROJECT_COLORS", """^  ([a-z]+): \{""")
+        val web = webKeys("project-colors.ts", "PROJECT_COLORS = {", "\n}", """^  ([a-z]+): \{""")
         assertEquals(web, ProjectStyle.colors.map { it.key })
     }
 

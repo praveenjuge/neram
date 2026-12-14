@@ -40,14 +40,9 @@ import com.praveenjuge.neram.data.model.DocumentId
 import com.praveenjuge.neram.data.model.TaskItem
 import kotlinx.coroutines.flow.collectLatest
 
-// Tasks drag between rows, columns, and status buttons with the platform's drag and drop, started
-// by a long press. The dragged task's ID travels as the drag's local state, so drops from other
-// apps are ignored.
-//
 // Compose's own drag source isn't used: its start detector consumes the press, so the row could no
 // longer be tapped to open. A long click starting the platform drag keeps both.
 
-/** Tap to open the task; long-press to drag it. */
 @Composable
 fun Modifier.openAndDrag(task: TaskItem, enabled: Boolean, onOpen: () -> Unit): Modifier {
     val view = LocalView.current
@@ -83,7 +78,6 @@ fun Modifier.openAndDrag(task: TaskItem, enabled: Boolean, onOpen: () -> Unit): 
         )
 }
 
-/** The drag image: the task's title on a raised card the size of its row. */
 private class TaskShadow(
     private val title: String,
     private val width: Int,
@@ -116,10 +110,6 @@ private class TaskShadow(
 private val DragAndDropEvent.taskId: DocumentId?
     get() = toAndroidDragEvent().localState as? String
 
-/**
- * Accepts dropped tasks. [onHover] reports the task dragged over this target, or null once it
- * leaves; [scroller] scrolls the surrounding list while the drag nears its edges.
- */
 @Composable
 fun Modifier.taskDropTarget(
     scroller: DragScroller?,
@@ -158,10 +148,6 @@ fun Modifier.taskDropTarget(
     return dragAndDropTarget(shouldStartDragAndDrop = { it.taskId != null }, target = target)
 }
 
-/**
- * Scrolls a lazy list while a drag hovers near its top or bottom edge. Attach [bounds] to the list
- * and pass this to every drop target inside it.
- */
 class DragScroller internal constructor(private val edge: Float) {
     private var area = Rect.Zero
     internal var direction by mutableFloatStateOf(0f)
@@ -179,10 +165,6 @@ class DragScroller internal constructor(private val edge: Float) {
             }
     }
 
-    /**
-     * Stops scrolling once the drag leaves this list. Each list has its own scroller, so the one
-     * the drag moves into can't stop this one. Moving between rows inside the list stays put.
-     */
     internal fun leave(event: DragAndDropEvent) {
         val drag = event.toAndroidDragEvent()
         if (!area.contains(Offset(drag.x, drag.y))) stop()

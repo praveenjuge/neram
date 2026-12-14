@@ -24,17 +24,11 @@ import org.junit.Assert.assertNull
 import org.junit.Assert.assertTrue
 import org.junit.Test
 
-/**
- * Decodes the backend's contract fixtures (packages/convex/fixtures, written by
- * packages/convex/convex/contract.test.ts) into the app's models. A failure here means a backend
- * shape changed and the Kotlin model must follow.
- */
 class FixtureTest {
     private val fixtures = File("../../../packages/convex/fixtures")
 
     private fun <T> decode(serializer: KSerializer<T>, name: String): T {
         val value = NeramJson.decodeFromString(serializer, File(fixtures, "$name.json").readText())
-        // Every model is also written to the offline cache, so it must round-trip.
         assertEquals(
             value,
             NeramJson.decodeFromString(serializer, NeramJson.encodeToString(serializer, value)),
@@ -49,7 +43,10 @@ class FixtureTest {
         assertTrue(current.isAdmin)
         assertEquals(SprintDuration.OneWeek, current.settings?.sprintDuration)
         val members = decode(Page.serializer(Member.serializer()), "organizations.members")
-        assertEquals(listOf("alice@example.com", "bob@example.com"), members.page.map { it.displayName })
+        assertEquals(
+            listOf("alice@example.com", "bob@example.com"),
+            members.page.map { it.displayName },
+        )
         assertTrue(members.isDone)
     }
 
@@ -97,7 +94,6 @@ class FixtureTest {
     fun commentsAndActivity() {
         val comments = decode(Page.serializer(TaskComment.serializer()), "taskComments.list")
         val mention = comments.page.flatMap { it.mentions }.first()
-        // Mention offsets are UTF-16 code units, the same as Kotlin string indices.
         val body = comments.page.first { it.mentions.isNotEmpty() }.body
         val start = mention.start.toInt()
         assertEquals("@${mention.label}", body.substring(start, start + mention.length.toInt()))

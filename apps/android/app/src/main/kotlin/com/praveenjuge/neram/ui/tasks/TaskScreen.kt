@@ -1,6 +1,5 @@
 package com.praveenjuge.neram.ui.tasks
 
-import androidx.activity.compose.BackHandler
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
@@ -23,11 +22,11 @@ import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
-import androidx.compose.runtime.DisposableEffect
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
@@ -47,6 +46,7 @@ import com.praveenjuge.neram.data.Queries
 import com.praveenjuge.neram.data.model.TaskItem
 import com.praveenjuge.neram.data.model.convexInstant
 import com.praveenjuge.neram.data.prefixUtf16
+import com.praveenjuge.neram.di.ApplicationScope
 import com.praveenjuge.neram.ui.common.ActionErrorDialog
 import com.praveenjuge.neram.ui.common.ActionState
 import com.praveenjuge.neram.ui.common.ConfirmDialog
@@ -68,9 +68,10 @@ import dagger.hilt.android.lifecycle.HiltViewModel
 import java.time.ZoneId
 import java.time.format.DateTimeFormatter
 import java.util.Locale
-import kotlinx.coroutines.NonCancellable
+import kotlinx.coroutines.CoroutineScope
+import kotlinx.coroutines.Deferred
+import kotlinx.coroutines.async
 import kotlinx.coroutines.launch
-import kotlinx.coroutines.withContext
 
 private const val TITLE_LIMIT = 120
 private const val DESCRIPTION_LIMIT = 2000
@@ -82,6 +83,7 @@ constructor(
     @Assisted("taskId") private val taskId: String,
     @Assisted("commentId") commentId: String?,
     private val client: NeramClient,
+    @ApplicationScope private val outlivesScreen: CoroutineScope,
 ) : ViewModel() {
     val task = LiveQuery(viewModelScope) { client.observe(Queries.task(taskId)) }
     val projects = LiveQuery(viewModelScope) { client.observe(Queries.projectNames) }
@@ -89,7 +91,6 @@ constructor(
     val members = PagedQuery(pageSize = 100, loadsAllPages = true) { Queries.members(it) }
     val moves = TaskMoves(client, viewModelScope)
     val action = ActionState()
-    /** Who's viewing, for comment permissions. */
     val workspace = LiveQuery(viewModelScope) { client.observe(Queries.currentOrganization) }
     val comments = TaskComments(taskId, commentId, client, viewModelScope)
 
@@ -123,25 +124,23 @@ constructor(
         viewModelScope.launch { members.run(client) }
     }
 
-    /** Saves a finished edit; runs here so leaving the screen doesn't cancel it. */
-    fun commit(field: EditableField) = field.commit(viewModelScope)
+    fun commit(field: EditableField) = field.commit(outlivesScreen)
 
     fun keepMine(field: EditableField) = field.keepMine(viewModelScope)
 
-    /**
-     * Runs a one-off change; failures show in [action]. Calls [then] with whether it worked. The
-     * request finishes even if the screen closes meanwhile.
-     */
     fun run(call: Call<*>, then: (Boolean) -> Unit = {}) {
-        viewModelScope.launch {
-            then(action.run { withContext(NonCancellable) { client.run(call) } })
-        }
+        outlivesScreen.launch { then(action.run { client.run(call) }) }
+    }
+
+    fun delete(task: TaskItem): Deferred<Boolean> = outlivesScreen.async {
+        action.run { client.run(Calls.removeTask(task.id, confirmCascade = true)) }
     }
 
     val subtaskEdits = SubtaskEdits(taskId, ::run)
 
-    /** Saves every unfinished edit, for leaving the screen while a field still has focus. */
-    fun commitAll() {
+    override fun onCleared() = saveDrafts()
+
+    private fun saveDrafts() {
         commit(title)
         commit(description)
         (subtasks.state.value as? Live.Loaded)?.value?.let(subtaskEdits::commitAll)
@@ -156,15 +155,10 @@ constructor(
     }
 }
 
-/**
- * A task's details. Title and description save when editing finishes; a newer edit by someone else
- * surfaces as a conflict to resolve, like the web's task dialog.
- */
 @Composable
 fun TaskScreen(
     taskId: String,
     onBack: () -> Unit,
-    /** A comment to show in context, when opened from a link or Activity. */
     commentId: String? = null,
     viewModel: TaskViewModel =
         hiltViewModel<TaskViewModel, TaskViewModel.Factory> { it.create(taskId, commentId) },
@@ -173,20 +167,11 @@ fun TaskScreen(
     var confirmingDelete by remember { mutableStateOf(false) }
     val current = (live as? Live.Loaded)?.value
     val enabled = LocalIsConnected.current
-    // Back would otherwise pop this screen, and its view model, before a focused field saves.
-    val leave = {
-        viewModel.commitAll()
-        onBack()
-    }
-    BackHandler(onBack = leave)
-    // A delete can finish after this screen is popped or covered; only close it while it shows,
-    // or the callback would close whichever screen is on top by then.
-    val showing = remember { mutableStateOf(true) }
-    DisposableEffect(Unit) { onDispose { showing.value = false } }
+    val screenScope = rememberCoroutineScope()
 
     DetailScreen(
         "Task",
-        leave,
+        onBack,
         actions = {
             if (current != null) {
                 Box {
@@ -221,8 +206,8 @@ fun TaskScreen(
             if (task == null) {
                 Message(
                     padding,
-                    "Task unavailable",
-                    "It was deleted, moved somewhere you cannot access, or the link is invalid.",
+                    "Task Unavailable",
+                    "It was deleted, or you don't have access to it.",
                 )
             } else {
                 TaskForm(task, viewModel, padding, enabled)
@@ -238,16 +223,15 @@ fun TaskScreen(
             message = "This can't be undone.",
             confirmLabel = "Delete Task",
             onConfirm = {
-                viewModel.run(Calls.removeTask(current.id, confirmCascade = true)) { deleted ->
-                    if (deleted && showing.value) onBack()
-                }
+                val deleted = viewModel.delete(current)
+                screenScope.launch { if (deleted.await()) onBack() }
             },
             onDismiss = { confirmingDelete = false },
         )
     }
     TaskMoveDialogs(viewModel.moves)
     ActionErrorDialog(viewModel.action)
-    ActionErrorDialog(viewModel.comments.action, "Couldn't save the comment")
+    ActionErrorDialog(viewModel.comments.action, "Couldn't Save Comment")
 }
 
 @Composable
@@ -275,11 +259,9 @@ private fun TaskForm(
             onReply = { sheet = CommentSheet.Reply(it) },
             onEdit = { sheet = CommentSheet.Edit(it) },
         )
-    // Bring the linked comment into view once its thread loads.
     val linked = viewModel.comments.linked
     LaunchedEffect(linked?.isLoaded) {
         if (linked?.isLoaded != true) return@LaunchedEffect
-        // The linked thread follows the fields item.
         linkedCommentIndex(linked, sectionStart = 1)?.let { list.animateScrollToItem(it) }
     }
 
@@ -297,12 +279,10 @@ private fun TaskForm(
                     ConflictBanner("description", viewModel.description) {
                         viewModel.keepMine(viewModel.description)
                     }
-                    // The same layout as NewTaskSheet, plus Status and the task's history.
                     TaskTitleField(
                         value = viewModel.title.text(task.title),
                         onValueChange = {
                             viewModel.title.change(it, task.title)
-                            // The title wraps, so the keyboard shows Enter: treat it as done.
                             if ('\n' in it) focus.clearFocus()
                         },
                         onDone = { focus.clearFocus() },
@@ -316,7 +296,8 @@ private fun TaskForm(
                             viewModel.description.change(it, task.description ?: "")
                         },
                         enabled = enabled,
-                        modifier = Modifier.commitOnBlur { viewModel.commit(viewModel.description) },
+                        modifier =
+                            Modifier.commitOnBlur { viewModel.commit(viewModel.description) },
                     )
                     ProjectPicker(
                         selected = task.projectId,
@@ -330,11 +311,7 @@ private fun TaskForm(
                     )
                     StatusPicker(
                         selected = task.status,
-                        onSelect = {
-                            // Moving to the same status would still send the task to the end
-                            // of its column.
-                            if (it != task.status) viewModel.moves.move(task, it)
-                        },
+                        onSelect = { if (it != task.status) viewModel.moves.move(task, it) },
                         enabled = enabled,
                         modifier = Modifier.fillMaxWidth(),
                     )
@@ -383,7 +360,6 @@ private val dayFormat = DateTimeFormatter.ofPattern("MMM d, yyyy", Locale.US)
 private fun day(milliseconds: Double): String =
     convexInstant(milliseconds).atZone(ZoneId.systemDefault()).format(dayFormat)
 
-/** Runs [commit] when the field loses focus after having it. */
 @Composable
 private fun Modifier.commitOnBlur(commit: () -> Unit): Modifier {
     var focused by remember { mutableStateOf(false) }

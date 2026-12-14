@@ -25,10 +25,6 @@ class SessionAuth(
     private val account: Account,
     private val scope: CoroutineScope = CoroutineScope(SupervisorJob() + Dispatchers.Default),
 ) : AuthProvider<String> {
-    /**
-     * The running refresh loop and the login generation it belongs to. A new login or a logout
-     * bumps the generation, so an older loop can neither publish a token nor keep itself alive.
-     */
     private var generation = 0
     private var refresh: Job? = null
     private val lock = Any()
@@ -36,11 +32,9 @@ class SessionAuth(
     override suspend fun login(context: Context, onIdToken: (String?) -> Unit): Result<String> =
         start(onIdToken)
 
-    /** Called by the Convex client on every reconnect. */
     override suspend fun loginFromCache(onIdToken: (String?) -> Unit): Result<String> =
         start(onIdToken)
 
-    /** Ending the session is the [Account]'s job; this only stops token refreshes. */
     override suspend fun logout(context: Context): Result<Void?> {
         synchronized(lock) {
             refresh?.cancel()
@@ -53,7 +47,6 @@ class SessionAuth(
     override fun extractIdToken(authResult: String): String = authResult
 
     private suspend fun start(onIdToken: (String?) -> Unit): Result<String> {
-        // Only NeramError becomes a failed login; cancellation must propagate.
         val token =
             try {
                 account.accessToken()
@@ -69,10 +62,6 @@ class SessionAuth(
         return Result.success(token)
     }
 
-    /**
-     * Fetches the next token ahead of each expiry. Failures (offline, server hiccups) retry with
-     * backoff while the session is active; the loop ends on logout, a newer login, or sign-out.
-     */
     private suspend fun CoroutineScope.keepFresh(
         first: String,
         current: Int,
@@ -101,16 +90,10 @@ class SessionAuth(
     private fun isCurrent(current: Int) = synchronized(lock) { generation == current }
 
     companion object {
-        /** How long before expiry to fetch the next token. */
         const val REFRESH_LEAD_SECONDS = 15.0
 
-        /** 2, 4, 8 … seconds, capped at 30. */
         fun retryDelaySeconds(failures: Int): Double = min(30.0, 2.0.pow(min(failures, 5)))
 
-        /**
-         * Seconds until the next refresh: [REFRESH_LEAD_SECONDS] before the JWT's `exp`, at least 5
-         * seconds away; 45 seconds when `exp` can't be read.
-         */
         fun refreshDelaySeconds(
             token: String,
             nowSeconds: Double = System.currentTimeMillis() / 1000.0,

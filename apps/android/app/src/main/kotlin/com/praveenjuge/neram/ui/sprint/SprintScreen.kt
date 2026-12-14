@@ -22,7 +22,6 @@ import androidx.compose.material3.OutlinedButton
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
-import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
@@ -64,28 +63,35 @@ import com.praveenjuge.vadivam.icons.RotateCcwClock
 import com.praveenjuge.vadivam.icons.Undo2
 import dagger.hilt.android.lifecycle.HiltViewModel
 import javax.inject.Inject
+import kotlinx.coroutines.flow.SharingStarted
+import kotlinx.coroutines.flow.StateFlow
+import kotlinx.coroutines.flow.mapNotNull
+import kotlinx.coroutines.flow.stateIn
 import kotlinx.coroutines.launch
 
 @HiltViewModel
 class SprintViewModel @Inject constructor(private val client: NeramClient) : ViewModel() {
     val current = LiveQuery(viewModelScope) { client.observe(Queries.currentSprint) }
-    val workspace = LiveQuery(viewModelScope) { client.observe(Queries.currentOrganization) }
-    // Subscribed only while the Backlog picker shows it.
+    val workspace =
+        LiveQuery(viewModelScope, retryWhenFailedOn = client.reconnects) {
+            client.observe(Queries.currentOrganization)
+        }
     val backlog = LiveQuery(viewModelScope) { client.observe(Queries.backlog) }
     val history = PagedQuery(pageSize = 10) { Queries.sprintHistory(it) }
     val moves = TaskMoves(client, viewModelScope)
     val action = ActionState()
 
-    /** The last loaded default duration, kept if the workspace query later fails. */
-    var lastDuration by mutableStateOf<SprintDuration?>(null)
+    val defaultDuration: StateFlow<SprintDuration?> =
+        workspace.state
+            .mapNotNull { live ->
+                (live as? Live.Loaded)?.value?.let {
+                    it.settings?.sprintDuration ?: SprintDuration.TwoWeeks
+                }
+            }
+            .stateIn(viewModelScope, SharingStarted.WhileSubscribed(5_000), null)
 
-    /** Keeps Sprint history live while the caller (the History sheet) runs. */
     suspend fun runHistory() = history.run(client)
 
-    /**
-     * Runs a change in this view model's scope, so closing a sheet never drops its result. [then]
-     * gets whether it worked; failures show in [action].
-     */
     fun run(call: Call<*>, then: (Boolean) -> Unit = {}) {
         viewModelScope.launch { then(action.run { client.run(call) }) }
     }
@@ -100,7 +106,6 @@ private enum class Sheet {
     NewTask,
 }
 
-/** The optional Sprint: one shared focus list across projects. */
 @Composable
 fun SprintScreen(
     onOpenTask: (DocumentId) -> Unit,
@@ -108,25 +113,10 @@ fun SprintScreen(
 ) {
     val current by viewModel.current.state.collectAsStateWithLifecycle()
     val workspace by viewModel.workspace.state.collectAsStateWithLifecycle()
-    // Null until the workspace first loads, so nothing shows or saves a guessed duration. A
-    // workspace without settings uses the server's default, two weeks. A later failure keeps the
-    // last loaded value, so an open sheet stays put.
-    val loadedDuration =
-        (workspace as? Live.Loaded)?.value?.let {
-            it.settings?.sprintDuration ?: SprintDuration.TwoWeeks
-        }
-    LaunchedEffect(loadedDuration) { loadedDuration?.let { viewModel.lastDuration = it } }
-    val defaultDuration = loadedDuration ?: viewModel.lastDuration
+    val defaultDuration by viewModel.defaultDuration.collectAsStateWithLifecycle()
     val workspaceFailed = workspace is Live.Failed
     val sprint = (current as? Live.Loaded)?.value
     val isConnected = LocalIsConnected.current
-    // A failed query stays failed until retried; try once each time the connection comes back.
-    // Keyed on the connection alone, so a lasting server error can't loop through retries.
-    LaunchedEffect(isConnected) {
-        if (isConnected && viewModel.workspace.state.value is Live.Failed) {
-            viewModel.workspace.retry()
-        }
-    }
     var sheet by remember { mutableStateOf<Sheet?>(null) }
     var confirmingEnd by remember { mutableStateOf(false) }
 
@@ -136,7 +126,7 @@ fun SprintScreen(
             Box {
                 var menu by remember { mutableStateOf(false) }
                 IconButton(onClick = { menu = true }) {
-                    Icon(VadivamIcons.EllipsisVertical, contentDescription = "Sprint options")
+                    Icon(VadivamIcons.EllipsisVertical, contentDescription = "Sprint Options")
                 }
                 DropdownMenu(expanded = menu, onDismissRequest = { menu = false }) {
                     DropdownMenuItem(
@@ -150,7 +140,6 @@ fun SprintScreen(
                     DropdownMenuItem(
                         text = { Text("Default Duration") },
                         leadingIcon = { Icon(VadivamIcons.CalendarDays, null) },
-                        // Before the setting first loads, a failed load can be retried from here.
                         enabled = defaultDuration != null || workspaceFailed,
                         onClick = {
                             menu = false
@@ -195,9 +184,9 @@ fun SprintScreen(
     if (confirmingEnd && sprint != null) {
         val open = viewModel.moves.apply(sprint.tasks).count { it.status != TaskStatus.Done }
         ConfirmDialog(
-            title = "End this Sprint?",
+            title = "End Sprint?",
             message =
-                "The Sprint will be saved to History. $open unfinished " +
+                "The Sprint moves to History. $open unfinished " +
                     "task${if (open == 1) "" else "s"} will return to Backlog, and the next " +
                     "Sprint will start empty.",
             confirmLabel = "End Sprint",
@@ -215,14 +204,14 @@ private fun NoSprint(padding: PaddingValues, enabled: Boolean, onStart: () -> Un
             verticalArrangement = Arrangement.spacedBy(12.dp),
             horizontalAlignment = Alignment.CenterHorizontally,
         ) {
-            Text("Choose what matters now", style = MaterialTheme.typography.titleMedium)
+            Text("No Active Sprint", style = MaterialTheme.typography.titleMedium)
             Text(
-                "Start an optional Sprint with an empty focus list. Your projects and Backlog " +
-                    "keep working even when no Sprint is active.",
+                "Start a Sprint to focus on a few tasks. Projects and Backlog work the same " +
+                    "without one.",
                 textAlign = TextAlign.Center,
                 color = MaterialTheme.colorScheme.onSurfaceVariant,
             )
-            Button(onClick = onStart, enabled = enabled) { Text("Start a Sprint") }
+            Button(onClick = onStart, enabled = enabled) { Text("Start Sprint") }
         }
     }
 }
@@ -250,7 +239,7 @@ private fun ActiveSprint(
             when {
                 open > 0 -> "Nothing here yet."
                 tasks.isEmpty() -> "Choose a few Backlog tasks to focus on."
-                else -> "Everything in this Sprint is complete."
+                else -> "Everything in this Sprint is done."
             },
         rowActions = { task ->
             listOf(
@@ -259,7 +248,6 @@ private fun ActiveSprint(
                 }
             )
         },
-        // Done work leaves the focus list; History shows it.
         filter = { list -> list.filter { it.status != TaskStatus.Done } },
     ) {
         SprintHeader(current, done = tasks.size - open, total = tasks.size, enabled, onSheet, onEnd)
@@ -301,7 +289,7 @@ private fun SprintHeader(
                 progress = { done.toFloat() / total.coerceAtLeast(1) },
                 modifier = Modifier.fillMaxWidth(),
             )
-            Text("$done of $total completed", style = MaterialTheme.typography.labelMedium)
+            Text("$done of $total done", style = MaterialTheme.typography.labelMedium)
         }
         FlowRow(
             horizontalArrangement = Arrangement.spacedBy(8.dp),

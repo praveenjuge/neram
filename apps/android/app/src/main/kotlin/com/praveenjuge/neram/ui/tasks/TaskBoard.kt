@@ -51,21 +51,13 @@ import com.praveenjuge.neram.data.model.TaskItem
 import com.praveenjuge.neram.data.model.TaskStatus
 import com.praveenjuge.neram.ui.common.LocalIsConnected
 
-/** Where a dragged task would land relative to the row under it. */
 private enum class Landing {
     Before,
     After,
 }
 
-/** An extra command on a board's task, shown in its status menu and to TalkBack. */
 data class RowAction(val label: String, val icon: ImageVector, val onClick: () -> Unit)
 
-/**
- * A task board. Narrow layouts show one status at a time; wider ones show kanban columns.
- * Long-press a task to drag it to another place, column, or status button, or tap its status icon
- * for a menu of moves plus any [rowActions]. Positions are per project, so boards that mix projects
- * (My Tasks, Sprint) order each task among its own project's tasks, as on the web.
- */
 @Composable
 fun TaskBoard(
     tasks: List<TaskItem>,
@@ -79,8 +71,6 @@ fun TaskBoard(
     filter: (List<TaskItem>) -> List<TaskItem> = { it },
     header: @Composable () -> Unit = {},
 ) {
-    // Reconcile against the server's tasks; filters see them with pending moves applied, so a task
-    // moved to Done leaves a filter that hides done work right away.
     LaunchedEffect(tasks) { moves.reconcile(tasks) }
     val board =
         BoardModel(
@@ -100,7 +90,6 @@ fun TaskBoard(
     TaskMoveDialogs(moves)
 }
 
-/** The board's tasks (with pending moves shown) and the moves it can make. */
 private class BoardModel(
     val tasks: List<TaskItem>,
     val moves: TaskMoves,
@@ -110,19 +99,15 @@ private class BoardModel(
 ) {
     fun column(status: TaskStatus) = TaskOrdering.column(tasks, status)
 
-    /** Moves the dragged task to [index] of [status]'s column. */
     fun drop(id: DocumentId, status: TaskStatus, index: Int) {
-        // Moves need a connection; a drag can outlast one.
         if (!enabled) return
         val task = tasks.firstOrNull { it.id == id } ?: return
         val column = column(status)
         val from = column.indexOfFirst { it.id == id }
-        // Dropping a task where it already is changes nothing.
         if (from >= 0 && (index == from || index == from + 1)) return
         moves.move(task, status, TaskOrdering.positionInMixed(column, index, task))
     }
 
-    /** Dropped onto the row at [index]: lands after it when coming from above, else before it. */
     fun dropOnRow(id: DocumentId, status: TaskStatus, index: Int) =
         drop(id, status, if (landing(id, status, index) == Landing.After) index + 1 else index)
 
@@ -135,10 +120,6 @@ private class BoardModel(
         if (enabled) moves.move(task, status)
     }
 
-    /**
-     * TalkBack actions: move to each other status, and up or down within the column. None while
-     * offline, like the status button and dragging.
-     */
     fun accessibilityActions(task: TaskItem, index: Int, count: Int) =
         if (!enabled) emptyList()
         else
@@ -179,8 +160,6 @@ private class BoardModel(
         }
     }
 }
-
-// Phone
 
 @Composable
 private fun CompactBoard(
@@ -254,7 +233,6 @@ private fun CompactBoard(
     }
 }
 
-/** The status icon as a button: tap for a menu that moves the task to another status. */
 @Composable
 private fun StatusMenu(board: BoardModel, task: TaskItem) {
     var open by remember { mutableStateOf(false) }
@@ -291,7 +269,6 @@ private fun StatusMenu(board: BoardModel, task: TaskItem) {
     }
 }
 
-/** A row that accepts dropped tasks and draws a line where they'll land. */
 @Composable
 private fun DropRow(
     board: BoardModel,
@@ -319,8 +296,6 @@ private fun DropRow(
         content()
     }
 }
-
-// Tablets, foldables, and wide windows
 
 @Composable
 private fun KanbanBoard(
@@ -423,7 +398,6 @@ private fun KanbanColumn(
 
 private const val DONE_PREVIEW = 5
 
-/** A long Done column buries the rest of the board, so it shows a few cards until asked. */
 private fun List<TaskItem>.preview(status: TaskStatus, showsAll: Boolean) =
     if (status == TaskStatus.Done && !showsAll) take(DONE_PREVIEW) else this
 
@@ -431,7 +405,7 @@ private fun LazyListScope.showMoreItem(hidden: Int, onClick: () -> Unit) {
     if (hidden <= 0) return
     item(key = "show-more") {
         TextButton(onClick = onClick, modifier = Modifier.padding(horizontal = 4.dp)) {
-            Text("Show $hidden more", color = MaterialTheme.colorScheme.onSurfaceVariant)
+            Text("Show $hidden More", color = MaterialTheme.colorScheme.onSurfaceVariant)
         }
     }
 }

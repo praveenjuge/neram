@@ -61,7 +61,6 @@ class NewTaskViewModel @Inject constructor(private val client: NeramClient) : Vi
         viewModelScope.launch { members.run(client) }
     }
 
-    /** Runs here so closing the sheet or leaving the screen never drops the result. */
     fun create(
         projectId: DocumentId?,
         title: String,
@@ -71,20 +70,14 @@ class NewTaskViewModel @Inject constructor(private val client: NeramClient) : Vi
         onDone: () -> Unit,
     ) {
         viewModelScope.launch {
-            val created =
-                action.run {
-                    client.run(Calls.createTask(projectId, title, description, dueDate, assignee))
-                }
+            val created = action.run {
+                client.run(Calls.createTask(projectId, title, description, dueDate, assignee))
+            }
             if (created) onDone()
         }
     }
 }
 
-/**
- * New task, in the same layout as an open task: a plain title and description, then Project,
- * Assignee and Due date. New tasks start in Todo, as on the web. [projectId] preselects a project;
- * without one, the task goes to the workspace's Inbox.
- */
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
 fun NewTaskSheet(
@@ -105,8 +98,7 @@ fun NewTaskSheet(
     val sheet = rememberHoldingSheetState { viewModel.action.running }
     val trimmed = title.trim()
 
-    val canCreate =
-        trimmed.isNotEmpty() && !viewModel.action.running && isConnected
+    val canCreate = trimmed.isNotEmpty() && !viewModel.action.running && isConnected
     val titleFocus = remember { FocusRequester() }
 
     LaunchedEffect(Unit) { titleFocus.requestFocus() }
@@ -145,11 +137,9 @@ fun NewTaskSheet(
                 )
                 Button(enabled = canCreate, onClick = ::create) { Text("Add") }
             }
-            // The same layout as an open task (TaskScreen), minus Status.
             TaskTitleField(
                 value = title,
                 onValueChange = {
-                    // Enter adds the task; the title never holds a line break.
                     if ('\n' in it) {
                         title = it.replace("\n", "").prefixUtf16(TITLE_LIMIT)
                         if (canCreate) create()
@@ -193,5 +183,5 @@ fun NewTaskSheet(
             )
         }
     }
-    ActionErrorDialog(viewModel.action, "Couldn't create the task")
+    ActionErrorDialog(viewModel.action, "Couldn't Create Task")
 }

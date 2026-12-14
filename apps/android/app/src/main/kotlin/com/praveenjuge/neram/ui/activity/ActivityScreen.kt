@@ -58,10 +58,8 @@ class ActivityViewModel @Inject constructor(client: NeramClient) : ViewModel() {
     fun retry() = feed.retry()
 }
 
-/** Workspace history, newest first. Rows about a task open it. */
 @Composable
 fun ActivityScreen(
-    /** Opens a task, at the comment the row is about when there is one. */
     onOpenTask: (task: DocumentId, comment: DocumentId?) -> Unit,
     viewModel: ActivityViewModel = hiltViewModel(LocalWorkspaceViewModelStoreOwner.current),
 ) {
@@ -72,7 +70,7 @@ fun ActivityScreen(
             error != null && state.items.isEmpty() ->
                 Message(
                     padding,
-                    "Couldn't load activity",
+                    "Couldn't Load Activity",
                     error.message ?: "Something went wrong.",
                     viewModel::retry,
                 )
@@ -81,11 +79,7 @@ fun ActivityScreen(
                     CircularProgressIndicator()
                 }
             state.items.isEmpty() ->
-                Message(
-                    padding,
-                    "No activity yet",
-                    "Actions across this workspace will show up here.",
-                )
+                Message(padding, "No Activity", "Changes in this workspace show up here.")
             else ->
                 LazyColumn(contentPadding = padding) {
                     state.items
@@ -101,8 +95,6 @@ fun ActivityScreen(
                                 )
                             }
                             items(dayItems, key = { it.id }) { item ->
-                                // Only rows about a task in a project link somewhere, as on the
-                                // web.
                                 val taskId = item.taskId?.takeIf { item.projectId != null }
                                 ActivityRow(
                                     item,
@@ -129,7 +121,6 @@ fun ActivityScreen(
 private val ActivityItem.day: LocalDate
     get() = Instant.ofEpochMilli(createdAt.toLong()).atZone(ZoneId.systemDefault()).toLocalDate()
 
-/** "Today", "Yesterday", then the date, as on the web. */
 private fun dayLabel(day: LocalDate): String {
     val today = LocalDate.now()
     return when (day) {
