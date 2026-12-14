@@ -61,7 +61,8 @@ Configuration lives in three places:
 
 - Workers Builds build variable `CONVEX_DEPLOY_KEY` (secret). `VITE_CONVEX_URL`
   comes from `convex deploy`.
-- `apps/web/wrangler.jsonc` — public Worker runtime values (`vars`).
+- `apps/web/cloudflare.config.ts` — the Worker (domain, assets, public runtime
+  values in `env`). Deploys use the `cf` CLI (`cf deploy --prebuilt`).
 - The Convex deployment's environment variables, for sign-in emails (above).
 
 For a local production build (`bun run build`), put `VITE_*` values in

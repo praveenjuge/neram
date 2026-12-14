@@ -22,11 +22,9 @@ dist-ssr
 *.njsproj
 *.sln
 *.sw?
-.wrangler
 .dev.vars*
 !.dev.vars.example
 apps/web/.tanstack
-apps/web/worker-configuration.d.ts
 
 # Apple app (apps/apple)
 xcuserdata/

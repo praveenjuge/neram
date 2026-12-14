@@ -1,11 +1,10 @@
 import cloudflare from "@cloudflare/oxlint-config/vite-plus";
 import { defineConfig } from "vite-plus";
 
-// Written by tools (Convex codegen, TanStack Router, wrangler types, the
-// skills CLI, which checks file hashes), so they stay as the tools write them.
+// Written by tools (Convex codegen, TanStack Router, the skills CLI, which
+// checks file hashes), so they stay as the tools write them.
 const generated = [
   "apps/web/src/routeTree.gen.ts",
-  "apps/web/worker-configuration.d.ts",
   "packages/convex/convex/_generated/**",
   ".agents/**",
   "skills-lock.json",

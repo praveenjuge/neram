@@ -5,9 +5,9 @@
   "type": "module",
   "scripts": {
     "build": "node scripts/check-docs-drift.mjs && vp build",
-    "cf-typegen": "wrangler types",
+    "cf-typegen": "cf workers types",
     "check:docs": "node scripts/check-docs-drift.mjs",
-    "deploy": "wrangler deploy",
+    "deploy": "cf deploy --prebuilt",
     "dev": "vp dev",
     "preview": "vp preview",
     "test": "vp test run"
@@ -34,15 +34,15 @@
     "vadivam-react": "^0.0.83"
   },
   "devDependencies": {
-    "@cloudflare/vite-plugin": "^1.72.2",
+    "@cloudflare/vite-plugin": "^2.0.3",
     "@tailwindcss/vite": "^4.3.5",
     "@types/node": "^24.19.5",
     "@types/react": "^19.3.3",
     "@types/react-dom": "^19.3.0",
     "@vitejs/plugin-react": "^6.3.1",
+    "cf": "^1.1.0",
     "oxc-transform-react": "0.162.0",
     "shadcn": "^4.24.1",
-    "vite": "catalog:",
-    "wrangler": "^4.173.1"
+    "vite": "catalog:"
   }
 }
