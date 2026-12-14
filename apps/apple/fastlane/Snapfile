@@ -2,7 +2,7 @@
 # 6.9" iPhone and 13" iPad are the sizes App Store Connect requires; it
 # scales them down for smaller devices.
 devices([
-  "iPhone 17 Pro Max",
+  "iPhone 18 Pro Max",
   "iPad Pro 13-inch (M5)"
 ])
 languages(["en-US"])

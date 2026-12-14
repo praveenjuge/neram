@@ -109,6 +109,15 @@ platform :ios do
     notes = File.read(File.expand_path("release_notes.txt", __dir__)).strip
     release_notes = app.get_live_app_store_version ? { "default" => notes } : nil
 
+    # After a rejection the old submission stays open with "Unresolved
+    # Issues", and Apple won't take a new one. Upload everything, then
+    # resubmit that one from App Store Connect after replying to App Review.
+    unresolved = app.get_in_progress_review_submission(platform: "IOS")
+    if unresolved
+      UI.important("A review submission is still open (#{unresolved.state}). " \
+        "Uploading without submitting: resubmit it in App Store Connect.")
+    end
+
     upload_to_app_store(
       api_key: api_key,
       ipa: ipa,
@@ -121,7 +130,7 @@ platform :ios do
         demo_password: ENV.fetch("NERAM_REVIEW_CODE"),
         phone_number: ENV.fetch("REVIEW_CONTACT_PHONE")
       },
-      submit_for_review: true,
+      submit_for_review: unresolved.nil?,
       automatic_release: true,
       phased_release: false,
       submission_information: {
