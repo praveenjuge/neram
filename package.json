@@ -25,6 +25,7 @@
   "devDependencies": {
     "prettier": "^3.9.4",
     "prettier-plugin-tailwindcss": "^0.8.0",
-    "turbo": "^2.10.2"
+    "turbo": "^2.10.2",
+    "vite-plus": "1.10.0"
   }
 }
