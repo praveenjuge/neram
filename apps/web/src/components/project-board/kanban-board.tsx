@@ -7,6 +7,7 @@ import { toast } from "sonner";
 
 import { api } from "@neram/convex/api";
 import type { Id } from "@neram/convex/data-model";
+import { nodeOf } from "@/lib/dom";
 import { messageFromError } from "@/lib/errors";
 import { createTaskOptimistic } from "@/lib/optimistic";
 import { useTaskPrefetch } from "@/lib/prefetch";
@@ -83,7 +84,7 @@ export function KanbanBoard({
             data-testid={`column-${column.key}`}
             key={column.key}
             onDragLeave={(event) => {
-              if (!event.currentTarget.contains(event.relatedTarget as Node | null)) {
+              if (!event.currentTarget.contains(nodeOf(event.relatedTarget))) {
                 setOverColumn((current) => (current === column.key ? null : current));
                 setOverIndex(null);
               }
@@ -100,7 +101,8 @@ export function KanbanBoard({
             }}
             onDrop={(event) => {
               event.preventDefault();
-              const taskId = event.dataTransfer.getData("text/plain") as Id<"tasks">;
+              const dropped = event.dataTransfer.getData("text/plain");
+              const taskId = tasks.find((task) => task._id === dropped)?._id;
               const insertIndex =
                 overColumn === column.key && overIndex !== null ? overIndex : columnTasks.length;
               setOverColumn(null);
@@ -219,7 +221,7 @@ function QuickAddTask({ projectId }: { projectId: Id<"projects"> }) {
       return;
     }
     setTitle("");
-    void createTask({ projectId, title: next.slice(0, 120) }).catch((error) => {
+    void createTask({ projectId, title: next.slice(0, 120) }).catch((error: unknown) => {
       setTitle(next);
       toast.error(messageFromError(error, "Could not add the task."));
     });

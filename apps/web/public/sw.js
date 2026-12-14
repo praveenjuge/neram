@@ -53,7 +53,9 @@ async function pageNetworkFirst(request) {
     }
     return response;
   });
-  const timeout = new Promise((resolve) => setTimeout(resolve, NETWORK_TIMEOUT, null));
+  const timeout = new Promise((resolve) => {
+    setTimeout(resolve, NETWORK_TIMEOUT, null);
+  });
   try {
     const first = await Promise.race([network, timeout]);
     if (first) {

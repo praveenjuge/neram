@@ -108,8 +108,8 @@ async function addMember(
     userId: key,
     role,
     displayName: displayName(user),
-    ...(user.email ? { email: user.email } : {}),
-    ...(user.imageUrl ? { imageUrl: user.imageUrl } : {}),
+    ...(user.email ? { email: user.email } : null),
+    ...(user.imageUrl ? { imageUrl: user.imageUrl } : null),
     createdAt: now,
     updatedAt: now,
   });

@@ -110,8 +110,8 @@ export const deliver = internalAction({
           from: parseAddress(args.from),
           to: args.to,
           subject: args.subject,
-          ...(args.text ? { text: args.text } : {}),
-          ...(args.html ? { html: args.html } : {}),
+          ...(args.text ? { text: args.text } : null),
+          ...(args.html ? { html: args.html } : null),
         }),
       },
     );

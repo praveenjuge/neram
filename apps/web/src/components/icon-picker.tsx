@@ -6,7 +6,7 @@ import type { ProjectIconName } from "@/lib/project-icons";
 import { cn } from "@/lib/utils";
 
 type IconPickerProps = {
-  value: ProjectIconName;
+  value: string;
   onChange: (icon: ProjectIconName) => void;
   disabled?: boolean;
 };

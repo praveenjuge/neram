@@ -6,6 +6,6 @@ import { authSearch } from "@/lib/auth-search";
 export const Route = createFileRoute("/_app/sign-up")({
   validateSearch: authSearch,
   beforeLoad: ({ search }) => {
-    throw redirect({ to: "/sign-in", search, replace: true });
+    redirect({ to: "/sign-in", search, replace: true, throw: true });
   },
 });

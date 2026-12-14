@@ -26,6 +26,7 @@ import {
 } from "@/components/ui/select";
 import { Textarea } from "@/components/ui/textarea";
 
+import { durationArg, durationValue, parseDuration } from "./duration-dialog";
 import type { SprintDuration } from "./duration-dialog";
 import { runToast } from "./shared";
 
@@ -40,7 +41,7 @@ export function StartSprintDialog({ trigger }: { trigger: ReactNode }) {
     setOpen(next);
     if (next) {
       setGoal("");
-      setDuration(String(context?.settings?.sprintDuration ?? 2) as SprintDuration);
+      setDuration(durationValue(context?.settings?.sprintDuration));
     }
   }
 
@@ -66,7 +67,15 @@ export function StartSprintDialog({ trigger }: { trigger: ReactNode }) {
           </div>
           <div className="grid gap-2">
             <Label htmlFor="new-sprint-duration">Duration</Label>
-            <Select onValueChange={(next) => setDuration(next as SprintDuration)} value={duration}>
+            <Select
+              onValueChange={(next) => {
+                const parsed = parseDuration(next);
+                if (parsed) {
+                  setDuration(parsed);
+                }
+              }}
+              value={duration}
+            >
               <SelectTrigger className="w-full" id="new-sprint-duration">
                 <SelectValue />
               </SelectTrigger>
@@ -88,7 +97,7 @@ export function StartSprintDialog({ trigger }: { trigger: ReactNode }) {
               runToast(
                 start({
                   goal: goal.trim() || undefined,
-                  duration: duration === "open" ? "open" : (Number(duration) as 1 | 2 | 4),
+                  duration: durationArg(duration),
                 }),
                 {
                   success: "Sprint started.",

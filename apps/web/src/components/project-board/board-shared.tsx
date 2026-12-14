@@ -69,9 +69,12 @@ export function DropIndicator() {
   return <div className="h-0.5 rounded-full bg-primary/70" />;
 }
 
+function columnIndex(status: Status) {
+  return statuses.indexOf(status);
+}
+
 /** Task ids in the order a board shows them: column by column, top down. */
 export function boardOrder(tasks: Array<Pick<Task, "_id" | "status" | "position">>) {
-  const columnIndex = (status: Status) => statuses.indexOf(status);
   return [...tasks]
     .sort((a, b) => columnIndex(a.status) - columnIndex(b.status) || a.position - b.position)
     .map((task) => task._id);

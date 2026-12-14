@@ -5,7 +5,7 @@ import type { ProjectColorName } from "@/lib/project-colors";
 import { cn } from "@/lib/utils";
 
 type ColorPickerProps = {
-  value: ProjectColorName;
+  value: string;
   onChange: (color: ProjectColorName) => void;
   disabled?: boolean;
 };

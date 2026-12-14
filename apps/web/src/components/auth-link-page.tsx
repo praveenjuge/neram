@@ -41,6 +41,6 @@ export function AuthLinkResult({
   return <AuthSpinner />;
 }
 
-export function linkCodeSearch(search: Record<string, unknown>) {
+export function linkCodeSearch(search: { code?: unknown }) {
   return { code: typeof search.code === "string" ? search.code : "" };
 }

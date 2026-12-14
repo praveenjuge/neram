@@ -21,7 +21,7 @@ import {
 import { messageFromError } from "@/lib/errors";
 
 export const Route = createFileRoute("/_app/device")({
-  validateSearch: (search: Record<string, unknown>) => ({
+  validateSearch: (search: { code?: unknown }) => ({
     code: typeof search.code === "string" ? search.code : "",
   }),
   head: () => ({ meta: [{ title: "Sign in a device — Neram" }] }),

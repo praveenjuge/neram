@@ -14,7 +14,7 @@ export function safeRedirect(value: unknown): string {
   if (!value.startsWith("/") || value.startsWith("//")) {
     return DEFAULT_AFTER_AUTH;
   }
-  if (value.includes("\\") || [...value].some((c) => c.charCodeAt(0) < 0x20)) {
+  if (value.includes("\\") || value.split("").some((c) => c.charCodeAt(0) < 0x20)) {
     return DEFAULT_AFTER_AUTH;
   }
   return value;

@@ -193,7 +193,9 @@ export const purgeWorkspace = internalMutation({
         .withIndex("by_organization", (q) => q.eq("organizationId", job.organizationId))
         .take(BATCH_SIZE);
       for (const row of rows) {
-        if (row._id !== job._id) await ctx.db.delete(row._id);
+        if (row._id !== job._id) {
+          await ctx.db.delete(row._id);
+        }
       }
       if (rows.length === BATCH_SIZE) {
         return await reschedule(ctx, job._id);

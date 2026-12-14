@@ -23,9 +23,18 @@ afterEach(() => {
   vi.useRealTimers();
 });
 
-async function fixture(name: string, value: unknown) {
-  await expect(`${JSON.stringify(convexToJson(value as Value), null, 2)}\n`).toMatchFileSnapshot(
+async function fixture(name: string, value: Value) {
+  await expect(`${JSON.stringify(convexToJson(value), null, 2)}\n`).toMatchFileSnapshot(
     `../fixtures/${name}.json`,
+  );
+}
+
+/** ConvexError data is untyped; the error payloads here hold strings and numbers. */
+function isErrorData(value: unknown): value is Record<string, string | number> {
+  return (
+    typeof value === "object" &&
+    value !== null &&
+    Object.values(value).every((field) => typeof field === "string" || typeof field === "number")
   );
 }
 
@@ -33,8 +42,9 @@ async function errorData(call: Promise<unknown>) {
   try {
     await call;
   } catch (error) {
-    if (error instanceof ConvexError) {
-      return error.data;
+    const data: unknown = error instanceof ConvexError ? error.data : undefined;
+    if (isErrorData(data)) {
+      return data;
     }
     throw error;
   }
@@ -126,13 +136,11 @@ test("client contract fixtures", async () => {
   await fixture("tasks.listAll", await alice.query(api.tasks.listAll, { assignedToMe: false }));
   await fixture("tasks.get", await alice.query(api.tasks.get, { taskId: assigned }));
   await fixture("subtasks.list", await alice.query(api.subtasks.list, { taskId: assigned }));
-  await fixture(
-    "taskComments.list",
-    await alice.query(api.taskComments.list, {
-      taskId: assigned,
-      ...firstPage,
-    }),
-  );
+  // Spread pages into plain objects: `PaginationResult` is an interface, so it
+  // doesn't type as a `Value`.
+  await fixture("taskComments.list", {
+    ...(await alice.query(api.taskComments.list, { taskId: assigned, ...firstPage })),
+  });
   await fixture(
     "taskComments.getAncestry",
     await alice.query(api.taskComments.getAncestry, { commentId: reply }),
@@ -140,7 +148,7 @@ test("client contract fixtures", async () => {
   await fixture("sprints.current", await alice.query(api.sprints.current, {}));
   await fixture("sprints.backlog", await alice.query(api.sprints.backlog, {}));
   await fixture("sprints.history", await alice.query(api.sprints.history, firstPage));
-  await fixture("activity.list", await bob.query(api.activity.list, firstPage));
+  await fixture("activity.list", { ...(await bob.query(api.activity.list, firstPage)) });
 
   await fixture("errors.EDIT_CONFLICT", {
     ...(await errorData(

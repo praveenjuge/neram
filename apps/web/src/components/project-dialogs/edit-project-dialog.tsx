@@ -17,9 +17,7 @@ import {
   getProjectColorLabel,
   randomProjectColor,
 } from "@/lib/project-colors";
-import type { ProjectColorName } from "@/lib/project-colors";
 import { DEFAULT_PROJECT_ICON, randomProjectIcon } from "@/lib/project-icons";
-import type { ProjectIconName } from "@/lib/project-icons";
 import { cn } from "@/lib/utils";
 import { ColorPicker } from "@/components/color-picker";
 import { IconPicker } from "@/components/icon-picker";
@@ -69,12 +67,9 @@ export function EditProjectDialog({
   );
   const [open, setOpen] = useControlledOpen(openProp, onOpenChange);
   const [nextName, setNextName] = useState(name);
-  const [nextIcon, setNextIcon] = useState<ProjectIconName>(
-    (icon as ProjectIconName) ?? DEFAULT_PROJECT_ICON,
-  );
-  const [nextColor, setNextColor] = useState<ProjectColorName>(
-    (color as ProjectColorName) ?? DEFAULT_PROJECT_COLOR,
-  );
+  // Kept as stored strings: a project can hold a name the pickers don't list.
+  const [nextIcon, setNextIcon] = useState<string>(icon ?? DEFAULT_PROJECT_ICON);
+  const [nextColor, setNextColor] = useState<string>(color ?? DEFAULT_PROJECT_COLOR);
   const [confirmArchive, setConfirmArchive] = useState(false);
 
   // Reset the form to the project's current values each time the dialog opens.
@@ -83,8 +78,8 @@ export function EditProjectDialog({
     setPrevOpen(open);
     if (open) {
       setNextName(name);
-      setNextIcon((icon as ProjectIconName) ?? DEFAULT_PROJECT_ICON);
-      setNextColor((color as ProjectColorName) ?? DEFAULT_PROJECT_COLOR);
+      setNextIcon(icon ?? DEFAULT_PROJECT_ICON);
+      setNextColor(color ?? DEFAULT_PROJECT_COLOR);
       setConfirmArchive(false);
     }
   }
@@ -110,7 +105,9 @@ export function EditProjectDialog({
       color: nextColor,
     })
       .then(() => toast.success("Project updated."))
-      .catch((error) => toast.error(messageFromError(error, "Could not update the project.")));
+      .catch((error: unknown) =>
+        toast.error(messageFromError(error, "Could not update the project.")),
+      );
     setOpen(false);
   }
 
@@ -122,13 +119,15 @@ export function EditProjectDialog({
           action: {
             label: "Undo",
             onClick: () =>
-              void unarchiveProject({ projectId: id }).catch((error) =>
+              void unarchiveProject({ projectId: id }).catch((error: unknown) =>
                 toast.error(messageFromError(error, "Could not unarchive the project.")),
               ),
           },
         }),
       )
-      .catch((error) => toast.error(messageFromError(error, "Could not archive the project.")));
+      .catch((error: unknown) =>
+        toast.error(messageFromError(error, "Could not archive the project.")),
+      );
     setOpen(false);
   }
 

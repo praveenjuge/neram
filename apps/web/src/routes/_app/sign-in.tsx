@@ -73,7 +73,7 @@ function SignInPage() {
       description="Enter your email and we’ll send you a link. New to Neram? The link creates your account."
       title="Sign in to Neram"
     >
-      <form className="grid gap-4" onSubmit={onSubmit}>
+      <form className="grid gap-4" onSubmit={(event) => void onSubmit(event)}>
         <div className="grid gap-2">
           <Label htmlFor="auth-email">Email</Label>
           <Input

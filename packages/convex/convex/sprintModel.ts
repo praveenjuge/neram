@@ -44,7 +44,11 @@ export async function ensureSettings(ctx: MutationCtx, organizationId: string, n
     createdAt: now,
     updatedAt: now,
   });
-  return (await ctx.db.get(id))!;
+  const settings = await ctx.db.get(id);
+  if (!settings) {
+    throw new Error("Sprint settings were not saved");
+  }
+  return settings;
 }
 
 export async function activeSprintId(ctx: MutationCtx, settings: Doc<"organizationSettings">) {

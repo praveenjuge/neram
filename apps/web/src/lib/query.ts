@@ -30,9 +30,13 @@ function storageKey(scope: string, name: string, args: unknown) {
   return `${PREFIX}${scoped}:${name}:${JSON.stringify(args ?? {})}`;
 }
 
-function readSaved(key: string): unknown {
+/** A result `saveLater` wrote for this query earlier. */
+function readSaved<Query extends FunctionReference<"query">>(
+  key: string,
+): FunctionReturnType<Query> | undefined {
   try {
     const raw = localStorage.getItem(key);
+    // oxlint-disable-next-line typescript/no-unsafe-return -- `saveLater` wrote this from the same query's live result
     return raw === null ? undefined : JSON.parse(raw);
   } catch {
     return undefined;
@@ -99,7 +103,7 @@ export function readSavedQuery<Query extends FunctionReference<"query">>(
   if (typeof window === "undefined") {
     return undefined;
   }
-  return readSaved(storageKey(scope, getFunctionName(query), args));
+  return readSaved<Query>(storageKey(scope, getFunctionName(query), args));
 }
 
 /**
@@ -114,13 +118,14 @@ export function useQueryWithStatus<Query extends FunctionReference<"query">>(
   const enabled = useContext(QueriesEnabledContext);
   const scope = useParams({ strict: false }).organizationSlug ?? "_";
   const skip = args[0] === "skip";
+  // oxlint-disable-next-line typescript/no-unnecessary-type-assertion -- TypeScript needs it: "skip" can't be checked against the generic args
   const liveArgs = (enabled && !skip ? args : ["skip"]) as OptionalRestArgsOrSkip<Query>;
   const live = useCachedQuery(query, ...liveArgs);
   const name = getFunctionName(query);
   const argsKey = skip ? null : JSON.stringify(args[0] ?? {});
   const key = argsKey === null ? null : storageKey(scope, name, JSON.parse(argsKey));
   const saved = useMemo(
-    () => (key && typeof window !== "undefined" ? readSaved(key) : undefined),
+    () => (key && typeof window !== "undefined" ? readSaved<Query>(key) : undefined),
     [key],
   );
   useEffect(() => {

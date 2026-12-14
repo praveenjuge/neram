@@ -1,17 +1,15 @@
 import { Shuffle } from "vadivam-react";
 
 import { getProjectColorLabel } from "@/lib/project-colors";
-import type { ProjectColorName } from "@/lib/project-colors";
 import { getProjectIconLabel } from "@/lib/project-icons";
-import type { ProjectIconName } from "@/lib/project-icons";
 import { Button } from "@/components/ui/button";
 
 import { IconPreview } from "./icon-preview";
 
 type ProjectPreviewProps = {
   name: string;
-  icon: ProjectIconName;
-  color: ProjectColorName;
+  icon: string;
+  color: string;
   /** When provided, renders a button that re-rolls the icon and color. */
   onShuffle?: () => void;
 };

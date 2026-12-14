@@ -71,7 +71,9 @@ function ArchivedPage() {
             : `Unarchived ${projects.length} projects.`,
         ),
       )
-      .catch((error) => toast.error(messageFromError(error, "Could not unarchive a project.")));
+      .catch((error: unknown) =>
+        toast.error(messageFromError(error, "Could not unarchive a project.")),
+      );
   }
 
   return (
@@ -150,7 +152,9 @@ function UnarchiveButton({ id, name }: { id: Id<"projects">; name: string }) {
   function onUnarchive() {
     void unarchive({ projectId: id })
       .then(() => toast.success(`Unarchived ${name}.`))
-      .catch((error) => toast.error(messageFromError(error, "Could not unarchive the project.")));
+      .catch((error: unknown) =>
+        toast.error(messageFromError(error, "Could not unarchive the project.")),
+      );
   }
 
   return (

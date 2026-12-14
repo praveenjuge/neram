@@ -18,6 +18,11 @@ import { SiteHeader } from "@/components/site-header";
 import { SITE_URL } from "@/lib/layout.shared";
 import { cn } from "@/lib/utils";
 
+/** Just the parts of a docs page the previous/next links need. */
+function link(page: { slug: string; title: string } | undefined) {
+  return page ? { slug: page.slug, title: page.title } : undefined;
+}
+
 export const Route = createFileRoute("/docs/$")({
   // The pages and the Markdown renderer load only here, so they stay out of
   // the bundle every other page downloads. Prerendering puts the result in the
@@ -26,12 +31,11 @@ export const Route = createFileRoute("/docs/$")({
     const { getDocsPage, LEGAL_SLUGS, navPages, renderMarkdown } = await import("@/lib/docs");
     const page = getDocsPage(params._splat);
     if (!page) {
+      // oxlint-disable-next-line typescript/only-throw-error -- TanStack Router's not-found is thrown, and `notFound({ throw: true })` doesn't narrow `page`
       throw notFound();
     }
     const reading = navPages.filter((p) => !LEGAL_SLUGS.includes(p.slug));
     const index = reading.findIndex((p) => p.slug === page.slug);
-    const link = (p: { slug: string; title: string } | undefined) =>
-      p ? { slug: p.slug, title: p.title } : undefined;
     return {
       slug: page.slug,
       path: page.path,

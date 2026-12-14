@@ -153,7 +153,15 @@ export function StatusField({
   onChange: (status: Status) => void;
 }) {
   return (
-    <Select onValueChange={(next) => onChange(next as Status)} value={value}>
+    <Select
+      onValueChange={(next) => {
+        const status = columns.find((column) => column.key === next)?.key;
+        if (status) {
+          onChange(status);
+        }
+      }}
+      value={value}
+    >
       <SelectTrigger aria-label="Status" className={selectChip} data-testid="task-status-select">
         <SelectValue />
       </SelectTrigger>
@@ -183,7 +191,15 @@ export function ProjectField({
 }) {
   const projects = useQuery(api.projects.names, enabled ? {} : "skip");
   return (
-    <Select onValueChange={(next) => onChange(next as Id<"projects">)} value={value}>
+    <Select
+      onValueChange={(next) => {
+        const project = projects?.find((option) => option._id === next);
+        if (project) {
+          onChange(project._id);
+        }
+      }}
+      value={value}
+    >
       <SelectTrigger
         aria-label="Project"
         className={cn(

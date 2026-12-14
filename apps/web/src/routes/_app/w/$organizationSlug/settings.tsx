@@ -136,7 +136,7 @@ function RenameWorkspace({ name: initialName }: { name: string }) {
 
   return (
     <Section title="Workspace name">
-      <form className="flex flex-wrap items-start gap-3" onSubmit={onSubmit}>
+      <form className="flex flex-wrap items-start gap-3" onSubmit={(event) => void onSubmit(event)}>
         <Input
           aria-label="Workspace name"
           className="max-w-sm flex-1"
@@ -170,7 +170,15 @@ function RoleSelect({
   label: string;
 }) {
   return (
-    <Select disabled={disabled} onValueChange={(next) => onChange(next as Role)} value={value}>
+    <Select
+      disabled={disabled}
+      onValueChange={(next) => {
+        if (next === "org:admin" || next === "org:member") {
+          onChange(next);
+        }
+      }}
+      value={value}
+    >
       <SelectTrigger aria-label={label} className="w-28">
         <SelectValue />
       </SelectTrigger>
@@ -253,7 +261,7 @@ function InviteMembers() {
       description="They get an email with a link that works for 7 days."
       title="Invite people"
     >
-      <form className="flex flex-wrap items-end gap-3" onSubmit={onSubmit}>
+      <form className="flex flex-wrap items-end gap-3" onSubmit={(event) => void onSubmit(event)}>
         <div className="grid min-w-56 flex-1 gap-2">
           <Label htmlFor="invite-email">Email addresses</Label>
           <Input
@@ -447,7 +455,7 @@ function DeleteWorkspace({ current }: { current: Current }) {
       description="Deletes every project, task and Sprint for everyone. This can’t be undone."
       title="Delete workspace"
     >
-      <form className="grid gap-3" onSubmit={onSubmit}>
+      <form className="grid gap-3" onSubmit={(event) => void onSubmit(event)}>
         <div className="grid gap-2">
           <Label htmlFor="delete-confirmation">
             Type <span className="font-mono">{slug}</span> to confirm
@@ -506,7 +514,7 @@ function DeleteAccount() {
       description="Deletes your account and signs you out everywhere. Workspaces where you’re the only member are deleted. In shared ones, your comments and history stay but show “Deleted user”, and if you’re the only admin, the longest-standing member becomes admin. This can’t be undone."
       title="Delete account"
     >
-      <form className="grid gap-3" onSubmit={onSubmit}>
+      <form className="grid gap-3" onSubmit={(event) => void onSubmit(event)}>
         <div className="grid gap-2">
           <Label htmlFor="delete-account-confirmation">
             Type <span className="font-mono">{DELETE_ACCOUNT_WORD}</span> to confirm

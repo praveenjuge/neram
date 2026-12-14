@@ -21,7 +21,7 @@ export type SprintTask = NonNullable<
 export function runToast(promise: Promise<unknown>, messages: { success: string; error: string }) {
   void promise
     .then(() => toast.success(messages.success))
-    .catch((error) => toast.error(messageFromError(error, messages.error)));
+    .catch((error: unknown) => toast.error(messageFromError(error, messages.error)));
 }
 
 export function dateRange(startsAt: number, endsAt?: number) {

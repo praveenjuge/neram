@@ -42,8 +42,8 @@ export async function claimImport(
     const lastOrganizationId = user.lastOrganizationId ?? membership?.organizationId;
     const patch = {
       legacyClerkUserId: row.clerkUserId,
-      ...(lastOrganizationId ? { lastOrganizationId } : {}),
-      ...(row.clerkCreatedAt ? { createdAt: row.clerkCreatedAt } : {}),
+      ...(lastOrganizationId ? { lastOrganizationId } : null),
+      ...(row.clerkCreatedAt ? { createdAt: row.clerkCreatedAt } : null),
       updatedAt: Date.now(),
     };
     await ctx.db.patch(user._id, patch);

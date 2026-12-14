@@ -19,7 +19,7 @@ export function CopyCommand({ command }: { command: string }) {
       <button
         aria-label={copied ? "Copied" : "Copy command"}
         className="inline-flex size-7 shrink-0 items-center justify-center rounded-full text-muted-foreground transition hover:bg-background hover:text-foreground"
-        onClick={onCopy}
+        onClick={() => void onCopy()}
         type="button"
       >
         {copied ? (

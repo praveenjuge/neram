@@ -23,6 +23,15 @@ afterEach(() => {
 
 type FetchCall = { url: string; init: RequestInit };
 
+/** The JSON body a stubbed fetch call sent. */
+function bodyOf(call: FetchCall) {
+  const { body } = call.init;
+  if (typeof body !== "string") {
+    throw new Error("Expected a JSON body");
+  }
+  return body;
+}
+
 /** Stub Cloudflare Email Sending, and return the requests it gets. */
 function stubCloudflare() {
   const calls: Array<FetchCall> = [];
@@ -46,14 +55,32 @@ function setup() {
 }
 type T = ReturnType<typeof setup>;
 
+type QueuedEmail = { to: Array<string>; subject: string; text: string };
+
+function isQueuedEmail(value: unknown): value is QueuedEmail {
+  return (
+    typeof value === "object" &&
+    value !== null &&
+    "to" in value &&
+    Array.isArray(value.to) &&
+    "text" in value &&
+    typeof value.text === "string"
+  );
+}
+
 /** The emails queued for delivery, oldest first. */
 async function queuedEmails(t: T) {
   const rows = await t.run(
     async (ctx) => await ctx.db.system.query("_scheduled_functions").collect(),
   );
-  return rows
-    .filter((row) => row.name.includes("email") && row.args[0]?.to)
-    .map((row) => row.args[0] as { to: Array<string>; subject: string; text: string });
+  const emails: Array<QueuedEmail> = [];
+  for (const row of rows) {
+    const email: unknown = row.args[0];
+    if (row.name.includes("email") && isQueuedEmail(email)) {
+      emails.push(email);
+    }
+  }
+  return emails;
 }
 
 async function lastLink(t: T, to: string) {
@@ -163,7 +190,8 @@ test("an invitation needs the invited address", async () => {
   const members = await bob.as.query(api.organizations.members, {
     paginationOpts: { numItems: 10, cursor: null },
   });
-  expect(members.page.map((member) => member.email).sort()).toEqual([
+  const emails = members.page.map((member) => member.email ?? "");
+  expect(emails.sort((a, b) => a.localeCompare(b))).toEqual([
     "alice@example.com",
     "bob@example.com",
   ]);
@@ -211,11 +239,11 @@ test("auth emails go to Cloudflare Email Sending", async () => {
   await t.mutation(api.auth.sendEmailMagicLink, { email: "ada@example.com" });
   await t.finishAllScheduledFunctions(vi.runAllTimers);
 
-  const sent = calls.filter((call) => (call.init.body as string).includes("ada@example.com"));
+  const sent = calls.filter((call) => bodyOf(call).includes("ada@example.com"));
   expect(sent).toHaveLength(1);
   expect(sent[0].url).toBe("https://api.cloudflare.com/client/v4/accounts/acct/email/sending/send");
   expect(sent[0].init.headers).toMatchObject({ Authorization: "Bearer token" });
-  const body = JSON.parse(sent[0].init.body as string);
+  const body = JSON.parse(bodyOf(sent[0]));
   expect(body).toMatchObject({
     from: { address: "auth@neram.praveenjuge.com", name: "Neram" },
     to: ["ada@example.com"],

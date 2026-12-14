@@ -40,7 +40,7 @@ export function CreateWorkspaceForm({ autoFocus }: { autoFocus?: boolean }) {
   }
 
   return (
-    <form className="grid gap-4" onSubmit={onSubmit}>
+    <form className="grid gap-4" onSubmit={(event) => void onSubmit(event)}>
       <div className="grid gap-2">
         <Label htmlFor="workspace-name">Workspace name</Label>
         <Input

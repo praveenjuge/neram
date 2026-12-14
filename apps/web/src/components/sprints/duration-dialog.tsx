@@ -27,6 +27,25 @@ import { runToast } from "./shared";
 
 export type SprintDuration = "1" | "2" | "4" | "open";
 
+const durationOptions: ReadonlyArray<SprintDuration> = ["1", "2", "4", "open"];
+const durationValues = { 1: "1", 2: "2", 4: "4", open: "open" } as const;
+const durationArgs = { "1": 1, "2": 2, "4": 4, open: "open" } as const;
+
+/** The Select value for a workspace's saved Sprint duration. */
+export function durationValue(saved: keyof typeof durationValues = 2): SprintDuration {
+  return durationValues[saved];
+}
+
+/** The duration a Select value names, if it names one. */
+export function parseDuration(value: string) {
+  return durationOptions.find((option) => option === value);
+}
+
+/** The duration to send to the backend. */
+export function durationArg(value: SprintDuration) {
+  return durationArgs[value];
+}
+
 export function DurationDialog({
   open,
   onOpenChange,
@@ -35,7 +54,7 @@ export function DurationDialog({
   onOpenChange: (open: boolean) => void;
 }) {
   const context = useQuery(api.organizations.current);
-  const initial = String(context?.settings?.sprintDuration ?? 2) as SprintDuration;
+  const initial = durationValue(context?.settings?.sprintDuration);
 
   return (
     <Dialog onOpenChange={onOpenChange} open={open}>
@@ -64,7 +83,15 @@ function DurationForm({ initial, onDone }: { initial: SprintDuration; onDone: ()
     <>
       <div className="grid gap-2">
         <Label htmlFor="sprint-duration">Duration</Label>
-        <Select onValueChange={(next) => setValue(next as SprintDuration)} value={value}>
+        <Select
+          onValueChange={(next) => {
+            const duration = parseDuration(next);
+            if (duration) {
+              setValue(duration);
+            }
+          }}
+          value={value}
+        >
           <SelectTrigger className="w-full" id="sprint-duration">
             <SelectValue />
           </SelectTrigger>
@@ -81,7 +108,7 @@ function DurationForm({ initial, onDone }: { initial: SprintDuration; onDone: ()
           onClick={() => {
             runToast(
               updateDuration({
-                duration: value === "open" ? "open" : (Number(value) as 1 | 2 | 4),
+                duration: durationArg(value),
               }),
               {
                 success: "Default duration updated.",

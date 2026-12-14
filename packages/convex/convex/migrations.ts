@@ -1,7 +1,7 @@
 import { v } from "convex/values";
 
 import { internal } from "./_generated/api";
-import type { Doc } from "./_generated/dataModel";
+import type { Doc, Id } from "./_generated/dataModel";
 import { internalMutation } from "./_generated/server";
 import type { MutationCtx } from "./_generated/server";
 
@@ -47,70 +47,81 @@ async function emailOf(
   return email;
 }
 
-/** The fields to patch on `row` so it shows emails, or null when none change. */
-async function patchFor(
+type Patch = Record<string, string | undefined>;
+type SetEmail = (
+  field: string,
+  current: string | undefined,
+  key: string | undefined,
+  fallback?: string,
+) => Promise<void>;
+
+/**
+ * Patches one page of `table` so its rows show emails. `fill` adds the fields
+ * to change for a row; rows with nothing to change are left alone.
+ */
+async function migratePage<T extends Table>(
   ctx: MutationCtx,
-  cache: Map<string, string | null>,
-  table: Table,
-  row: Doc<Table>,
-): Promise<Record<string, string | undefined> | null> {
-  const patch: Record<string, string | undefined> = {};
-  const set = async (
-    field: string,
-    current: string | undefined,
-    key: string | undefined,
-    fallback?: string,
-  ) => {
-    if (current === undefined) {
-      return;
-    }
-    const email = (await emailOf(ctx, cache, key)) ?? fallback;
-    if (email && email !== current) {
-      patch[field] = email;
-    }
-  };
-  switch (table) {
-    case "organizationMembers": {
-      const member = row as Doc<"organizationMembers">;
-      await set("displayName", member.displayName, member.userId, member.email);
-      break;
-    }
-    case "tasks": {
-      const task = row as Doc<"tasks">;
-      await set("assigneeName", task.assigneeName, task.assigneeSubject);
-      break;
-    }
-    case "taskComments": {
-      const comment = row as Doc<"taskComments">;
-      await set("authorName", comment.authorName, comment.authorSubject);
-      break;
-    }
-    case "sprintTaskEntries": {
-      const entry = row as Doc<"sprintTaskEntries">;
-      await set("actorName", entry.actorName, entry.actorUserId);
-      await set("removedByName", entry.removedByName, entry.removedByUserId);
-      break;
-    }
-    case "sprintRolloverJobs": {
-      const job = row as Doc<"sprintRolloverJobs">;
-      await set("actorName", job.actorName, job.actorUserId);
-      break;
-    }
-    case "organizationActivity": {
-      const activity = row as Doc<"organizationActivity">;
-      await set("actorName", activity.actorName, activity.actorUserId);
-      await set("assigneeName", activity.assigneeName, activity.assigneeUserId);
-      break;
-    }
-    case "users": {
-      const user = row as Doc<"users">;
-      if (user.name !== undefined) {
-        patch.name = undefined;
+  table: T,
+  cursor: string | null,
+  fill: (row: Doc<T>, set: SetEmail, patch: Patch) => Promise<void>,
+) {
+  const page = await ctx.db.query(table).paginate({ numItems: PAGE_SIZE, cursor });
+  const cache = new Map<string, string | null>();
+  for (const row of page.page) {
+    const patch: Patch = {};
+    const set: SetEmail = async (field, current, key, fallback) => {
+      if (current === undefined) {
+        return;
       }
-      break;
+      const email = (await emailOf(ctx, cache, key)) ?? fallback;
+      if (email && email !== current) {
+        patch[field] = email;
+      }
+    };
+    await fill(row, set, patch);
+    if (Object.keys(patch).length > 0) {
+      const id: Id<Table> = row._id;
+      await ctx.db.patch(id, patch);
     }
   }
-  return Object.keys(patch).length > 0 ? patch : null;
+  return page;
+}
+
+async function migrateTablePage(ctx: MutationCtx, table: Table, cursor: string | null) {
+  switch (table) {
+    case "organizationMembers":
+      return await migratePage(ctx, table, cursor, async (member, set) => {
+        await set("displayName", member.displayName, member.userId, member.email);
+      });
+    case "tasks":
+      return await migratePage(ctx, table, cursor, async (task, set) => {
+        await set("assigneeName", task.assigneeName, task.assigneeSubject);
+      });
+    case "taskComments":
+      return await migratePage(ctx, table, cursor, async (comment, set) => {
+        await set("authorName", comment.authorName, comment.authorSubject);
+      });
+    case "sprintTaskEntries":
+      return await migratePage(ctx, table, cursor, async (entry, set) => {
+        await set("actorName", entry.actorName, entry.actorUserId);
+        await set("removedByName", entry.removedByName, entry.removedByUserId);
+      });
+    case "sprintRolloverJobs":
+      return await migratePage(ctx, table, cursor, async (job, set) => {
+        await set("actorName", job.actorName, job.actorUserId);
+      });
+    case "organizationActivity":
+      return await migratePage(ctx, table, cursor, async (activity, set) => {
+        await set("actorName", activity.actorName, activity.actorUserId);
+        await set("assigneeName", activity.assigneeName, activity.assigneeUserId);
+      });
+    case "users":
+      return await migratePage(ctx, table, cursor, async (user, _set, patch) => {
+        if (user.name !== undefined) {
+          patch.name = undefined;
+        }
+      });
+  }
 }
 
 export const namesToEmails = internalMutation({
@@ -120,20 +131,12 @@ export const namesToEmails = internalMutation({
   },
   returns: v.null(),
   handler: async (ctx, args) => {
-    const table = (args.table ?? tables[0]) as Table;
-    if (!tables.includes(table)) {
-      throw new Error(`Unknown table ${table}`);
+    const name = args.table ?? tables[0];
+    const table = tables.find((t) => t === name);
+    if (!table) {
+      throw new Error(`Unknown table ${name}`);
     }
-    const page = await ctx.db
-      .query(table)
-      .paginate({ numItems: PAGE_SIZE, cursor: args.cursor ?? null });
-    const cache = new Map<string, string | null>();
-    for (const row of page.page) {
-      const patch = await patchFor(ctx, cache, table, row);
-      if (patch) {
-        await ctx.db.patch(row._id, patch);
-      }
-    }
+    const page = await migrateTablePage(ctx, table, args.cursor ?? null);
     if (!page.isDone) {
       await ctx.scheduler.runAfter(0, internal.migrations.namesToEmails, {
         table,

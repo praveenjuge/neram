@@ -6,6 +6,7 @@ import { vi } from "vite-plus/test";
 import { components } from "../convex/_generated/api";
 import schema from "../convex/schema";
 
+// oxlint-disable-next-line quality/no-unknown-returns -- the module map `import.meta.glob` returns
 type Modules = Record<string, () => Promise<unknown>>;
 type Role = "org:admin" | "org:member";
 

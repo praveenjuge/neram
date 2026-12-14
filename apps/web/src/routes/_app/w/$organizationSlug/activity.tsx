@@ -24,7 +24,6 @@ import type { ReactNode } from "react";
 
 import { api } from "@neram/convex/api";
 import { statusMeta } from "@/components/project-board/board-shared";
-import type { Status } from "@/components/project-board/board-shared";
 import { Button } from "@/components/ui/button";
 import { Card, CardContent } from "@/components/ui/card";
 import { ActivitySkeleton } from "@/components/route-skeleton";
@@ -61,7 +60,7 @@ const typeIcon: Partial<Record<ActivityItem["type"], VadivamIcon>> = {
 /** Moves show the status they landed in, so Done reads as done. */
 function iconFor(item: ActivityItem): VadivamIcon {
   if (item.type === "task.moved") {
-    const status = statusMeta[item.toStatus as Status];
+    const status = item.toStatus ? statusMeta[item.toStatus] : undefined;
     if (status) {
       return status.icon;
     }
@@ -83,7 +82,7 @@ function describe(item: ActivityItem): ReactNode {
     case "task.moved":
       return (
         <>
-          moved {task} to {statusMeta[item.toStatus as Status]?.label ?? "another column"}
+          moved {task} to {(item.toStatus && statusMeta[item.toStatus]?.label) ?? "another column"}
         </>
       );
     case "task.assigned":
@@ -178,8 +177,10 @@ function ActivityPage() {
   const activeProjects = [
     ...new Set(results.flatMap((item) => (item.projectId ? [item.projectId] : []))),
   ]
-    .map((id) => projectById.get(id))
-    .filter((project) => project !== undefined)
+    .flatMap((id) => {
+      const project = projectById.get(id);
+      return project ? [project] : [];
+    })
     .slice(0, 8);
   const shown = results.filter(
     (item) =>
@@ -188,7 +189,7 @@ function ActivityPage() {
   );
 
   // Consecutive rows from the same day share a heading and a timeline.
-  const days: Array<{ key: string; items: ActivityItem[] }> = [];
+  const days: Array<{ key: string; items: Array<ActivityItem> }> = [];
   for (const item of shown) {
     const key = dayKey(item.createdAt);
     const last = days.at(-1);

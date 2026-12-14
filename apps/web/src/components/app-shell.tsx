@@ -43,6 +43,7 @@ import { ProjectActions } from "@/components/project-actions";
 import { usePrefetch, useProjectPrefetch } from "@/lib/prefetch";
 import { getProjectColorText } from "@/lib/project-colors";
 import { ProjectIcon } from "@/lib/project-icons";
+import { htmlElementOf } from "@/lib/dom";
 import { workspaceHref } from "@/lib/workspace";
 
 const NewTaskDialog = lazy(() =>
@@ -306,7 +307,7 @@ const ShortcutsDialog = lazy(() =>
 );
 
 function isTyping(target: EventTarget | null) {
-  const element = target as HTMLElement | null;
+  const element = htmlElementOf(target);
   const tag = element?.tagName;
   return (
     tag === "INPUT" || tag === "TEXTAREA" || tag === "SELECT" || Boolean(element?.isContentEditable)

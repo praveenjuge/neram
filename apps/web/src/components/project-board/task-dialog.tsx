@@ -20,6 +20,7 @@ import {
 } from "@/lib/optimistic";
 import type { Id } from "@neram/convex/data-model";
 import { formatDate } from "@/lib/dates";
+import { htmlElementOf } from "@/lib/dom";
 import { incompleteSubtasksToast } from "@/components/project-board/incomplete-subtasks-toast";
 import { TaskComments } from "@/components/project-board/task-comments";
 import { TaskSubtasks } from "@/components/project-board/task-subtasks";
@@ -138,7 +139,7 @@ export function TaskDialog({
 }
 
 function isTypingTarget(target: EventTarget | null) {
-  const element = target as HTMLElement | null;
+  const element = htmlElementOf(target);
   const tag = element?.tagName;
   return (
     tag === "INPUT" ||
@@ -260,7 +261,9 @@ function LoadedTask({
         toast.success("Task deleted.");
         onClose();
       })
-      .catch((error) => toast.error(messageFromError(error, "Could not delete the task.")));
+      .catch((error: unknown) =>
+        toast.error(messageFromError(error, "Could not delete the task.")),
+      );
   }
 
   return (
@@ -410,7 +413,7 @@ function InlineText({
     } catch (error) {
       const data = dataFromError(error);
       if (data?.code === "EDIT_CONFLICT") {
-        setConflict(String(data.latestValue ?? ""));
+        setConflict(data.latestValue ?? "");
         return;
       }
       toast.error(messageFromError(error, `Could not update the ${field}.`));

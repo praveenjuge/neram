@@ -35,7 +35,9 @@ export function DeleteProjectDialog({
     // Optimistic remove drops the project immediately; close and let it run.
     void deleteProject({ projectId: id })
       .then(() => toast.success("Project deleted."))
-      .catch((error) => toast.error(messageFromError(error, "Could not delete the project.")));
+      .catch((error: unknown) =>
+        toast.error(messageFromError(error, "Could not delete the project.")),
+      );
     setOpen(false);
   }
 
@@ -46,7 +48,7 @@ export function DeleteProjectDialog({
         <DialogHeader>
           <DialogTitle>Delete {name}?</DialogTitle>
           <DialogDescription>
-            This permanently deletes the project and all of its tasks. This can't be undone.
+            This permanently deletes the project and all of its tasks. This can&apos;t be undone.
           </DialogDescription>
         </DialogHeader>
         <DialogFooter>

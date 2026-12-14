@@ -100,14 +100,18 @@ export const PROJECT_COLORS = {
 
 export type ProjectColorName = keyof typeof PROJECT_COLORS;
 
-export const PROJECT_COLOR_NAMES = Object.keys(PROJECT_COLORS) as Array<ProjectColorName>;
+function isProjectColor(color: string): color is ProjectColorName {
+  return Object.hasOwn(PROJECT_COLORS, color);
+}
+
+export const PROJECT_COLOR_NAMES = Object.keys(PROJECT_COLORS).filter(isProjectColor);
 
 export const DEFAULT_PROJECT_COLOR: ProjectColorName = "slate";
 
 /** Resolve a stored color name to its icon-box classes, falling back to the default. */
 export function getProjectColorBox(color?: string): string {
-  if (color && color in PROJECT_COLORS) {
-    return PROJECT_COLORS[color as ProjectColorName].box;
+  if (color && isProjectColor(color)) {
+    return PROJECT_COLORS[color].box;
   }
   return PROJECT_COLORS[DEFAULT_PROJECT_COLOR].box;
 }

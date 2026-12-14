@@ -16,7 +16,7 @@ import { useState } from "react";
 
 import { api } from "@neram/convex/api";
 import { CreateWorkspaceDialog, WorkspaceMark } from "@/components/create-workspace";
-import { useTheme } from "@/components/theme-provider";
+import { isTheme, useTheme } from "@/components/theme-provider";
 import {
   DropdownMenu,
   DropdownMenuContent,
@@ -95,7 +95,11 @@ export function WorkspaceMenu() {
             </DropdownMenuSubTrigger>
             <DropdownMenuSubContent>
               <DropdownMenuRadioGroup
-                onValueChange={(value) => setTheme(value as "light" | "dark" | "system")}
+                onValueChange={(value) => {
+                  if (isTheme(value)) {
+                    setTheme(value);
+                  }
+                }}
                 value={theme}
               >
                 <DropdownMenuRadioItem value="light">

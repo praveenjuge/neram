@@ -1,10 +1,13 @@
 import { ThemeProvider as NextThemesProvider, useTheme as useNextTheme } from "next-themes";
-import * as React from "react";
+import { useEffect } from "react";
+import type { ReactNode } from "react";
+
+import { htmlElementOf } from "@/lib/dom";
 
 type Theme = "dark" | "light" | "system";
 
 type ThemeProviderProps = {
-  children: React.ReactNode;
+  children: ReactNode;
   defaultTheme?: Theme;
   storageKey?: string;
   disableTransitionOnChange?: boolean;
@@ -17,26 +20,27 @@ type ThemeProviderState = {
 
 const THEME_VALUES = new Set<string | undefined>(["dark", "light", "system"]);
 
-function isTheme(value: string | undefined): value is Theme {
+export function isTheme(value: string | undefined): value is Theme {
   return THEME_VALUES.has(value);
 }
 
 function isEditableTarget(target: EventTarget | null) {
-  if (!(target instanceof HTMLElement)) {
+  const element = htmlElementOf(target);
+  if (!element) {
     return false;
   }
 
-  if (target.isContentEditable) {
+  if (element.isContentEditable) {
     return true;
   }
 
-  return Boolean(target.closest("input, textarea, select, [contenteditable]"));
+  return Boolean(element.closest("input, textarea, select, [contenteditable]"));
 }
 
 function ThemeShortcut() {
   const { resolvedTheme, setTheme, theme } = useNextTheme();
 
-  React.useEffect(() => {
+  useEffect(() => {
     const handleKeyDown = (event: KeyboardEvent) => {
       if (event.repeat) {
         return;

@@ -1,5 +1,7 @@
 import type { Id, TableNames } from "@neram/convex/data-model";
 
+import { idFromString } from "./ids";
+
 export type TaskSearch = {
   task?: Id<"tasks">;
   comment?: Id<"taskComments">;
@@ -9,10 +11,13 @@ export type TaskSearch = {
 function idParam<T extends TableNames>(value: unknown) {
   return value === undefined || value === null || value === ""
     ? undefined
-    : (String(value) as Id<T>);
+    : idFromString<T>(String(value));
 }
 
-export function validateTaskSearch(search: Record<string, unknown>): TaskSearch {
+/** Raw search params, as TanStack Router hands them to `validateSearch`. */
+type RawTaskSearch = { task?: unknown; comment?: unknown };
+
+export function validateTaskSearch(search: RawTaskSearch): TaskSearch {
   return {
     task: idParam<"tasks">(search.task),
     comment: idParam<"taskComments">(search.comment),
@@ -45,7 +50,9 @@ export function formatDueFilters(filters: Set<DueFilter>): string | undefined {
 }
 
 /** The Tasks board keeps its filters in the URL so reloads and links keep them. */
-export function validateTasksBoardSearch(search: Record<string, unknown>): TasksBoardSearch {
+export function validateTasksBoardSearch(
+  search: RawTaskSearch & { view?: unknown; due?: unknown; group?: unknown },
+): TasksBoardSearch {
   const view = search.view === "mine" || search.view === "unassigned" ? search.view : undefined;
   const due =
     typeof search.due === "string" ? formatDueFilters(parseDueFilters(search.due)) : undefined;

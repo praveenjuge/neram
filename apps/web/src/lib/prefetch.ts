@@ -1,6 +1,7 @@
 import { useConvex } from "convex/react";
 import type { FunctionReference } from "convex/server";
 import { getFunctionName } from "convex/server";
+import type { Value } from "convex/values";
 import { useCallback } from "react";
 
 import { api } from "@neram/convex/api";
@@ -20,7 +21,7 @@ const lastPrefetched = new Map<string, number>();
 export function usePrefetch() {
   const convex = useConvex();
   return useCallback(
-    (queries: Array<[FunctionReference<"query">, Record<string, unknown> | undefined]>) => {
+    (queries: Array<[FunctionReference<"query">, Record<string, Value> | undefined]>) => {
       const now = Date.now();
       const unsubscribers: Array<() => void> = [];
       for (const [query, args = {}] of queries) {

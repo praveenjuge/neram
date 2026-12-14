@@ -42,13 +42,15 @@ export function ArchiveProjectDialog({
           action: {
             label: "Undo",
             onClick: () =>
-              void unarchiveProject({ projectId: id }).catch((error) =>
+              void unarchiveProject({ projectId: id }).catch((error: unknown) =>
                 toast.error(messageFromError(error, "Could not unarchive the project.")),
               ),
           },
         }),
       )
-      .catch((error) => toast.error(messageFromError(error, "Could not archive the project.")));
+      .catch((error: unknown) =>
+        toast.error(messageFromError(error, "Could not archive the project.")),
+      );
     setOpen(false);
   }
 

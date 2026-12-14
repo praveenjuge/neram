@@ -10,6 +10,7 @@ import { api } from "@neram/convex/api";
 import { boardOrder } from "@/components/project-board/board-shared";
 import type { Id } from "@neram/convex/data-model";
 import { dataFromError, messageFromError } from "@/lib/errors";
+import { idFromString } from "@/lib/ids";
 import { moveTaskOptimistic } from "@/lib/optimistic";
 import { Button } from "@/components/ui/button";
 import { Card, CardContent } from "@/components/ui/card";
@@ -33,7 +34,7 @@ export const Route = createFileRoute("/_app/w/$organizationSlug/projects/$projec
 
 function ProjectPage() {
   const { organizationSlug, projectId } = Route.useParams();
-  const projectIdArg = projectId as Id<"projects">;
+  const projectIdArg = idFromString<"projects">(projectId);
   const project = useQuery(api.projects.get, { projectId: projectIdArg });
   const tasks = useQuery(api.tasks.list, { projectId: projectIdArg });
   const moveTask = useMutation(api.tasks.move).withOptimisticUpdate(

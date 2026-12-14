@@ -1,7 +1,5 @@
 import { getProjectColorBox } from "@/lib/project-colors";
-import type { ProjectColorName } from "@/lib/project-colors";
 import { ProjectIcon } from "@/lib/project-icons";
-import type { ProjectIconName } from "@/lib/project-icons";
 import { cn } from "@/lib/utils";
 
 const SIZES = {
@@ -14,8 +12,8 @@ export function IconPreview({
   icon,
   size = "md",
 }: {
-  color: ProjectColorName;
-  icon: ProjectIconName;
+  color: string;
+  icon: string;
   size?: keyof typeof SIZES;
 }) {
   return (

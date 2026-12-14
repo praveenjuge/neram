@@ -42,13 +42,13 @@ export async function startSprintClose(ctx: MutationCtx, args: StartCloseArgs) {
       message: "Sprint state needs repair.",
     });
   }
-  if (!args.early && (sprint.endsAt === undefined || now < sprint.endsAt)) {
+  const cutoffAt = args.early ? now : sprint.endsAt;
+  if (cutoffAt === undefined || now < cutoffAt) {
     throw new ConvexError({
       code: "SPRINT_NOT_ENDED",
       message: "The current Sprint has not ended.",
     });
   }
-  const cutoffAt = args.early ? now : sprint.endsAt!;
   const jobId = await ctx.db.insert("sprintRolloverJobs", {
     organizationId: args.organizationId,
     closingSprintId: sprint._id,

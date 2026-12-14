@@ -92,8 +92,8 @@ async function validateMentions(
     ),
   );
   const missingSubject = subjects.find((_, index) => !memberships[index]);
-  if (missingSubject) {
-    const mention = ordered.find((item) => item.subject === missingSubject)!;
+  const mention = ordered.find((item) => item.subject === missingSubject);
+  if (missingSubject && mention) {
     throw new ConvexError({
       code: "INVALID_MENTION_SUBJECT",
       message: `${mention.label} is not a member of this workspace.`,

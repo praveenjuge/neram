@@ -68,7 +68,9 @@ export function NewProjectDialog({ open: openProp, onOpenChange, trigger }: Dial
     // list. A failure rolls back the optimistic insert and surfaces a toast.
     void createProject({ name: nextName.slice(0, 80), icon, color })
       .then(() => toast.success("Project created."))
-      .catch((error) => toast.error(messageFromError(error, "Could not create the project.")));
+      .catch((error: unknown) =>
+        toast.error(messageFromError(error, "Could not create the project.")),
+      );
     setOpen(false);
   }
 

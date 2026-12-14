@@ -106,7 +106,7 @@ export function NewTaskDialog({
       dueDate: dueDate || undefined,
       assigneeSubject: assigneeSubject === UNASSIGNED ? undefined : assigneeSubject,
       assigneeName: assigneeSubject === UNASSIGNED ? undefined : (assigneeName ?? undefined),
-    }).catch((error) => toast.error(messageFromError(error, "Could not add the task.")));
+    }).catch((error: unknown) => toast.error(messageFromError(error, "Could not add the task.")));
     setOpen(false);
   }
 

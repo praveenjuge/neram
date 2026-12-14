@@ -4,7 +4,7 @@ export type AuthSearch = {
   email?: string;
 };
 
-export function authSearch(search: Record<string, unknown>): AuthSearch {
+export function authSearch(search: { redirect?: unknown; email?: unknown }): AuthSearch {
   return {
     redirect: typeof search.redirect === "string" ? search.redirect : undefined,
     email: typeof search.email === "string" ? search.email : undefined,

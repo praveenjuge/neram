@@ -4,6 +4,8 @@ import type { FunctionReturnType } from "convex/server";
 import { api } from "@neram/convex/api";
 import type { Id } from "@neram/convex/data-model";
 
+import { idFromString } from "@/lib/ids";
+
 type ProjectSummary = FunctionReturnType<typeof api.projects.list>[number];
 type ProjectName = FunctionReturnType<typeof api.projects.names>[number];
 type TaskItem = FunctionReturnType<typeof api.tasks.list>[number];
@@ -182,7 +184,7 @@ export function createTaskOptimistic(projectId: Id<"projects">) {
     if (tasks) {
       const now = Date.now();
       const temp: TaskItem = {
-        _id: crypto.randomUUID() as Id<"tasks">,
+        _id: idFromString<"tasks">(crypto.randomUUID()),
         _creationTime: now,
         projectId,
         title: args.title,
@@ -221,7 +223,7 @@ export function createProjectOptimistic(
   }
   const now = Date.now();
   const temp: ProjectSummary = {
-    _id: crypto.randomUUID() as Id<"projects">,
+    _id: idFromString<"projects">(crypto.randomUUID()),
     _creationTime: now,
     name: args.name,
     icon: args.icon,
@@ -585,7 +587,7 @@ export function createSubtaskOptimistic(
 ) {
   const now = Date.now();
   const row: Subtask = {
-    _id: `optimistic-${now}` as Id<"subtasks">,
+    _id: idFromString<"subtasks">(`optimistic-${now}`),
     _creationTime: now,
     taskId: args.taskId,
     title: args.title.trim(),
@@ -663,7 +665,7 @@ export function addCommentOptimistic(
     }
     const now = Date.now();
     const comment: CommentRow = {
-      _id: `optimistic-${now}` as Id<"taskComments">,
+      _id: idFromString<"taskComments">(`optimistic-${now}`),
       _creationTime: now,
       taskId,
       parentCommentId: parent?._id,

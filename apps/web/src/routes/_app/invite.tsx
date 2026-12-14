@@ -12,7 +12,7 @@ import { messageFromError } from "@/lib/errors";
 import { workspaceHref } from "@/lib/workspace";
 
 export const Route = createFileRoute("/_app/invite")({
-  validateSearch: (search: Record<string, unknown>) => ({
+  validateSearch: (search: { token?: unknown }) => ({
     token: typeof search.token === "string" ? search.token : "",
   }),
   head: () => ({ meta: [{ title: "Join a workspace — Neram" }] }),

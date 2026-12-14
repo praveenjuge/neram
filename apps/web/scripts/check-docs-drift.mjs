@@ -1,11 +1,13 @@
 #!/usr/bin/env node
 import { readFileSync } from "node:fs";
-import { resolve, dirname } from "node:path";
-import { fileURLToPath } from "node:url";
+import { resolve } from "node:path";
 
 const __dirname = import.meta.dirname;
 const root = resolve(__dirname, "..");
 const agent = resolve(root, "../agent/src");
+
+const log = (line) => process.stdout.write(`${line}\n`);
+const logError = (line) => process.stderr.write(`${line}\n`);
 
 function extractMcpTools() {
   const content = readFileSync(resolve(agent, "mcp.ts"), "utf8");
@@ -23,30 +25,28 @@ function check() {
   const mcpDoc = readFileSync(resolve(root, "content/docs/mcp.md"), "utf8");
   const missingMcp = mcpTools.filter((t) => !mcpDoc.includes(t));
   if (missingMcp.length) {
-    console.error(`[drift] MCP doc missing tools: ${missingMcp.join(", ")}`);
-    console.error(
-      `  Expected ${mcpTools.length} tools, found ${mcpTools.length - missingMcp.length}`,
-    );
+    logError(`[drift] MCP doc missing tools: ${missingMcp.join(", ")}`);
+    logError(`  Expected ${mcpTools.length} tools, found ${mcpTools.length - missingMcp.length}`);
     process.exitCode = 1;
   } else {
-    console.log(`[drift] MCP tools ok: ${mcpTools.length} tools present`);
+    log(`[drift] MCP tools ok: ${mcpTools.length} tools present`);
   }
 
   const cliDoc = readFileSync(resolve(root, "content/docs/cli.md"), "utf8");
   const required = ["login", "doctor", "whoami", "daily", "task", "project", "workspace", "sprint"];
   const missingCli = required.filter((c) => !cliDoc.includes(c));
   if (missingCli.length) {
-    console.error(`[drift] CLI doc missing keywords: ${missingCli.join(", ")}`);
+    logError(`[drift] CLI doc missing keywords: ${missingCli.join(", ")}`);
     process.exitCode = 1;
   } else {
-    console.log(`[drift] CLI doc ok: contains ${required.join(", ")}`);
+    log(`[drift] CLI doc ok: contains ${required.join(", ")}`);
   }
 
   if (process.exitCode) {
-    console.error("[drift] Drift detected — update docs to match agent/src/mcp.ts and cli.ts");
+    logError("[drift] Drift detected — update docs to match agent/src/mcp.ts and cli.ts");
     process.exit(1);
   }
-  console.log("[drift] All checks passed");
+  log("[drift] All checks passed");
 }
 
 check();

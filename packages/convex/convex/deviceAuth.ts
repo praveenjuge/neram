@@ -57,11 +57,16 @@ function sessionIdOf(accessToken: string) {
     throw new Error("Malformed access token");
   }
   const json = atob(payload.replaceAll("-", "+").replaceAll("_", "/"));
-  const sub = (JSON.parse(json) as { sub?: unknown }).sub;
-  if (typeof sub !== "string") {
+  const claims: unknown = JSON.parse(json);
+  if (
+    typeof claims !== "object" ||
+    claims === null ||
+    !("sub" in claims) ||
+    typeof claims.sub !== "string"
+  ) {
     throw new Error("Access token has no subject");
   }
-  return sub;
+  return claims.sub;
 }
 
 async function byUserCode(ctx: Parameters<typeof currentUser>[0], input: string) {
@@ -107,7 +112,7 @@ export const start = mutation({
       deviceCodeHash: await sha256(deviceCode),
       userCode,
       clientName: clientName || "Neram CLI",
-      ...(args.returnToApp ? { returnToApp: true } : {}),
+      ...(args.returnToApp ? { returnToApp: true } : null),
       status: "pending",
       expiresAt,
       createdAt: now,
