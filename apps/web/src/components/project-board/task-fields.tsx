@@ -219,7 +219,7 @@ export function ProjectField({
         )}
         data-testid="task-project-select"
       >
-        <SelectValue placeholder="Choose a project" />
+        <SelectValue placeholder="Inbox" />
       </SelectTrigger>
       <SelectContent>
         {projects?.map((project) => (

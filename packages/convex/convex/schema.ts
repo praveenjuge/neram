@@ -78,11 +78,16 @@ export default defineSchema({
     todoCount: v.number(),
     inProgressCount: v.number(),
     doneCount: v.number(),
-  }).index("by_organization_archived_updated", [
-    "organizationId",
-    "archivedAt",
-    "updatedAt",
-  ]),
+    // The workspace's Inbox: where a task goes when it's added without a
+    // project. Made on first use; at most one unarchived Inbox per workspace.
+    inbox: v.optional(v.literal(true)),
+  })
+    .index("by_organization_archived_updated", [
+      "organizationId",
+      "archivedAt",
+      "updatedAt",
+    ])
+    .index("by_organizationId_and_inbox", ["organizationId", "inbox"]),
   tasks: defineTable({
     organizationId: v.string(),
     projectId: v.id("projects"),

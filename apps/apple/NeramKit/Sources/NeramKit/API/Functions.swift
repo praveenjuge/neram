@@ -132,11 +132,13 @@ public enum Calls {
 
   // Tasks
 
+  /// Without a project, the task goes to the workspace's Inbox.
   public static func createTask(
-    projectId: DocumentID, title: String, description: String? = nil, dueDate: String? = nil,
+    projectId: DocumentID?, title: String, description: String? = nil, dueDate: String? = nil,
     assigneeSubject: String? = nil
   ) -> Call<DocumentID> {
-    var args: [String: Arg] = ["projectId": .string(projectId), "title": .string(title)]
+    var args: [String: Arg] = ["title": .string(title)]
+    args["projectId"] = projectId.arg
     args["description"] = description.arg
     args["dueDate"] = dueDate.arg
     args["assigneeSubject"] = assigneeSubject.arg

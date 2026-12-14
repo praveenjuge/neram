@@ -178,7 +178,7 @@ export function createTaskOptimistic(projectId: Id<"projects">) {
   return (
     store: OptimisticLocalStore,
     args: {
-      projectId: Id<"projects">
+      projectId?: Id<"projects">
       title: string
       description?: string
       dueDate?: string

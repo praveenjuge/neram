@@ -46,7 +46,8 @@ struct NewTaskView: View {
             }
         }
         Section {
-          ProjectPicker(selection: $selectedProject, projects: projects.value ?? [])
+          ProjectPicker(
+            selection: $selectedProject, projects: projects.value ?? [], allowsNone: true)
           AssigneePicker(
             selection: $assignee, members: members.all, currentUserId: account.userKey)
           DueDateField(date: $dueDate)
@@ -71,19 +72,16 @@ struct NewTaskView: View {
     .task { await projects.run(on: session.client) }
     .task { await members.run(on: session.client) }
     .onAppear { titleFocused = true }
-    .onChange(of: projects.value) { _, value in
-      if selectedProject == nil { selectedProject = projectId ?? value?.first?.id }
-    }
+    .onAppear { selectedProject = projectId }
   }
 
   private var trimmedTitle: String { title.trimmingCharacters(in: .whitespacesAndNewlines) }
 
   private var canCreate: Bool {
-    !trimmedTitle.isEmpty && selectedProject != nil && !action.isRunning && session.isConnected
+    !trimmedTitle.isEmpty && !action.isRunning && session.isConnected
   }
 
   private func create() async {
-    guard let selectedProject else { return }
     let details = description.trimmingCharacters(in: .whitespacesAndNewlines)
     let finished = await action.run { () async throws(NeramError) in
       try await session.client.run(
@@ -119,13 +117,18 @@ struct TaskDescriptionField: View {
   }
 }
 
-/// Every project, each with its own icon and color.
+/// Every project, each with its own icon and color. With `allowsNone`, a new
+/// task can skip the project and go to the Inbox.
 struct ProjectPicker: View {
   @Binding var selection: DocumentID?
   let projects: [ProjectName]
+  var allowsNone = false
 
   var body: some View {
     Picker("Project", selection: $selection) {
+      if allowsNone {
+        Text("None").tag(DocumentID?.none)
+      }
       ForEach(projects) { project in
         Label {
           Text(project.name)

@@ -1,8 +1,9 @@
 import { ConvexError, v } from "convex/values"
 
 import { internal } from "./_generated/api"
-import type { Doc } from "./_generated/dataModel"
+import type { Doc, Id } from "./_generated/dataModel"
 import { internalMutation, mutation, query } from "./_generated/server"
+import type { MutationCtx } from "./_generated/server"
 import {
   actor,
   boundedText,
@@ -13,7 +14,7 @@ import {
   statusCountField,
   type ProjectCounts,
 } from "./model"
-import { accessibleProjects } from "./projects"
+import { accessibleProjects, inboxProjectId } from "./projects"
 import { status } from "./schema"
 import { applyStatusSprintRules, markTaskEntriesRemoved } from "./sprintModel"
 import {
@@ -175,9 +176,20 @@ export const listAll = query({
   },
 })
 
+/** The project a new task goes to: the one asked for, or the Inbox. */
+async function targetProjectId(
+  ctx: MutationCtx,
+  projectId: Id<"projects"> | undefined
+) {
+  return (
+    projectId ?? (await inboxProjectId(ctx, (await actor(ctx)).organizationId))
+  )
+}
+
 export const create = mutation({
   args: {
-    projectId: v.id("projects"),
+    // Left out, the task goes to the workspace's Inbox project.
+    projectId: v.optional(v.id("projects")),
     title: v.string(),
     description: v.optional(v.string()),
     dueDate: v.optional(v.string()),
@@ -188,7 +200,8 @@ export const create = mutation({
   },
   returns: v.id("tasks"),
   handler: async (ctx, args) => {
-    const { project, actor } = await requireProjectAccess(ctx, args.projectId)
+    const projectId = await targetProjectId(ctx, args.projectId)
+    const { project, actor } = await requireProjectAccess(ctx, projectId)
     const now = Date.now()
     const title = cleanTitle(args.title)
     const assignee = args.assigneeSubject
@@ -196,7 +209,7 @@ export const create = mutation({
       : null
     const taskId = await ctx.db.insert("tasks", {
       organizationId: actor.organizationId,
-      projectId: args.projectId,
+      projectId,
       title,
       description: cleanDescription(args.description),
       dueDate: cleanDueDate(args.dueDate),
@@ -209,7 +222,7 @@ export const create = mutation({
       createdAt: now,
       updatedAt: now,
     })
-    await ctx.db.patch(args.projectId, {
+    await ctx.db.patch(projectId, {
       taskCount: project.taskCount + 1,
       todoCount: project.todoCount + 1,
       updatedAt: now,

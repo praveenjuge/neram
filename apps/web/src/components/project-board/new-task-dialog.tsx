@@ -60,7 +60,11 @@ export function NewTaskDialog({
 }) {
   const projects = useQuery(api.projects.names)
   const createTask = useMutation(api.tasks.create).withOptimisticUpdate(
-    (store, args) => createTaskOptimistic(args.projectId)(store, args)
+    (store, args) => {
+      // Without a project the server picks the Inbox, so there's no board to
+      // update ahead of it.
+      if (args.projectId) createTaskOptimistic(args.projectId)(store, args)
+    }
   )
   const [open, setOpen] = useControlledOpen(openProp, onOpenChange)
   const [selectedProjectId, setSelectedProjectId] = useState<
@@ -95,10 +99,6 @@ export function NewTaskDialog({
   function submit() {
     const nextTitle = title.trim()
     if (!nextTitle) return
-    if (!effectiveProjectId) {
-      toast.error("Choose a project for this task.")
-      return
-    }
 
     // Fire optimistically: the card appears instantly and is its own
     // confirmation, so no success toast; only failures surface.
@@ -164,7 +164,7 @@ export function NewTaskDialog({
                 <Button
                   className="max-sm:w-full"
                   data-testid="create-task-button"
-                  disabled={!effectiveProjectId || !title.trim()}
+                  disabled={!title.trim()}
                   type="submit"
                 >
                   Add task

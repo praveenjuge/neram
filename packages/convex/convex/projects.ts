@@ -2,8 +2,9 @@ import { paginationOptsValidator } from "convex/server"
 import { ConvexError, v } from "convex/values"
 
 import { internal } from "./_generated/api"
-import type { Doc } from "./_generated/dataModel"
+import type { Doc, Id } from "./_generated/dataModel"
 import { internalMutation, mutation, query } from "./_generated/server"
+import type { MutationCtx } from "./_generated/server"
 import {
   boundedText,
   projectCounts,
@@ -188,6 +189,37 @@ export const get = query({
     return summarize(project, access.membership.role)
   },
 })
+
+/**
+ * The workspace's Inbox project, made the first time a task is added without
+ * a project. An archived Inbox is left alone and a new one is made.
+ */
+export async function inboxProjectId(
+  ctx: MutationCtx,
+  organizationId: string
+): Promise<Id<"projects">> {
+  const inboxes = await ctx.db
+    .query("projects")
+    .withIndex("by_organizationId_and_inbox", (q) =>
+      q.eq("organizationId", organizationId).eq("inbox", true)
+    )
+    .take(MAX_PROJECTS)
+  const open = inboxes.find((project) => project.archivedAt === undefined)
+  if (open) return open._id
+  const now = Date.now()
+  return await ctx.db.insert("projects", {
+    organizationId,
+    name: "Inbox",
+    icon: "inbox",
+    inbox: true,
+    createdAt: now,
+    updatedAt: now,
+    taskCount: 0,
+    todoCount: 0,
+    inProgressCount: 0,
+    doneCount: 0,
+  })
+}
 
 export const create = mutation({
   args: {
