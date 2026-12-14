@@ -10,13 +10,13 @@ Neram signs people in with a 6-digit code sent by email. There are no passwords.
 New accounts are made the same way: enter any email, then the code from the email. A new account then names its first workspace. There is only one account type.
 
 MAIN FEATURES
-- Tasks: tap New Task to add one. Tap a task to change its status, assignee and due date, add subtasks and comment.
+- Tasks: tap + to add one, with or without a project. Tap a task to change its status, assignee and due date, add subtasks and comment.
 - Sprint: tap Start Sprint, then add tasks to it.
 - Projects: create, edit and archive projects, and invite teammates by email.
-- Activity: a timeline of changes in the workspace.
+- Profile: the account, workspace members, and Activity, a timeline of changes in the workspace.
 
 DELETING AN ACCOUNT
-Tap the avatar in the top right, then Delete Account, then confirm. This removes the email address and signs out on every device. Please don't delete the demo account itself, or the next review can't sign in.
+Open the Profile tab, tap the ••• button in the top right, then Delete Account, then confirm. This removes the email address and signs out on every device. Please don't delete the demo account itself, or the next review can't sign in.
 
 USER CONTENT
 There is no public content. Workspaces are private and invite-only, so tasks and comments are only seen by members the owner invited.
