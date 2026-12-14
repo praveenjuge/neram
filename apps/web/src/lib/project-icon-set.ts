@@ -142,9 +142,9 @@ import {
   Wine,
   Wrench,
   Zap,
-} from "vadivam-react"
+} from "vadivam-react";
 
-import type { ProjectIconName } from "@/lib/project-icon-names"
+import type { ProjectIconName } from "@/lib/project-icon-names";
 
 /**
  * Curated set of icons a user can pick for a project.
@@ -315,4 +315,4 @@ export const PROJECT_ICONS: Record<ProjectIconName, VadivamIcon> = {
   rabbit: Rabbit,
   "paw-print": PawPrint,
   beaker: Beaker,
-}
+};

@@ -1,103 +1,91 @@
-import { v } from "convex/values"
+import { v } from "convex/values";
 
-import { internal } from "./_generated/api"
-import type { Id } from "./_generated/dataModel"
-import { internalMutation } from "./_generated/server"
-import type { MutationCtx } from "./_generated/server"
+import { internal } from "./_generated/api";
+import type { Id } from "./_generated/dataModel";
+import { internalMutation } from "./_generated/server";
+import type { MutationCtx } from "./_generated/server";
 
-const BATCH_SIZE = 100
+const BATCH_SIZE = 100;
 
 export const cleanupMember = internalMutation({
   args: { jobId: v.id("organizationJobs") },
   returns: v.null(),
   handler: async (ctx, args) => {
-    const job = await ctx.db.get(args.jobId)
-    if (
-      !job ||
-      job.kind !== "member_cleanup" ||
-      job.status !== "running" ||
-      !job.targetUserId
-    ) {
-      return null
+    const job = await ctx.db.get(args.jobId);
+    if (!job || job.kind !== "member_cleanup" || job.status !== "running" || !job.targetUserId) {
+      return null;
     }
     const page = await ctx.db
       .query("tasks")
       .withIndex("by_organization_and_updated_at", (q) =>
-        q.eq("organizationId", job.organizationId)
+        q.eq("organizationId", job.organizationId),
       )
-      .paginate({ numItems: BATCH_SIZE, cursor: job.cursor ?? null })
+      .paginate({ numItems: BATCH_SIZE, cursor: job.cursor ?? null });
     for (const task of page.page) {
       if (task.status !== "done" && task.assigneeSubject === job.targetUserId) {
         await ctx.db.patch(task._id, {
           assigneeSubject: undefined,
           assigneeName: undefined,
           updatedAt: Date.now(),
-        })
+        });
       }
     }
-    const now = Date.now()
+    const now = Date.now();
     if (page.isDone) {
       await ctx.db.patch(job._id, {
         status: "completed",
         completedAt: now,
         cursor: undefined,
         updatedAt: now,
-      })
+      });
     } else {
       await ctx.db.patch(job._id, {
         cursor: page.continueCursor,
         updatedAt: now,
-      })
+      });
       await ctx.scheduler.runAfter(0, internal.organizationJobs.cleanupMember, {
         jobId: job._id,
-      })
+      });
     }
-    return null
+    return null;
   },
-})
+});
 
-async function advance(
-  ctx: MutationCtx,
-  jobId: Id<"organizationJobs">,
-  phase: string
-) {
-  await ctx.db.patch(jobId, { phase, updatedAt: Date.now() })
+async function advance(ctx: MutationCtx, jobId: Id<"organizationJobs">, phase: string) {
+  await ctx.db.patch(jobId, { phase, updatedAt: Date.now() });
   await ctx.scheduler.runAfter(0, internal.organizationJobs.purgeWorkspace, {
     jobId,
-  })
+  });
 }
 
 export const purgeWorkspace = internalMutation({
   args: { jobId: v.id("organizationJobs") },
   returns: v.null(),
   handler: async (ctx, args) => {
-    const job = await ctx.db.get(args.jobId)
-    if (!job || job.kind !== "workspace_deletion" || job.status !== "running")
-      return null
+    const job = await ctx.db.get(args.jobId);
+    if (!job || job.kind !== "workspace_deletion" || job.status !== "running") return null;
 
     if (job.phase === "organizationActivity") {
       const rows = await ctx.db
         .query("organizationActivity")
         .withIndex("by_organization_and_created_at", (q) =>
-          q.eq("organizationId", job.organizationId)
+          q.eq("organizationId", job.organizationId),
         )
-        .take(BATCH_SIZE)
-      for (const row of rows) await ctx.db.delete(row._id)
-      if (rows.length === BATCH_SIZE) return await reschedule(ctx, job._id)
-      await advance(ctx, job._id, "sprintEntries")
-      return null
+        .take(BATCH_SIZE);
+      for (const row of rows) await ctx.db.delete(row._id);
+      if (rows.length === BATCH_SIZE) return await reschedule(ctx, job._id);
+      await advance(ctx, job._id, "sprintEntries");
+      return null;
     }
     if (job.phase === "sprintEntries") {
       const rows = await ctx.db
         .query("sprintTaskEntries")
-        .withIndex("by_organization_and_task", (q) =>
-          q.eq("organizationId", job.organizationId)
-        )
-        .take(BATCH_SIZE)
-      for (const row of rows) await ctx.db.delete(row._id)
-      if (rows.length === BATCH_SIZE) return await reschedule(ctx, job._id)
-      await advance(ctx, job._id, "tasks")
-      return null
+        .withIndex("by_organization_and_task", (q) => q.eq("organizationId", job.organizationId))
+        .take(BATCH_SIZE);
+      for (const row of rows) await ctx.db.delete(row._id);
+      if (rows.length === BATCH_SIZE) return await reschedule(ctx, job._id);
+      await advance(ctx, job._id, "tasks");
+      return null;
     }
     if (job.phase === "tasks") {
       // Children are drained by the shared scheduled purger after the row is
@@ -105,115 +93,98 @@ export const purgeWorkspace = internalMutation({
       const rows = await ctx.db
         .query("tasks")
         .withIndex("by_organization_and_updated_at", (q) =>
-          q.eq("organizationId", job.organizationId)
+          q.eq("organizationId", job.organizationId),
         )
-        .take(20)
+        .take(20);
       for (const row of rows) {
         await ctx.scheduler.runAfter(0, internal.tasks.purgeTaskData, {
           taskId: row._id,
-        })
-        await ctx.db.delete(row._id)
+        });
+        await ctx.db.delete(row._id);
       }
-      if (rows.length === 20) return await reschedule(ctx, job._id)
-      await advance(ctx, job._id, "projects")
-      return null
+      if (rows.length === 20) return await reschedule(ctx, job._id);
+      await advance(ctx, job._id, "projects");
+      return null;
     }
     if (job.phase === "projects") {
       const rows = await ctx.db
         .query("projects")
         .withIndex("by_organization_archived_updated", (q) =>
-          q.eq("organizationId", job.organizationId)
+          q.eq("organizationId", job.organizationId),
         )
-        .take(20)
-      for (const project of rows) await ctx.db.delete(project._id)
-      if (rows.length === 20) return await reschedule(ctx, job._id)
-      await advance(ctx, job._id, "sprintJobs")
-      return null
+        .take(20);
+      for (const project of rows) await ctx.db.delete(project._id);
+      if (rows.length === 20) return await reschedule(ctx, job._id);
+      await advance(ctx, job._id, "sprintJobs");
+      return null;
     }
     if (job.phase === "sprintJobs") {
       const rows = await ctx.db
         .query("sprintRolloverJobs")
-        .withIndex("by_organization_and_status", (q) =>
-          q.eq("organizationId", job.organizationId)
-        )
-        .take(BATCH_SIZE)
-      for (const row of rows) await ctx.db.delete(row._id)
-      if (rows.length === BATCH_SIZE) return await reschedule(ctx, job._id)
-      await advance(ctx, job._id, "sprints")
-      return null
+        .withIndex("by_organization_and_status", (q) => q.eq("organizationId", job.organizationId))
+        .take(BATCH_SIZE);
+      for (const row of rows) await ctx.db.delete(row._id);
+      if (rows.length === BATCH_SIZE) return await reschedule(ctx, job._id);
+      await advance(ctx, job._id, "sprints");
+      return null;
     }
     if (job.phase === "sprints") {
       const rows = await ctx.db
         .query("sprints")
-        .withIndex("by_organization_and_state", (q) =>
-          q.eq("organizationId", job.organizationId)
-        )
-        .take(BATCH_SIZE)
-      for (const row of rows) await ctx.db.delete(row._id)
-      if (rows.length === BATCH_SIZE) return await reschedule(ctx, job._id)
-      await advance(ctx, job._id, "settings")
-      return null
+        .withIndex("by_organization_and_state", (q) => q.eq("organizationId", job.organizationId))
+        .take(BATCH_SIZE);
+      for (const row of rows) await ctx.db.delete(row._id);
+      if (rows.length === BATCH_SIZE) return await reschedule(ctx, job._id);
+      await advance(ctx, job._id, "settings");
+      return null;
     }
     if (job.phase === "settings") {
       const row = await ctx.db
         .query("organizationSettings")
-        .withIndex("by_organization", (q) =>
-          q.eq("organizationId", job.organizationId)
-        )
-        .unique()
-      if (row) await ctx.db.delete(row._id)
-      await advance(ctx, job._id, "members")
-      return null
+        .withIndex("by_organization", (q) => q.eq("organizationId", job.organizationId))
+        .unique();
+      if (row) await ctx.db.delete(row._id);
+      await advance(ctx, job._id, "members");
+      return null;
     }
     if (job.phase === "members") {
       const rows = await ctx.db
         .query("organizationMembers")
-        .withIndex("by_organization", (q) =>
-          q.eq("organizationId", job.organizationId)
-        )
-        .take(BATCH_SIZE)
-      for (const row of rows) await ctx.db.delete(row._id)
-      if (rows.length === BATCH_SIZE) return await reschedule(ctx, job._id)
-      await advance(ctx, job._id, "jobs")
-      return null
+        .withIndex("by_organization", (q) => q.eq("organizationId", job.organizationId))
+        .take(BATCH_SIZE);
+      for (const row of rows) await ctx.db.delete(row._id);
+      if (rows.length === BATCH_SIZE) return await reschedule(ctx, job._id);
+      await advance(ctx, job._id, "jobs");
+      return null;
     }
     if (job.phase === "jobs") {
       const rows = await ctx.db
         .query("organizationJobs")
-        .withIndex("by_organization", (q) =>
-          q.eq("organizationId", job.organizationId)
-        )
-        .take(BATCH_SIZE)
-      for (const row of rows)
-        if (row._id !== job._id) await ctx.db.delete(row._id)
-      if (rows.length === BATCH_SIZE) return await reschedule(ctx, job._id)
-      await finish(ctx, job._id, job.organizationId)
-      return null
+        .withIndex("by_organization", (q) => q.eq("organizationId", job.organizationId))
+        .take(BATCH_SIZE);
+      for (const row of rows) if (row._id !== job._id) await ctx.db.delete(row._id);
+      if (rows.length === BATCH_SIZE) return await reschedule(ctx, job._id);
+      await finish(ctx, job._id, job.organizationId);
+      return null;
     }
     // A deletion that was waiting on Clerk before Clerk was removed.
-    if (job.phase === "clerk") await finish(ctx, job._id, job.organizationId)
-    return null
+    if (job.phase === "clerk") await finish(ctx, job._id, job.organizationId);
+    return null;
   },
-})
+});
 
 async function reschedule(ctx: MutationCtx, jobId: Id<"organizationJobs">) {
   await ctx.scheduler.runAfter(0, internal.organizationJobs.purgeWorkspace, {
     jobId,
-  })
-  return null
+  });
+  return null;
 }
 
-async function finish(
-  ctx: MutationCtx,
-  jobId: Id<"organizationJobs">,
-  organizationId: string
-) {
+async function finish(ctx: MutationCtx, jobId: Id<"organizationJobs">, organizationId: string) {
   const organization = await ctx.db
     .query("organizations")
-    .withIndex("by_organization_id", (q) =>
-      q.eq("organizationId", organizationId)
-    )
-    .unique()
-  if (organization) await ctx.db.delete(organization._id)
-  await ctx.db.delete(jobId)
+    .withIndex("by_organization_id", (q) => q.eq("organizationId", organizationId))
+    .unique();
+  if (organization) await ctx.db.delete(organization._id);
+  await ctx.db.delete(jobId);
 }

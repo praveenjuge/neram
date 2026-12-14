@@ -1,6 +1,6 @@
-import { toast } from "sonner"
+import { toast } from "sonner";
 
-import { dataFromError, messageFromError } from "@/lib/errors"
+import { dataFromError, messageFromError } from "@/lib/errors";
 
 /**
  * The backend rejects marking a task done while subtasks are open
@@ -10,20 +10,19 @@ import { dataFromError, messageFromError } from "@/lib/errors"
 export function incompleteSubtasksToast(
   error: unknown,
   retry: () => Promise<unknown>,
-  fallbackMessage = "Could not move the task."
+  fallbackMessage = "Could not move the task.",
 ) {
-  const raw = Number(dataFromError(error)?.unfinishedCount ?? 0)
-  const count = Number.isFinite(raw) ? raw : 0
+  const raw = Number(dataFromError(error)?.unfinishedCount ?? 0);
+  const count = Number.isFinite(raw) ? raw : 0;
   toast.warning(`${count} subtask${count === 1 ? "" : "s"} still open`, {
     action: {
       label: "Move anyway",
       onClick: () => {
         void retry().catch((retryError) =>
-          toast.error(messageFromError(retryError, fallbackMessage))
-        )
+          toast.error(messageFromError(retryError, fallbackMessage)),
+        );
       },
     },
-    description:
-      "Marking a task Done normally requires all of its subtasks to be finished.",
-  })
+    description: "Marking a task Done normally requires all of its subtasks to be finished.",
+  });
 }

@@ -1,6 +1,6 @@
-import { expect, test, vi } from "vite-plus/test"
+import { expect, test, vi } from "vite-plus/test";
 
-import { createPlanningApi } from "../src/planning.js"
+import { createPlanningApi } from "../src/planning.js";
 
 test("collects every bounded Organization member page", async () => {
   const first = {
@@ -8,13 +8,13 @@ test("collects every bounded Organization member page", async () => {
     userId: "user_1",
     role: "org:admin" as const,
     displayName: "Ada",
-  }
+  };
   const second = {
     membershipId: "mem_2",
     userId: "user_2",
     role: "org:member" as const,
     displayName: "Bob",
-  }
+  };
   const query = vi
     .fn()
     .mockResolvedValueOnce({
@@ -26,20 +26,20 @@ test("collects every bounded Organization member page", async () => {
       page: [second],
       isDone: true,
       continueCursor: "",
-    })
+    });
   const planning = createPlanningApi(
     { organizations: { members: "organizations:members" } },
     {
       query,
       mutation: vi.fn(),
-    }
-  )
+    },
+  );
 
-  await expect(planning.workspaceMembers()).resolves.toEqual([first, second])
+  await expect(planning.workspaceMembers()).resolves.toEqual([first, second]);
   expect(query).toHaveBeenNthCalledWith(1, "organizations:members", {
     paginationOpts: { cursor: null, numItems: 100 },
-  })
+  });
   expect(query).toHaveBeenNthCalledWith(2, "organizations:members", {
     paginationOpts: { cursor: "next", numItems: 100 },
-  })
-})
+  });
+});

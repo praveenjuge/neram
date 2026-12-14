@@ -1,16 +1,11 @@
-import {
-  createRootRoute,
-  HeadContent,
-  Outlet,
-  Scripts,
-} from "@tanstack/react-router"
-import type { ReactNode } from "react"
+import { createRootRoute, HeadContent, Outlet, Scripts } from "@tanstack/react-router";
+import type { ReactNode } from "react";
 
-import { LazyToaster } from "@/components/lazy-toaster"
-import { OfflineBanner } from "@/components/offline-banner"
-import { ThemeProvider } from "@/components/theme-provider"
-import { SITE_URL } from "@/lib/layout.shared"
-import appCss from "@/styles/globals.css?url"
+import { LazyToaster } from "@/components/lazy-toaster";
+import { OfflineBanner } from "@/components/offline-banner";
+import { ThemeProvider } from "@/components/theme-provider";
+import { SITE_URL } from "@/lib/layout.shared";
+import appCss from "@/styles/globals.css?url";
 
 export const Route = createRootRoute({
   head: () => ({
@@ -62,7 +57,7 @@ export const Route = createRootRoute({
   }),
   shellComponent: RootDocument,
   component: Outlet,
-})
+});
 
 function RootDocument({ children }: { children: ReactNode }) {
   return (
@@ -79,5 +74,5 @@ function RootDocument({ children }: { children: ReactNode }) {
         <Scripts />
       </body>
     </html>
-  )
+  );
 }

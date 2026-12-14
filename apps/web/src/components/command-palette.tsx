@@ -1,4 +1,4 @@
-import { useNavigate, useParams } from "@tanstack/react-router"
+import { useNavigate, useParams } from "@tanstack/react-router";
 import {
   Activity,
   Archive,
@@ -14,60 +14,52 @@ import {
   Search,
   Settings,
   SquareCheck,
-} from "vadivam-react"
-import { useTheme } from "next-themes"
-import {
-  lazy,
-  type ReactNode,
-  Suspense,
-  useMemo,
-  useRef,
-  useState,
-} from "react"
+} from "vadivam-react";
+import { useTheme } from "next-themes";
+import { lazy, type ReactNode, Suspense, useMemo, useRef, useState } from "react";
 
-import { api } from "@neram/convex/api"
-import type { Id } from "@neram/convex/data-model"
-import { Dialog, DialogContent, DialogTitle } from "@/components/ui/dialog"
-import { ProjectIcon } from "@/lib/project-icons"
-import { getProjectColorText } from "@/lib/project-colors"
-import { useQuery } from "@/lib/query"
-import { cn } from "@/lib/utils"
-import { workspaceHref } from "@/lib/workspace"
+import { api } from "@neram/convex/api";
+import type { Id } from "@neram/convex/data-model";
+import { Dialog, DialogContent, DialogTitle } from "@/components/ui/dialog";
+import { ProjectIcon } from "@/lib/project-icons";
+import { getProjectColorText } from "@/lib/project-colors";
+import { useQuery } from "@/lib/query";
+import { cn } from "@/lib/utils";
+import { workspaceHref } from "@/lib/workspace";
 
 const NewProjectDialog = lazy(() =>
   import("@/components/project-dialogs/new-project-dialog").then((mod) => ({
     default: mod.NewProjectDialog,
-  }))
-)
+  })),
+);
 
 type Command = {
-  id: string
-  group: string
-  label: string
-  hint?: string
-  icon: VadivamIcon | ((props: { className?: string }) => ReactNode)
-  keywords?: string
-  run: () => void
-}
+  id: string;
+  group: string;
+  label: string;
+  hint?: string;
+  icon: VadivamIcon | ((props: { className?: string }) => ReactNode);
+  keywords?: string;
+  run: () => void;
+};
 
 /** Opens the new task dialog that the app shell owns. */
 export function requestNewTask() {
-  window.dispatchEvent(new Event("neram:new-task"))
+  window.dispatchEvent(new Event("neram:new-task"));
 }
 
 /** Opens the keyboard shortcuts sheet that the app shell owns. */
 export function requestShortcuts() {
-  window.dispatchEvent(new Event("neram:shortcuts"))
+  window.dispatchEvent(new Event("neram:shortcuts"));
 }
 
 function matches(command: Command, query: string) {
-  if (!query) return true
-  const haystack =
-    `${command.label} ${command.group} ${command.keywords ?? ""}`.toLowerCase()
+  if (!query) return true;
+  const haystack = `${command.label} ${command.group} ${command.keywords ?? ""}`.toLowerCase();
   return query
     .toLowerCase()
     .split(/\s+/)
-    .every((word) => haystack.includes(word))
+    .every((word) => haystack.includes(word));
 }
 
 /**
@@ -78,34 +70,31 @@ export function CommandPalette({
   open,
   onOpenChange,
 }: {
-  open: boolean
-  onOpenChange: (open: boolean) => void
+  open: boolean;
+  onOpenChange: (open: boolean) => void;
 }) {
-  const navigate = useNavigate()
-  const slug = useParams({ strict: false }).organizationSlug ?? ""
-  const { resolvedTheme, setTheme } = useTheme()
-  const [query, setQuery] = useState("")
-  const [active, setActive] = useState(0)
-  const [newProject, setNewProject] = useState(false)
-  const listRef = useRef<HTMLDivElement>(null)
-  const projects = useQuery(api.projects.names, open ? {} : "skip")
-  const workspaces = useQuery(api.workspaces.listMine, open ? {} : "skip")
+  const navigate = useNavigate();
+  const slug = useParams({ strict: false }).organizationSlug ?? "";
+  const { resolvedTheme, setTheme } = useTheme();
+  const [query, setQuery] = useState("");
+  const [active, setActive] = useState(0);
+  const [newProject, setNewProject] = useState(false);
+  const listRef = useRef<HTMLDivElement>(null);
+  const projects = useQuery(api.projects.names, open ? {} : "skip");
+  const workspaces = useQuery(api.workspaces.listMine, open ? {} : "skip");
   // Task search reads every task, so it only runs once something is typed.
-  const searching = open && query.trim().length >= 2
-  const tasks = useQuery(
-    api.tasks.listAll,
-    searching ? { assignedToMe: false } : "skip"
-  )
+  const searching = open && query.trim().length >= 2;
+  const tasks = useQuery(api.tasks.listAll, searching ? { assignedToMe: false } : "skip");
 
   function close() {
-    onOpenChange(false)
-    setQuery("")
-    setActive(0)
+    onOpenChange(false);
+    setQuery("");
+    setActive(0);
   }
 
   function go(path: string) {
-    close()
-    void navigate({ href: workspaceHref(slug, path) })
+    close();
+    void navigate({ href: workspaceHref(slug, path) });
   }
 
   const commands = useMemo<Command[]>(() => {
@@ -118,8 +107,8 @@ export function CommandPalette({
         icon: Plus,
         keywords: "create add",
         run: () => {
-          close()
-          requestNewTask()
+          close();
+          requestNewTask();
         },
       },
       {
@@ -129,8 +118,8 @@ export function CommandPalette({
         icon: FolderPlus,
         keywords: "create add",
         run: () => {
-          close()
-          setNewProject(true)
+          close();
+          setNewProject(true);
         },
       },
       {
@@ -140,8 +129,8 @@ export function CommandPalette({
         icon: Moon,
         keywords: "dark light mode appearance",
         run: () => {
-          close()
-          setTheme(resolvedTheme === "dark" ? "light" : "dark")
+          close();
+          setTheme(resolvedTheme === "dark" ? "light" : "dark");
         },
       },
       {
@@ -152,8 +141,8 @@ export function CommandPalette({
         icon: Keyboard,
         keywords: "help keys",
         run: () => {
-          close()
-          requestShortcuts()
+          close();
+          requestShortcuts();
         },
       },
       {
@@ -195,7 +184,7 @@ export function CommandPalette({
         keywords: "members invite workspace",
         run: () => go("/settings"),
       },
-    ]
+    ];
     for (const project of projects ?? []) {
       list.push({
         id: `project-${project._id}`,
@@ -208,20 +197,20 @@ export function CommandPalette({
           />
         ),
         run: () => go(`/projects/${project._id}`),
-      })
+      });
     }
     for (const workspace of workspaces ?? []) {
-      if (workspace.slug === slug) continue
+      if (workspace.slug === slug) continue;
       list.push({
         id: `workspace-${workspace.organizationId}`,
         group: "Workspaces",
         label: `Switch to ${workspace.name}`,
         icon: ArrowRightLeft,
         run: () => {
-          close()
-          void navigate({ href: workspaceHref(workspace.slug, "/sprints") })
+          close();
+          void navigate({ href: workspaceHref(workspace.slug, "/sprints") });
         },
-      })
+      });
     }
     for (const task of searching ? (tasks ?? []).slice(0, 200) : []) {
       list.push({
@@ -232,7 +221,7 @@ export function CommandPalette({
         icon: SquareCheck,
         keywords: task.projectName,
         run: () => {
-          close()
+          close();
           void navigate({
             to: "/w/$organizationSlug/projects/$projectId",
             params: {
@@ -240,45 +229,39 @@ export function CommandPalette({
               projectId: task.projectId as Id<"projects">,
             },
             search: { task: task._id },
-          })
+          });
         },
-      })
+      });
     }
-    return list
+    return list;
     // close/go are stable enough for a list rebuilt on each open.
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [projects, workspaces, tasks, searching, slug, resolvedTheme])
+  }, [projects, workspaces, tasks, searching, slug, resolvedTheme]);
 
   const visible = useMemo(() => {
-    const q = query.trim()
-    const found = commands.filter((command) => matches(command, q))
-    return found.slice(0, 60)
-  }, [commands, query])
-  const current = Math.min(active, Math.max(0, visible.length - 1))
+    const q = query.trim();
+    const found = commands.filter((command) => matches(command, q));
+    return found.slice(0, 60);
+  }, [commands, query]);
+  const current = Math.min(active, Math.max(0, visible.length - 1));
 
   function onKeyDown(event: React.KeyboardEvent) {
     if (event.key === "ArrowDown" || (event.ctrlKey && event.key === "n")) {
-      event.preventDefault()
-      setActive((current + 1) % Math.max(1, visible.length))
-    } else if (
-      event.key === "ArrowUp" ||
-      (event.ctrlKey && event.key === "p")
-    ) {
-      event.preventDefault()
-      setActive((current - 1 + visible.length) % Math.max(1, visible.length))
+      event.preventDefault();
+      setActive((current + 1) % Math.max(1, visible.length));
+    } else if (event.key === "ArrowUp" || (event.ctrlKey && event.key === "p")) {
+      event.preventDefault();
+      setActive((current - 1 + visible.length) % Math.max(1, visible.length));
     } else if (event.key === "Enter") {
-      event.preventDefault()
-      visible[current]?.run()
+      event.preventDefault();
+      visible[current]?.run();
     }
   }
 
-  let lastGroup = ""
+  let lastGroup = "";
   return (
     <>
-      <Dialog
-        onOpenChange={(next) => (next ? onOpenChange(true) : close())}
-        open={open}
-      >
+      <Dialog onOpenChange={(next) => (next ? onOpenChange(true) : close())} open={open}>
         <DialogContent
           className="top-[20%] translate-y-0 gap-0 overflow-hidden p-0 sm:max-w-lg"
           showCloseButton={false}
@@ -295,8 +278,8 @@ export function CommandPalette({
               autoFocus
               className="h-12 w-full bg-transparent text-sm outline-none placeholder:text-muted-foreground"
               onChange={(event) => {
-                setQuery(event.target.value)
-                setActive(0)
+                setQuery(event.target.value);
+                setActive(0);
               }}
               onKeyDown={onKeyDown}
               placeholder="Search or jump to…"
@@ -313,16 +296,13 @@ export function CommandPalette({
           >
             {visible.length === 0 ? (
               <p className="px-3 py-6 text-center text-sm text-muted-foreground">
-                {searching && tasks === undefined
-                  ? "Searching tasks…"
-                  : "Nothing matches."}
+                {searching && tasks === undefined ? "Searching tasks…" : "Nothing matches."}
               </p>
             ) : (
               visible.map((command, index) => {
-                const heading =
-                  command.group !== lastGroup ? command.group : null
-                lastGroup = command.group
-                const Icon = command.icon
+                const heading = command.group !== lastGroup ? command.group : null;
+                lastGroup = command.group;
+                const Icon = command.icon;
                 return (
                   <div key={command.id}>
                     {heading ? (
@@ -334,21 +314,18 @@ export function CommandPalette({
                       aria-selected={index === current}
                       className={cn(
                         "flex cursor-pointer items-center gap-2.5 rounded-lg px-2.5 py-2 text-sm",
-                        index === current && "bg-muted"
+                        index === current && "bg-muted",
                       )}
                       id={`command-${command.id}`}
                       onClick={() => command.run()}
                       onMouseMove={() => setActive(index)}
                       ref={(node) => {
-                        if (node && index === current)
-                          node.scrollIntoView({ block: "nearest" })
+                        if (node && index === current) node.scrollIntoView({ block: "nearest" });
                       }}
                       role="option"
                     >
                       <Icon className="size-4 shrink-0 text-muted-foreground" />
-                      <span className="min-w-0 flex-1 truncate">
-                        {command.label}
-                      </span>
+                      <span className="min-w-0 flex-1 truncate">{command.label}</span>
                       {command.hint ? (
                         <span className="max-w-40 shrink-0 truncate text-xs text-muted-foreground">
                           {command.hint}
@@ -359,7 +336,7 @@ export function CommandPalette({
                       ) : null}
                     </div>
                   </div>
-                )
+                );
               })
             )}
           </div>
@@ -371,7 +348,7 @@ export function CommandPalette({
         </Suspense>
       ) : null}
     </>
-  )
+  );
 }
 
 const SHORTCUTS = [
@@ -380,14 +357,14 @@ const SHORTCUTS = [
   { keys: ["?"], label: "Show these shortcuts" },
   { keys: ["Esc"], label: "Close a dialog or menu" },
   { keys: ["Enter"], label: "Save a title or subtask" },
-]
+];
 
 export function ShortcutsDialog({
   open,
   onOpenChange,
 }: {
-  open: boolean
-  onOpenChange: (open: boolean) => void
+  open: boolean;
+  onOpenChange: (open: boolean) => void;
 }) {
   return (
     <Dialog onOpenChange={onOpenChange} open={open}>
@@ -395,10 +372,7 @@ export function ShortcutsDialog({
         <DialogTitle>Keyboard shortcuts</DialogTitle>
         <ul className="grid gap-2 text-sm">
           {SHORTCUTS.map((shortcut) => (
-            <li
-              className="flex items-center justify-between gap-3"
-              key={shortcut.label}
-            >
+            <li className="flex items-center justify-between gap-3" key={shortcut.label}>
               <span className="text-muted-foreground">{shortcut.label}</span>
               <span className="flex gap-1">
                 {shortcut.keys.map((key) => (
@@ -415,5 +389,5 @@ export function ShortcutsDialog({
         </ul>
       </DialogContent>
     </Dialog>
-  )
+  );
 }

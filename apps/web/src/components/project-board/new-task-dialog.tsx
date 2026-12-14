@@ -1,28 +1,24 @@
-import { useMutation } from "convex/react"
-import { useQuery } from "@/lib/query"
-import { CornerDownLeft, Plus } from "vadivam-react"
-import type { FormEvent, ReactNode } from "react"
-import { useState } from "react"
-import { toast } from "sonner"
+import { useMutation } from "convex/react";
+import { useQuery } from "@/lib/query";
+import { CornerDownLeft, Plus } from "vadivam-react";
+import type { FormEvent, ReactNode } from "react";
+import { useState } from "react";
+import { toast } from "sonner";
 
-import { api } from "@neram/convex/api"
-import type { Id } from "@neram/convex/data-model"
-import { useControlledOpen } from "@/components/project-dialogs/shared"
-import { messageFromError } from "@/lib/errors"
-import { createTaskOptimistic } from "@/lib/optimistic"
-import { Button } from "@/components/ui/button"
+import { api } from "@neram/convex/api";
+import type { Id } from "@neram/convex/data-model";
+import { useControlledOpen } from "@/components/project-dialogs/shared";
+import { messageFromError } from "@/lib/errors";
+import { createTaskOptimistic } from "@/lib/optimistic";
+import { Button } from "@/components/ui/button";
 import {
   Dialog,
   DialogContent,
   DialogDescription,
   DialogTitle,
   DialogTrigger,
-} from "@/components/ui/dialog"
-import {
-  Tooltip,
-  TooltipContent,
-  TooltipTrigger,
-} from "@/components/ui/tooltip"
+} from "@/components/ui/dialog";
+import { Tooltip, TooltipContent, TooltipTrigger } from "@/components/ui/tooltip";
 
 import {
   AssigneeField,
@@ -32,11 +28,11 @@ import {
   TaskSheet,
   TaskTitleInput,
   UNASSIGNED,
-} from "./task-fields"
+} from "./task-fields";
 
 /** The one task dialog's size, shared by create and view. */
 export const taskDialogClassName =
-  "max-h-[calc(100dvh-2rem)] max-w-2xl gap-0 overflow-hidden p-0 sm:max-w-2xl"
+  "max-h-[calc(100dvh-2rem)] max-w-2xl gap-0 overflow-hidden p-0 sm:max-w-2xl";
 
 /**
  * The one task-create dialog, shared by every surface. It renders the same
@@ -53,52 +49,47 @@ export function NewTaskDialog({
   onOpenChange,
   trigger,
 }: {
-  projectId?: Id<"projects">
-  open?: boolean
-  onOpenChange?: (open: boolean) => void
-  trigger?: ReactNode
+  projectId?: Id<"projects">;
+  open?: boolean;
+  onOpenChange?: (open: boolean) => void;
+  trigger?: ReactNode;
 }) {
-  const projects = useQuery(api.projects.names)
-  const createTask = useMutation(api.tasks.create).withOptimisticUpdate(
-    (store, args) => {
-      // Without a project the server picks the Inbox, so there's no board to
-      // update ahead of it.
-      if (args.projectId) createTaskOptimistic(args.projectId)(store, args)
-    }
-  )
-  const [open, setOpen] = useControlledOpen(openProp, onOpenChange)
-  const [selectedProjectId, setSelectedProjectId] = useState<
-    Id<"projects"> | undefined
-  >(projectId)
-  const [title, setTitle] = useState("")
-  const [description, setDescription] = useState("")
-  const [dueDate, setDueDate] = useState("")
-  const [assigneeSubject, setAssigneeSubject] = useState(UNASSIGNED)
-  const [assigneeName, setAssigneeName] = useState<string | null>(null)
-  const effectiveProjectId =
-    selectedProjectId ?? projectId ?? projects?.[0]?._id
+  const projects = useQuery(api.projects.names);
+  const createTask = useMutation(api.tasks.create).withOptimisticUpdate((store, args) => {
+    // Without a project the server picks the Inbox, so there's no board to
+    // update ahead of it.
+    if (args.projectId) createTaskOptimistic(args.projectId)(store, args);
+  });
+  const [open, setOpen] = useControlledOpen(openProp, onOpenChange);
+  const [selectedProjectId, setSelectedProjectId] = useState<Id<"projects"> | undefined>(projectId);
+  const [title, setTitle] = useState("");
+  const [description, setDescription] = useState("");
+  const [dueDate, setDueDate] = useState("");
+  const [assigneeSubject, setAssigneeSubject] = useState(UNASSIGNED);
+  const [assigneeName, setAssigneeName] = useState<string | null>(null);
+  const effectiveProjectId = selectedProjectId ?? projectId ?? projects?.[0]?._id;
 
   function reset() {
-    setTitle("")
-    setDescription("")
-    setDueDate("")
-    setAssigneeSubject(UNASSIGNED)
-    setAssigneeName(null)
-    setSelectedProjectId(projectId ?? projects?.[0]?._id)
+    setTitle("");
+    setDescription("");
+    setDueDate("");
+    setAssigneeSubject(UNASSIGNED);
+    setAssigneeName(null);
+    setSelectedProjectId(projectId ?? projects?.[0]?._id);
   }
 
   // Clear the form each time the dialog opens. Runs during render on the
   // open-state transition so it also covers controlled opens (the sidebar's
   // dropdown), where the Dialog's own onOpenChange never fires.
-  const [prevOpen, setPrevOpen] = useState(open)
+  const [prevOpen, setPrevOpen] = useState(open);
   if (open !== prevOpen) {
-    setPrevOpen(open)
-    if (open) reset()
+    setPrevOpen(open);
+    if (open) reset();
   }
 
   function submit() {
-    const nextTitle = title.trim()
-    if (!nextTitle) return
+    const nextTitle = title.trim();
+    if (!nextTitle) return;
 
     // Fire optimistically: the card appears instantly and is its own
     // confirmation, so no success toast; only failures surface.
@@ -107,28 +98,22 @@ export function NewTaskDialog({
       title: nextTitle.slice(0, 120),
       description: description.trim() || undefined,
       dueDate: dueDate || undefined,
-      assigneeSubject:
-        assigneeSubject === UNASSIGNED ? undefined : assigneeSubject,
-      assigneeName:
-        assigneeSubject === UNASSIGNED
-          ? undefined
-          : (assigneeName ?? undefined),
-    }).catch((error) =>
-      toast.error(messageFromError(error, "Could not add the task."))
-    )
-    setOpen(false)
+      assigneeSubject: assigneeSubject === UNASSIGNED ? undefined : assigneeSubject,
+      assigneeName: assigneeSubject === UNASSIGNED ? undefined : (assigneeName ?? undefined),
+    }).catch((error) => toast.error(messageFromError(error, "Could not add the task.")));
+    setOpen(false);
   }
 
   function onSubmit(event: FormEvent<HTMLFormElement>) {
-    event.preventDefault()
-    submit()
+    event.preventDefault();
+    submit();
   }
 
   return (
     <Dialog
       onOpenChange={(nextOpen) => {
-        setOpen(nextOpen)
-        if (nextOpen) reset()
+        setOpen(nextOpen);
+        if (nextOpen) reset();
       }}
       open={open}
     >
@@ -145,12 +130,9 @@ export function NewTaskDialog({
                 data-testid="task-description-input"
                 onChange={(event) => setDescription(event.target.value)}
                 onKeyDown={(event) => {
-                  if (
-                    (event.metaKey || event.ctrlKey) &&
-                    event.key === "Enter"
-                  ) {
-                    event.preventDefault()
-                    submit()
+                  if ((event.metaKey || event.ctrlKey) && event.key === "Enter") {
+                    event.preventDefault();
+                    submit();
                   }
                 }}
                 value={description}
@@ -184,8 +166,8 @@ export function NewTaskDialog({
                 <AssigneeField
                   enabled={open}
                   onChange={(subject, name) => {
-                    setAssigneeSubject(subject)
-                    setAssigneeName(name)
+                    setAssigneeSubject(subject);
+                    setAssigneeName(name);
                   }}
                   value={assigneeSubject}
                 />
@@ -196,14 +178,12 @@ export function NewTaskDialog({
               <TaskTitleInput
                 autoFocus
                 data-testid="task-title-input"
-                onChange={(event) =>
-                  setTitle(event.target.value.replace(/\n/g, " "))
-                }
+                onChange={(event) => setTitle(event.target.value.replace(/\n/g, " "))}
                 onKeyDown={(event) => {
                   // Enter adds the task; the title never holds a line break.
                   if (event.key === "Enter" && !event.nativeEvent.isComposing) {
-                    event.preventDefault()
-                    submit()
+                    event.preventDefault();
+                    submit();
                   }
                 }}
                 value={title}
@@ -213,7 +193,7 @@ export function NewTaskDialog({
         </form>
       </DialogContent>
     </Dialog>
-  )
+  );
 }
 
 /**
@@ -221,7 +201,7 @@ export function NewTaskDialog({
  * floating button takes its place. The tooltip teaches the `C` shortcut.
  */
 export function AddTaskButton({ projectId }: { projectId?: Id<"projects"> }) {
-  const [open, setOpen] = useState(false)
+  const [open, setOpen] = useState(false);
   return (
     <>
       <Tooltip>
@@ -236,16 +216,13 @@ export function AddTaskButton({ projectId }: { projectId?: Id<"projects"> }) {
       </Tooltip>
       <NewTaskDialog onOpenChange={setOpen} open={open} projectId={projectId} />
     </>
-  )
+  );
 }
 
 function Kbd({ children }: { children: ReactNode }) {
   return (
-    <kbd
-      className="rounded bg-background/20 px-1 font-mono text-[10px]"
-      data-slot="kbd"
-    >
+    <kbd className="rounded bg-background/20 px-1 font-mono text-[10px]" data-slot="kbd">
       {children}
     </kbd>
-  )
+  );
 }

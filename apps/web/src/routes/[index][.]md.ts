@@ -1,6 +1,6 @@
-import { createFileRoute } from "@tanstack/react-router"
+import { createFileRoute } from "@tanstack/react-router";
 
-import { getSiteIndex, textResponse } from "@/lib/docs-text"
+import { getSiteIndex, textResponse } from "@/lib/docs-text";
 
 export const Route = createFileRoute("/index.md")({
   server: {
@@ -8,4 +8,4 @@ export const Route = createFileRoute("/index.md")({
       GET: () => textResponse(getSiteIndex(), "text/markdown"),
     },
   },
-})
+});

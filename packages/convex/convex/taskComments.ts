@@ -1,25 +1,16 @@
-import {
-  paginationOptsValidator,
-  paginationResultValidator,
-} from "convex/server"
-import { ConvexError, v } from "convex/values"
+import { paginationOptsValidator, paginationResultValidator } from "convex/server";
+import { ConvexError, v } from "convex/values";
 
-import type { Doc } from "./_generated/dataModel"
-import { mutation, query, type MutationCtx } from "./_generated/server"
-import { recordTargetedActivity } from "./model"
-import { mention } from "./schema"
-import {
-  patchTaskStats,
-  requireTaskAccess,
-  taskCounts,
-  taskStats,
-  touchTask,
-} from "./taskModel"
+import type { Doc } from "./_generated/dataModel";
+import { mutation, query, type MutationCtx } from "./_generated/server";
+import { recordTargetedActivity } from "./model";
+import { mention } from "./schema";
+import { patchTaskStats, requireTaskAccess, taskCounts, taskStats, touchTask } from "./taskModel";
 
-const ROOT_PAGE_SIZE = 20
-const REPLY_PAGE_SIZE = 10
-const MAX_MENTIONS = 50
-const MAX_ANCESTRY_PAGE = 100
+const ROOT_PAGE_SIZE = 20;
+const REPLY_PAGE_SIZE = 10;
+const MAX_MENTIONS = 50;
+const MAX_ANCESTRY_PAGE = 100;
 
 const comment = v.object({
   _id: v.id("taskComments"),
@@ -34,44 +25,44 @@ const comment = v.object({
   createdAt: v.number(),
   updatedAt: v.number(),
   deletedAt: v.optional(v.number()),
-})
+});
 
-type Mention = Doc<"taskComments">["mentions"][number]
+type Mention = Doc<"taskComments">["mentions"][number];
 
 function cleanBody(value: string) {
-  const body = value.replace(/\r\n?/g, "\n")
+  const body = value.replace(/\r\n?/g, "\n");
   if (body.trim().length < 1 || body.length > 5000) {
     throw new ConvexError({
       code: "INVALID_COMMENT",
       message: "Use 1 to 5,000 characters.",
-    })
+    });
   }
-  return body
+  return body;
 }
 
 function excerpt(body: string) {
-  return body.replace(/\s+/g, " ").trim().slice(0, 160)
+  return body.replace(/\s+/g, " ").trim().slice(0, 160);
 }
 
 async function validateMentions(
   ctx: MutationCtx,
   args: {
-    project: Doc<"projects">
-    body: string
-    mentions: Mention[]
-  }
+    project: Doc<"projects">;
+    body: string;
+    mentions: Mention[];
+  },
 ) {
   if (args.mentions.length > MAX_MENTIONS) {
     throw new ConvexError({
       code: "MENTION_LIMIT",
       message: `A comment can mention at most ${MAX_MENTIONS} members.`,
-    })
+    });
   }
-  const ordered = [...args.mentions].sort((a, b) => a.start - b.start)
-  let previousEnd = 0
+  const ordered = [...args.mentions].sort((a, b) => a.start - b.start);
+  let previousEnd = 0;
   for (const item of ordered) {
-    const expected = `@${item.label}`
-    const end = item.start + item.length
+    const expected = `@${item.label}`;
+    const end = item.start + item.length;
     if (
       !Number.isInteger(item.start) ||
       !Number.isInteger(item.length) ||
@@ -83,34 +74,32 @@ async function validateMentions(
       throw new ConvexError({
         code: "INVALID_MENTION",
         message: "Mention spans must match the comment text.",
-      })
+      });
     }
-    previousEnd = end
+    previousEnd = end;
   }
-  const subjects = [...new Set(ordered.map((item) => item.subject))]
+  const subjects = [...new Set(ordered.map((item) => item.subject))];
   const memberships = await Promise.all(
     subjects.map(
       async (subject) =>
         await ctx.db
           .query("organizationMembers")
           .withIndex("by_organization_and_user", (q) =>
-            q
-              .eq("organizationId", args.project.organizationId)
-              .eq("userId", subject)
+            q.eq("organizationId", args.project.organizationId).eq("userId", subject),
           )
-          .unique()
-    )
-  )
-  const missingSubject = subjects.find((_, index) => !memberships[index])
+          .unique(),
+    ),
+  );
+  const missingSubject = subjects.find((_, index) => !memberships[index]);
   if (missingSubject) {
-    const mention = ordered.find((item) => item.subject === missingSubject)!
+    const mention = ordered.find((item) => item.subject === missingSubject)!;
     throw new ConvexError({
       code: "INVALID_MENTION_SUBJECT",
       message: `${mention.label} is not a member of this workspace.`,
       subject: missingSubject,
-    })
+    });
   }
-  return ordered
+  return ordered;
 }
 
 export const list = query({
@@ -121,20 +110,20 @@ export const list = query({
   },
   returns: paginationResultValidator(comment),
   handler: async (ctx, args) => {
-    await requireTaskAccess(ctx, args.taskId)
+    await requireTaskAccess(ctx, args.taskId);
     if (args.parentCommentId) {
-      const parent = await ctx.db.get(args.parentCommentId)
+      const parent = await ctx.db.get(args.parentCommentId);
       if (!parent || parent.taskId !== args.taskId) {
         throw new ConvexError({
           code: "NOT_FOUND",
           message: "Comment not found.",
-        })
+        });
       }
     }
     return await ctx.db
       .query("taskComments")
       .withIndex("by_task_and_parent_and_created", (q) =>
-        q.eq("taskId", args.taskId).eq("parentCommentId", args.parentCommentId)
+        q.eq("taskId", args.taskId).eq("parentCommentId", args.parentCommentId),
       )
       .order("asc")
       .paginate({
@@ -142,11 +131,11 @@ export const list = query({
         ...args.paginationOpts,
         numItems: Math.min(
           args.paginationOpts.numItems,
-          args.parentCommentId ? REPLY_PAGE_SIZE : ROOT_PAGE_SIZE
+          args.parentCommentId ? REPLY_PAGE_SIZE : ROOT_PAGE_SIZE,
         ),
-      })
+      });
   },
-})
+});
 
 export const getAncestry = query({
   args: {
@@ -160,65 +149,56 @@ export const getAncestry = query({
     nextCommentId: v.optional(v.id("taskComments")),
   }),
   handler: async (ctx, args) => {
-    const target = await ctx.db.get(args.commentId)
+    const target = await ctx.db.get(args.commentId);
     if (!target) {
       throw new ConvexError({
         code: "NOT_FOUND",
         message: "Comment not found.",
-      })
+      });
     }
-    await requireTaskAccess(ctx, target.taskId)
-    let current = args.startCommentId
-      ? await ctx.db.get(args.startCommentId)
-      : target
+    await requireTaskAccess(ctx, target.taskId);
+    let current = args.startCommentId ? await ctx.db.get(args.startCommentId) : target;
     if (!current || current.taskId !== target.taskId) {
       throw new ConvexError({
         code: "NOT_FOUND",
         message: "Comment not found.",
-      })
+      });
     }
-    const page: Doc<"taskComments">[] = []
-    const limit = Math.max(
-      1,
-      Math.min(Math.floor(args.limit ?? 50), MAX_ANCESTRY_PAGE)
-    )
+    const page: Doc<"taskComments">[] = [];
+    const limit = Math.max(1, Math.min(Math.floor(args.limit ?? 50), MAX_ANCESTRY_PAGE));
     while (current && page.length < limit) {
-      page.push(current)
-      current = current.parentCommentId
-        ? await ctx.db.get(current.parentCommentId)
-        : null
+      page.push(current);
+      current = current.parentCommentId ? await ctx.db.get(current.parentCommentId) : null;
     }
     return {
       taskId: target.taskId,
       comments: page.reverse(),
       nextCommentId: current?._id,
-    }
+    };
   },
-})
+});
 
 async function createComment(
   ctx: MutationCtx,
   args: {
-    taskId: Doc<"tasks">["_id"]
-    parentCommentId?: Doc<"taskComments">["_id"]
-    body: string
-    mentions: Mention[]
-  }
+    taskId: Doc<"tasks">["_id"];
+    parentCommentId?: Doc<"taskComments">["_id"];
+    body: string;
+    mentions: Mention[];
+  },
 ) {
-  const { task, project, actor } = await requireTaskAccess(ctx, args.taskId)
-  const body = cleanBody(args.body)
+  const { task, project, actor } = await requireTaskAccess(ctx, args.taskId);
+  const body = cleanBody(args.body);
   const mentions = await validateMentions(ctx, {
     project,
     body,
     mentions: args.mentions,
-  })
-  const parent = args.parentCommentId
-    ? await ctx.db.get(args.parentCommentId)
-    : null
+  });
+  const parent = args.parentCommentId ? await ctx.db.get(args.parentCommentId) : null;
   if (args.parentCommentId && (!parent || parent.taskId !== task._id)) {
-    throw new ConvexError({ code: "NOT_FOUND", message: "Comment not found." })
+    throw new ConvexError({ code: "NOT_FOUND", message: "Comment not found." });
   }
-  const now = await touchTask(ctx, task)
+  const now = await touchTask(ctx, task);
   const commentId = await ctx.db.insert("taskComments", {
     taskId: task._id,
     parentCommentId: parent?._id,
@@ -229,19 +209,19 @@ async function createComment(
     mentions,
     createdAt: now,
     updatedAt: now,
-  })
-  const stats = await taskStats(ctx, task._id)
-  const counts = taskCounts(stats)
+  });
+  const stats = await taskStats(ctx, task._id);
+  const counts = taskCounts(stats);
   await patchTaskStats(ctx, {
     taskId: task._id,
     projectId: task.projectId,
     activeCommentCount: counts.activeCommentCount + 1,
-  })
+  });
 
-  const notified = new Set<string>()
+  const notified = new Set<string>();
   for (const item of mentions) {
-    if (item.subject === actor.subject || notified.has(item.subject)) continue
-    notified.add(item.subject)
+    if (item.subject === actor.subject || notified.has(item.subject)) continue;
+    notified.add(item.subject);
     await recordTargetedActivity(ctx, {
       subject: item.subject,
       project,
@@ -251,7 +231,7 @@ async function createComment(
       taskTitle: task.title,
       commentId,
       commentExcerpt: excerpt(body),
-    })
+    });
   }
   if (
     parent &&
@@ -268,9 +248,9 @@ async function createComment(
       taskTitle: task.title,
       commentId,
       commentExcerpt: excerpt(body),
-    })
+    });
   }
-  return commentId
+  return commentId;
 }
 
 export const create = mutation({
@@ -281,7 +261,7 @@ export const create = mutation({
   },
   returns: v.id("taskComments"),
   handler: async (ctx, args) => await createComment(ctx, args),
-})
+});
 
 export const reply = mutation({
   args: {
@@ -291,21 +271,21 @@ export const reply = mutation({
   },
   returns: v.id("taskComments"),
   handler: async (ctx, args) => {
-    const parent = await ctx.db.get(args.commentId)
+    const parent = await ctx.db.get(args.commentId);
     if (!parent) {
       throw new ConvexError({
         code: "NOT_FOUND",
         message: "Comment not found.",
-      })
+      });
     }
     return await createComment(ctx, {
       taskId: parent.taskId,
       parentCommentId: parent._id,
       body: args.body,
       mentions: args.mentions,
-    })
+    });
   },
-})
+});
 
 export const edit = mutation({
   args: {
@@ -315,50 +295,45 @@ export const edit = mutation({
   },
   returns: v.null(),
   handler: async (ctx, args) => {
-    const current = await ctx.db.get(args.commentId)
+    const current = await ctx.db.get(args.commentId);
     if (!current) {
       throw new ConvexError({
         code: "NOT_FOUND",
         message: "Comment not found.",
-      })
+      });
     }
-    const { task, project, actor } = await requireTaskAccess(
-      ctx,
-      current.taskId
-    )
+    const { task, project, actor } = await requireTaskAccess(ctx, current.taskId);
     if (current.deletedAt) {
       throw new ConvexError({
         code: "COMMENT_DELETED",
         message: "A deleted comment cannot be edited.",
-      })
+      });
     }
     if (current.authorSubject !== actor.subject) {
       throw new ConvexError({
         code: "FORBIDDEN_MODERATION",
         message: "Only the comment author can edit it.",
-      })
+      });
     }
-    const body = cleanBody(args.body)
+    const body = cleanBody(args.body);
     const mentions = await validateMentions(ctx, {
       project,
       body,
       mentions: args.mentions,
-    })
-    const now = await touchTask(ctx, task)
-    await ctx.db.patch(current._id, { body, mentions, updatedAt: now })
-    const previouslyMentioned = new Set(
-      current.mentions.map((item) => item.subject)
-    )
-    const notified = new Set<string>()
+    });
+    const now = await touchTask(ctx, task);
+    await ctx.db.patch(current._id, { body, mentions, updatedAt: now });
+    const previouslyMentioned = new Set(current.mentions.map((item) => item.subject));
+    const notified = new Set<string>();
     for (const item of mentions) {
       if (
         item.subject === actor.subject ||
         previouslyMentioned.has(item.subject) ||
         notified.has(item.subject)
       ) {
-        continue
+        continue;
       }
-      notified.add(item.subject)
+      notified.add(item.subject);
       await recordTargetedActivity(ctx, {
         subject: item.subject,
         project,
@@ -368,49 +343,45 @@ export const edit = mutation({
         taskTitle: task.title,
         commentId: current._id,
         commentExcerpt: excerpt(body),
-      })
+      });
     }
-    return null
+    return null;
   },
-})
+});
 
 export const remove = mutation({
   args: { commentId: v.id("taskComments") },
   returns: v.null(),
   handler: async (ctx, args) => {
-    const current = await ctx.db.get(args.commentId)
+    const current = await ctx.db.get(args.commentId);
     if (!current) {
       throw new ConvexError({
         code: "NOT_FOUND",
         message: "Comment not found.",
-      })
+      });
     }
-    const { task, actor, isAdmin } = await requireTaskAccess(
-      ctx,
-      current.taskId
-    )
+    const { task, actor, isAdmin } = await requireTaskAccess(ctx, current.taskId);
     if (current.authorSubject !== actor.subject && !isAdmin) {
       throw new ConvexError({
         code: "FORBIDDEN_MODERATION",
-        message:
-          "Only the author or a workspace admin can delete this comment.",
-      })
+        message: "Only the author or a workspace admin can delete this comment.",
+      });
     }
-    if (current.deletedAt) return null
-    const now = await touchTask(ctx, task)
+    if (current.deletedAt) return null;
+    const now = await touchTask(ctx, task);
     await ctx.db.patch(current._id, {
       body: "",
       mentions: [],
       deletedAt: now,
       updatedAt: now,
-    })
-    const stats = await taskStats(ctx, task._id)
-    const counts = taskCounts(stats)
+    });
+    const stats = await taskStats(ctx, task._id);
+    const counts = taskCounts(stats);
     await patchTaskStats(ctx, {
       taskId: task._id,
       projectId: task.projectId,
       activeCommentCount: counts.activeCommentCount - 1,
-    })
-    return null
+    });
+    return null;
   },
-})
+});

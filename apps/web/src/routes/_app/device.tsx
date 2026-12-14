@@ -1,23 +1,23 @@
-import { createFileRoute, Link, useNavigate } from "@tanstack/react-router"
-import { useMutation } from "convex/react"
-import { useQuery } from "@/lib/query"
-import { CircleCheck, CircleX } from "vadivam-react"
-import { type FormEvent, useEffect, useState } from "react"
+import { createFileRoute, Link, useNavigate } from "@tanstack/react-router";
+import { useMutation } from "convex/react";
+import { useQuery } from "@/lib/query";
+import { CircleCheck, CircleX } from "vadivam-react";
+import { type FormEvent, useEffect, useState } from "react";
 
-import { api } from "@neram/convex/api"
-import { Protected } from "@/components/app-shell"
-import { AuthCard, AuthSpinner, FormError } from "@/components/auth-card"
-import { Button } from "@/components/ui/button"
-import { Input } from "@/components/ui/input"
-import { Label } from "@/components/ui/label"
+import { api } from "@neram/convex/api";
+import { Protected } from "@/components/app-shell";
+import { AuthCard, AuthSpinner, FormError } from "@/components/auth-card";
+import { Button } from "@/components/ui/button";
+import { Input } from "@/components/ui/input";
+import { Label } from "@/components/ui/label";
 import {
   Select,
   SelectContent,
   SelectItem,
   SelectTrigger,
   SelectValue,
-} from "@/components/ui/select"
-import { messageFromError } from "@/lib/errors"
+} from "@/components/ui/select";
+import { messageFromError } from "@/lib/errors";
 
 export const Route = createFileRoute("/_app/device")({
   validateSearch: (search: Record<string, unknown>) => ({
@@ -25,18 +25,18 @@ export const Route = createFileRoute("/_app/device")({
   }),
   head: () => ({ meta: [{ title: "Sign in a device — Neram" }] }),
   component: DevicePage,
-})
+});
 
-const linkClass = "text-foreground underline-offset-4 hover:underline"
+const linkClass = "text-foreground underline-offset-4 hover:underline";
 
-type Outcome = "approved" | "denied"
+type Outcome = "approved" | "denied";
 
 /**
  * Where the Neram apps listen when a sign-in they started is done. The link
  * carries no secret: the app collects its session with its own device code.
  */
 function appReturnUrl(outcome: Outcome) {
-  return `neram://auth?status=${outcome}`
+  return `neram://auth?status=${outcome}`;
 }
 
 function DevicePage() {
@@ -44,21 +44,18 @@ function DevicePage() {
     <Protected>
       <DeviceApproval />
     </Protected>
-  )
+  );
 }
 
 function DeviceApproval() {
-  const { code } = Route.useSearch()
+  const { code } = Route.useSearch();
   const [outcome, setOutcome] = useState<{
-    outcome: Outcome
-    returnToApp: boolean
-  } | null>(null)
-  const request = useQuery(
-    api.deviceAuth.lookup,
-    code && !outcome ? { userCode: code } : "skip"
-  )
+    outcome: Outcome;
+    returnToApp: boolean;
+  } | null>(null);
+  const request = useQuery(api.deviceAuth.lookup, code && !outcome ? { userCode: code } : "skip");
 
-  if (outcome?.returnToApp) return <ReturnToApp outcome={outcome.outcome} />
+  if (outcome?.returnToApp) return <ReturnToApp outcome={outcome.outcome} />;
   if (outcome?.outcome === "approved") {
     return (
       <AuthCard
@@ -67,7 +64,7 @@ function DeviceApproval() {
       >
         <CircleCheck className="size-8 text-primary" />
       </AuthCard>
-    )
+    );
   }
   if (outcome?.outcome === "denied") {
     return (
@@ -77,19 +74,17 @@ function DeviceApproval() {
       >
         <CircleX className="size-8 text-muted-foreground" />
       </AuthCard>
-    )
+    );
   }
-  if (!code) return <CodeForm />
-  if (request === undefined) return <AuthSpinner />
+  if (!code) return <CodeForm />;
+  if (request === undefined) return <AuthSpinner />;
   if (request === null) {
-    return (
-      <CodeForm error="No sign-in request has this code. Check it and try again." />
-    )
+    return <CodeForm error="No sign-in request has this code. Check it and try again." />;
   }
   if (request.status !== "pending") {
     const retry = request.returnToApp
       ? "Go back to the app and sign in again."
-      : "Run `neram login` again."
+      : "Run `neram login` again.";
     return (
       <CodeForm
         error={
@@ -98,26 +93,24 @@ function DeviceApproval() {
             : `This code was already used. ${retry}`
         }
       />
-    )
+    );
   }
   return (
     <ApproveRequest
       clientName={request.clientName}
-      onDone={(done) =>
-        setOutcome({ outcome: done, returnToApp: request.returnToApp })
-      }
+      onDone={(done) => setOutcome({ outcome: done, returnToApp: request.returnToApp })}
       returnToApp={request.returnToApp}
       userCode={request.userCode}
     />
-  )
+  );
 }
 
 /** Hands the browser sheet back to the Neram app that opened it. */
 function ReturnToApp({ outcome }: { outcome: Outcome }) {
-  const href = appReturnUrl(outcome)
+  const href = appReturnUrl(outcome);
   useEffect(() => {
-    window.location.assign(href)
-  }, [href])
+    window.location.assign(href);
+  }, [href]);
   return (
     <AuthCard
       description={
@@ -136,16 +129,16 @@ function ReturnToApp({ outcome }: { outcome: Outcome }) {
         <a href={href}>Open Neram</a>
       </Button>
     </AuthCard>
-  )
+  );
 }
 
 function CodeForm({ error }: { error?: string }) {
-  const navigate = useNavigate()
-  const [value, setValue] = useState("")
+  const navigate = useNavigate();
+  const [value, setValue] = useState("");
 
   function onSubmit(event: FormEvent<HTMLFormElement>) {
-    event.preventDefault()
-    void navigate({ to: "/device", search: { code: value.trim() } })
+    event.preventDefault();
+    void navigate({ to: "/device", search: { code: value.trim() } });
   }
 
   return (
@@ -175,7 +168,7 @@ function CodeForm({ error }: { error?: string }) {
         </Button>
       </form>
     </AuthCard>
-  )
+  );
 }
 
 function ApproveRequest({
@@ -184,19 +177,19 @@ function ApproveRequest({
   returnToApp,
   onDone,
 }: {
-  userCode: string
-  clientName: string
-  returnToApp: boolean
-  onDone: (outcome: Outcome) => void
+  userCode: string;
+  clientName: string;
+  returnToApp: boolean;
+  onDone: (outcome: Outcome) => void;
 }) {
-  const workspaces = useQuery(api.workspaces.listMine)
-  const approve = useMutation(api.deviceAuth.approve)
-  const deny = useMutation(api.deviceAuth.deny)
-  const [chosen, setChosen] = useState<string | null>(null)
-  const [working, setWorking] = useState(false)
-  const [error, setError] = useState<string | null>(null)
+  const workspaces = useQuery(api.workspaces.listMine);
+  const approve = useMutation(api.deviceAuth.approve);
+  const deny = useMutation(api.deviceAuth.deny);
+  const [chosen, setChosen] = useState<string | null>(null);
+  const [working, setWorking] = useState(false);
+  const [error, setError] = useState<string | null>(null);
 
-  if (workspaces === undefined) return <AuthSpinner />
+  if (workspaces === undefined) return <AuthSpinner />;
   if (workspaces.length === 0) {
     return (
       <AuthCard
@@ -212,26 +205,26 @@ function ApproveRequest({
         }
         title="You have no workspace yet"
       />
-    )
+    );
   }
   const organizationId =
     chosen ??
     workspaces.find((workspace) => workspace.active)?.organizationId ??
-    workspaces[0].organizationId
+    workspaces[0].organizationId;
 
   async function run(action: Outcome) {
-    setWorking(true)
-    setError(null)
+    setWorking(true);
+    setError(null);
     try {
       if (action === "approved") {
-        await approve({ userCode, organizationId })
+        await approve({ userCode, organizationId });
       } else {
-        await deny({ userCode })
+        await deny({ userCode });
       }
-      onDone(action)
+      onDone(action);
     } catch (reason) {
-      setError(messageFromError(reason, "Something went wrong. Try again."))
-      setWorking(false)
+      setError(messageFromError(reason, "Something went wrong. Try again."));
+      setWorking(false);
     }
   }
 
@@ -258,10 +251,7 @@ function ApproveRequest({
             </SelectTrigger>
             <SelectContent>
               {workspaces.map((workspace) => (
-                <SelectItem
-                  key={workspace.organizationId}
-                  value={workspace.organizationId}
-                >
+                <SelectItem key={workspace.organizationId} value={workspace.organizationId}>
                   {workspace.name}
                 </SelectItem>
               ))}
@@ -276,11 +266,7 @@ function ApproveRequest({
       ) : null}
       <FormError message={error} />
       <div className="grid grid-cols-2 gap-2">
-        <Button
-          disabled={working}
-          onClick={() => void run("denied")}
-          variant="outline"
-        >
+        <Button disabled={working} onClick={() => void run("denied")} variant="outline">
           Deny
         </Button>
         <Button disabled={working} onClick={() => void run("approved")}>
@@ -288,5 +274,5 @@ function ApproveRequest({
         </Button>
       </div>
     </AuthCard>
-  )
+  );
 }

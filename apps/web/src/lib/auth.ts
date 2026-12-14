@@ -1,20 +1,19 @@
 /** Where people land after signing in when nothing else was asked for. */
-export const DEFAULT_AFTER_AUTH = "/w"
+export const DEFAULT_AFTER_AUTH = "/w";
 
-const AFTER_AUTH_KEY = "neram.afterAuth"
+const AFTER_AUTH_KEY = "neram.afterAuth";
 
 /**
  * A same-site path to return to after signing in, or the default. Anything
  * that could leave the site (`//host`, `https:`, `\\`) is ignored.
  */
 export function safeRedirect(value: unknown): string {
-  if (typeof value !== "string") return DEFAULT_AFTER_AUTH
-  if (!value.startsWith("/") || value.startsWith("//"))
-    return DEFAULT_AFTER_AUTH
+  if (typeof value !== "string") return DEFAULT_AFTER_AUTH;
+  if (!value.startsWith("/") || value.startsWith("//")) return DEFAULT_AFTER_AUTH;
   if (value.includes("\\") || [...value].some((c) => c.charCodeAt(0) < 0x20)) {
-    return DEFAULT_AFTER_AUTH
+    return DEFAULT_AFTER_AUTH;
   }
-  return value
+  return value;
 }
 
 /**
@@ -23,7 +22,7 @@ export function safeRedirect(value: unknown): string {
  */
 export function rememberAfterAuth(path: string) {
   try {
-    localStorage.setItem(AFTER_AUTH_KEY, safeRedirect(path))
+    localStorage.setItem(AFTER_AUTH_KEY, safeRedirect(path));
   } catch {
     // Storage can be off; the default destination still works.
   }
@@ -32,44 +31,44 @@ export function rememberAfterAuth(path: string) {
 /** The remembered destination, or the default. */
 export function afterAuthDestination(): string {
   try {
-    return safeRedirect(localStorage.getItem(AFTER_AUTH_KEY))
+    return safeRedirect(localStorage.getItem(AFTER_AUTH_KEY));
   } catch {
-    return DEFAULT_AFTER_AUTH
+    return DEFAULT_AFTER_AUTH;
   }
 }
 
 export function forgetAfterAuth() {
   try {
-    localStorage.removeItem(AFTER_AUTH_KEY)
+    localStorage.removeItem(AFTER_AUTH_KEY);
   } catch {
     // Nothing to clear.
   }
 }
 
 type AuthUserError = {
-  error: string
-  retryAfterMs?: number
-}
+  error: string;
+  retryAfterMs?: number;
+};
 
 /** A sentence for a Convex Auth `userError`. */
 export function authErrorMessage(userError: AuthUserError): string {
   switch (userError.error) {
     case "INVALID_EMAIL":
-      return "Enter a valid email address."
+      return "Enter a valid email address.";
     case "WRONG_USER":
-      return "This link is for another account. Sign out and try again."
+      return "This link is for another account. Sign out and try again.";
     case "RATE_LIMITED": {
-      const seconds = Math.ceil((userError.retryAfterMs ?? 60_000) / 1000)
-      return `Too many attempts. Try again in ${seconds} seconds.`
+      const seconds = Math.ceil((userError.retryAfterMs ?? 60_000) / 1000);
+      return `Too many attempts. Try again in ${seconds} seconds.`;
     }
     case "INVALID_CHALLENGE":
     case "INCORRECT_CODE":
-      return "This link has expired or was already used. Start again."
+      return "This link has expired or was already used. Start again.";
     case "MISSING_SECRET":
-      return "Open the link in the browser where you asked for it."
+      return "Open the link in the browser where you asked for it.";
     case "NOT_LOGGED_IN":
-      return "Sign in again to continue."
+      return "Sign in again to continue.";
     default:
-      return "Something went wrong. Try again."
+      return "Something went wrong. Try again.";
   }
 }

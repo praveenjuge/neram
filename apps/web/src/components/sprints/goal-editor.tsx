@@ -1,27 +1,26 @@
-import { useMutation } from "convex/react"
-import { Check, Pencil, X } from "vadivam-react"
-import { useState } from "react"
+import { useMutation } from "convex/react";
+import { Check, Pencil, X } from "vadivam-react";
+import { useState } from "react";
 
-import { api } from "@neram/convex/api"
-import { Button } from "@/components/ui/button"
-import { Input } from "@/components/ui/input"
+import { api } from "@neram/convex/api";
+import { Button } from "@/components/ui/button";
+import { Input } from "@/components/ui/input";
 
-import { InfoHint, runToast } from "./shared"
+import { InfoHint, runToast } from "./shared";
 
-const GOAL_HINT =
-  "A short outcome this Sprint should achieve. Keep it to one sentence."
+const GOAL_HINT = "A short outcome this Sprint should achieve. Keep it to one sentence.";
 
 export function GoalEditor({ initialGoal }: { initialGoal?: string }) {
-  const updateGoal = useMutation(api.sprints.updateGoal)
-  const [editing, setEditing] = useState(false)
-  const [goal, setGoal] = useState(initialGoal ?? "")
+  const updateGoal = useMutation(api.sprints.updateGoal);
+  const [editing, setEditing] = useState(false);
+  const [goal, setGoal] = useState(initialGoal ?? "");
 
   function save() {
     runToast(updateGoal({ goal: goal.trim() || undefined }), {
       success: "Sprint goal updated.",
       error: "Could not update the goal.",
-    })
-    setEditing(false)
+    });
+    setEditing(false);
   }
 
   if (!editing) {
@@ -41,8 +40,8 @@ export function GoalEditor({ initialGoal }: { initialGoal?: string }) {
         <Button
           aria-label="Edit Sprint goal"
           onClick={() => {
-            setGoal(initialGoal ?? "")
-            setEditing(true)
+            setGoal(initialGoal ?? "");
+            setEditing(true);
           }}
           size="icon-sm"
           variant="ghost"
@@ -50,7 +49,7 @@ export function GoalEditor({ initialGoal }: { initialGoal?: string }) {
           <Pencil />
         </Button>
       </div>
-    )
+    );
   }
 
   return (
@@ -60,28 +59,18 @@ export function GoalEditor({ initialGoal }: { initialGoal?: string }) {
         maxLength={500}
         onChange={(event) => setGoal(event.target.value)}
         onKeyDown={(event) => {
-          if (event.key === "Enter") save()
-          if (event.key === "Escape") setEditing(false)
+          if (event.key === "Enter") save();
+          if (event.key === "Escape") setEditing(false);
         }}
         placeholder="What outcome should this Sprint achieve?"
         value={goal}
       />
-      <Button
-        aria-label="Save goal"
-        onClick={save}
-        size="icon"
-        variant="outline"
-      >
+      <Button aria-label="Save goal" onClick={save} size="icon" variant="outline">
         <Check />
       </Button>
-      <Button
-        aria-label="Cancel"
-        onClick={() => setEditing(false)}
-        size="icon"
-        variant="ghost"
-      >
+      <Button aria-label="Cancel" onClick={() => setEditing(false)} size="icon" variant="ghost">
         <X />
       </Button>
     </div>
-  )
+  );
 }

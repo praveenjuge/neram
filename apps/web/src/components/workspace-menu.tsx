@@ -1,6 +1,6 @@
-import { useAuthActions } from "@convex-dev/auth/react"
-import { Link, useNavigate, useParams } from "@tanstack/react-router"
-import { useQuery } from "@/lib/query"
+import { useAuthActions } from "@convex-dev/auth/react";
+import { Link, useNavigate, useParams } from "@tanstack/react-router";
+import { useQuery } from "@/lib/query";
 import {
   BookOpen,
   Check,
@@ -11,15 +11,12 @@ import {
   Plus,
   Settings,
   Sun,
-} from "vadivam-react"
-import { useState } from "react"
+} from "vadivam-react";
+import { useState } from "react";
 
-import { api } from "@neram/convex/api"
-import {
-  CreateWorkspaceDialog,
-  WorkspaceMark,
-} from "@/components/create-workspace"
-import { useTheme } from "@/components/theme-provider"
+import { api } from "@neram/convex/api";
+import { CreateWorkspaceDialog, WorkspaceMark } from "@/components/create-workspace";
+import { useTheme } from "@/components/theme-provider";
 import {
   DropdownMenu,
   DropdownMenuContent,
@@ -32,38 +29,34 @@ import {
   DropdownMenuSubContent,
   DropdownMenuSubTrigger,
   DropdownMenuTrigger,
-} from "@/components/ui/dropdown-menu"
-import { SidebarMenuButton } from "@/components/ui/sidebar"
+} from "@/components/ui/dropdown-menu";
+import { SidebarMenuButton } from "@/components/ui/sidebar";
 
 /**
  * The sidebar's one menu: switch or create workspaces, open settings, then
  * docs, theme and sign out for the signed-in person.
  */
 export function WorkspaceMenu() {
-  const workspaces = useQuery(api.workspaces.listMine)
-  const me = useQuery(api.users.me)
-  const slug = useParams({ strict: false }).organizationSlug ?? ""
-  const current = workspaces?.find((workspace) => workspace.slug === slug)
-  const [creating, setCreating] = useState(false)
-  const { theme, setTheme } = useTheme()
-  const { signOut } = useAuthActions()
-  const navigate = useNavigate()
-  const name = current?.name ?? "Workspace"
+  const workspaces = useQuery(api.workspaces.listMine);
+  const me = useQuery(api.users.me);
+  const slug = useParams({ strict: false }).organizationSlug ?? "";
+  const current = workspaces?.find((workspace) => workspace.slug === slug);
+  const [creating, setCreating] = useState(false);
+  const { theme, setTheme } = useTheme();
+  const { signOut } = useAuthActions();
+  const navigate = useNavigate();
+  const name = current?.name ?? "Workspace";
 
   async function onSignOut() {
-    await signOut()
-    await navigate({ to: "/", reloadDocument: true })
+    await signOut();
+    await navigate({ to: "/", reloadDocument: true });
   }
 
   return (
     <>
       <DropdownMenu>
         <DropdownMenuTrigger asChild>
-          <SidebarMenuButton
-            aria-label={`Workspace: ${name}`}
-            className="pl-1.5"
-            tooltip={name}
-          >
+          <SidebarMenuButton aria-label={`Workspace: ${name}`} className="pl-1.5" tooltip={name}>
             <WorkspaceMark name={name} />
             <span className="min-w-0 flex-1 truncate font-medium">{name}</span>
             <ChevronsUpDown className="text-muted-foreground" />
@@ -75,14 +68,9 @@ export function WorkspaceMenu() {
           </DropdownMenuLabel>
           {(workspaces ?? []).map((workspace) => (
             <DropdownMenuItem asChild key={workspace.organizationId}>
-              <Link
-                params={{ organizationSlug: workspace.slug }}
-                to="/w/$organizationSlug/tasks"
-              >
+              <Link params={{ organizationSlug: workspace.slug }} to="/w/$organizationSlug/tasks">
                 <WorkspaceMark name={workspace.name} />
-                <span className="min-w-0 flex-1 truncate">
-                  {workspace.name}
-                </span>
+                <span className="min-w-0 flex-1 truncate">{workspace.name}</span>
                 {workspace.slug === slug ? <Check /> : null}
               </Link>
             </DropdownMenuItem>
@@ -92,10 +80,7 @@ export function WorkspaceMenu() {
           </DropdownMenuItem>
           <DropdownMenuSeparator />
           <DropdownMenuItem asChild>
-            <Link
-              params={{ organizationSlug: slug }}
-              to="/w/$organizationSlug/settings"
-            >
+            <Link params={{ organizationSlug: slug }} to="/w/$organizationSlug/settings">
               <Settings /> Members and settings
             </Link>
           </DropdownMenuItem>
@@ -110,9 +95,7 @@ export function WorkspaceMenu() {
             </DropdownMenuSubTrigger>
             <DropdownMenuSubContent>
               <DropdownMenuRadioGroup
-                onValueChange={(value) =>
-                  setTheme(value as "light" | "dark" | "system")
-                }
+                onValueChange={(value) => setTheme(value as "light" | "dark" | "system")}
                 value={theme}
               >
                 <DropdownMenuRadioItem value="light">
@@ -140,5 +123,5 @@ export function WorkspaceMenu() {
       </DropdownMenu>
       <CreateWorkspaceDialog onOpenChange={setCreating} open={creating} />
     </>
-  )
+  );
 }

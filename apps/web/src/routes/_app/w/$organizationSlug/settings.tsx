@@ -1,98 +1,88 @@
-import { createFileRoute, useNavigate } from "@tanstack/react-router"
-import { useAuthActions } from "@convex-dev/auth/react"
-import { useMutation } from "convex/react"
-import { clearSavedQueries, useQuery } from "@/lib/query"
-import type { FunctionReturnType } from "convex/server"
-import { Send, Trash as Trash2, X } from "vadivam-react"
-import { type FormEvent, type ReactNode, useState } from "react"
-import { toast } from "sonner"
+import { createFileRoute, useNavigate } from "@tanstack/react-router";
+import { useAuthActions } from "@convex-dev/auth/react";
+import { useMutation } from "convex/react";
+import { clearSavedQueries, useQuery } from "@/lib/query";
+import type { FunctionReturnType } from "convex/server";
+import { Send, Trash as Trash2, X } from "vadivam-react";
+import { type FormEvent, type ReactNode, useState } from "react";
+import { toast } from "sonner";
 
-import { api } from "@neram/convex/api"
-import type { Id } from "@neram/convex/data-model"
-import { FormError } from "@/components/auth-card"
-import { DashboardSkeleton } from "@/components/route-skeleton"
-import { Badge } from "@/components/ui/badge"
-import { Button } from "@/components/ui/button"
-import { Input } from "@/components/ui/input"
-import { Label } from "@/components/ui/label"
+import { api } from "@neram/convex/api";
+import type { Id } from "@neram/convex/data-model";
+import { FormError } from "@/components/auth-card";
+import { DashboardSkeleton } from "@/components/route-skeleton";
+import { Badge } from "@/components/ui/badge";
+import { Button } from "@/components/ui/button";
+import { Input } from "@/components/ui/input";
+import { Label } from "@/components/ui/label";
 import {
   Select,
   SelectContent,
   SelectItem,
   SelectTrigger,
   SelectValue,
-} from "@/components/ui/select"
-import { UserAvatar } from "@/components/user-avatar"
-import { messageFromError } from "@/lib/errors"
-import { useOrganizationMembers } from "@/lib/use-organization-members"
+} from "@/components/ui/select";
+import { UserAvatar } from "@/components/user-avatar";
+import { messageFromError } from "@/lib/errors";
+import { useOrganizationMembers } from "@/lib/use-organization-members";
 
 export const Route = createFileRoute("/_app/w/$organizationSlug/settings")({
   head: () => ({ meta: [{ title: "Members and settings — Neram" }] }),
   component: SettingsPage,
-})
+});
 
-type Role = "org:admin" | "org:member"
-type Current = FunctionReturnType<typeof api.organizations.current>
+type Role = "org:admin" | "org:member";
+type Current = FunctionReturnType<typeof api.organizations.current>;
 
 const roleLabels: Record<Role, string> = {
   "org:admin": "Admin",
   "org:member": "Member",
-}
+};
 
 /** A section's anchor id, from its title: "Workspace name" -> "workspace-name". */
-const sectionId = (title: string) => title.toLowerCase().replace(/\s+/g, "-")
+const sectionId = (title: string) => title.toLowerCase().replace(/\s+/g, "-");
 
 function Section({
   title,
   description,
   children,
 }: {
-  title: string
-  description?: string
-  children: ReactNode
+  title: string;
+  description?: string;
+  children: ReactNode;
 }) {
   return (
-    <section
-      className="grid scroll-mt-4 gap-4 rounded-2xl border p-5"
-      id={sectionId(title)}
-    >
+    <section className="grid scroll-mt-4 gap-4 rounded-2xl border p-5" id={sectionId(title)}>
       <div className="grid gap-1">
         <h2 className="font-medium">{title}</h2>
-        {description ? (
-          <p className="text-sm text-muted-foreground">{description}</p>
-        ) : null}
+        {description ? <p className="text-sm text-muted-foreground">{description}</p> : null}
       </div>
       {children}
     </section>
-  )
+  );
 }
 
 function SettingsPage() {
-  const current = useQuery(api.organizations.current)
+  const current = useQuery(api.organizations.current);
   if (current === undefined) {
     return (
       <section className="mx-auto grid w-full max-w-7xl grid-cols-[minmax(0,48rem)] gap-5 p-5">
         <DashboardSkeleton />
       </section>
-    )
+    );
   }
-  const isAdmin = current.membership.role === "org:admin"
+  const isAdmin = current.membership.role === "org:admin";
   return (
     <section className="mx-auto grid w-full max-w-7xl grid-cols-[minmax(0,48rem)] gap-5 p-5">
       <div className="grid gap-1">
-        <h1 className="font-heading text-lg font-medium">
-          Members and settings
-        </h1>
+        <h1 className="font-heading text-lg font-medium">Members and settings</h1>
         <p className="text-sm text-muted-foreground">
           {isAdmin
             ? "Invite people, change roles and manage this workspace."
             : "See who works in this workspace."}
         </p>
       </div>
-      <nav
-        aria-label="Settings sections"
-        className="flex flex-wrap gap-1 text-sm"
-      >
+      <nav aria-label="Settings sections" className="flex flex-wrap gap-1 text-sm">
         {(isAdmin
           ? [
               "Workspace name",
@@ -120,26 +110,26 @@ function SettingsPage() {
       {isAdmin ? <DeleteWorkspace current={current} /> : null}
       <DeleteAccount />
     </section>
-  )
+  );
 }
 
 function RenameWorkspace({ name: initialName }: { name: string }) {
-  const rename = useMutation(api.workspaces.rename)
-  const [name, setName] = useState(initialName)
-  const [working, setWorking] = useState(false)
-  const [error, setError] = useState<string | null>(null)
+  const rename = useMutation(api.workspaces.rename);
+  const [name, setName] = useState(initialName);
+  const [working, setWorking] = useState(false);
+  const [error, setError] = useState<string | null>(null);
 
   async function onSubmit(event: FormEvent<HTMLFormElement>) {
-    event.preventDefault()
-    setWorking(true)
-    setError(null)
+    event.preventDefault();
+    setWorking(true);
+    setError(null);
     try {
-      await rename({ name: name.trim() })
-      toast.success("Workspace renamed.")
+      await rename({ name: name.trim() });
+      toast.success("Workspace renamed.");
     } catch (reason) {
-      setError(messageFromError(reason, "Could not rename the workspace."))
+      setError(messageFromError(reason, "Could not rename the workspace."));
     } finally {
-      setWorking(false)
+      setWorking(false);
     }
   }
 
@@ -164,7 +154,7 @@ function RenameWorkspace({ name: initialName }: { name: string }) {
       </form>
       <FormError message={error} />
     </Section>
-  )
+  );
 }
 
 function RoleSelect({
@@ -173,17 +163,13 @@ function RoleSelect({
   disabled,
   label,
 }: {
-  value: Role
-  onChange: (role: Role) => void
-  disabled?: boolean
-  label: string
+  value: Role;
+  onChange: (role: Role) => void;
+  disabled?: boolean;
+  label: string;
 }) {
   return (
-    <Select
-      disabled={disabled}
-      onValueChange={(next) => onChange(next as Role)}
-      value={value}
-    >
+    <Select disabled={disabled} onValueChange={(next) => onChange(next as Role)} value={value}>
       <SelectTrigger aria-label={label} className="w-28">
         <SelectValue />
       </SelectTrigger>
@@ -192,17 +178,17 @@ function RoleSelect({
         <SelectItem value="org:admin">Admin</SelectItem>
       </SelectContent>
     </Select>
-  )
+  );
 }
 
 function InviteMembers() {
-  const invite = useMutation(api.workspaces.invite)
-  const revoke = useMutation(api.workspaces.revokeInvitation)
-  const invitations = useQuery(api.workspaces.invitations)
-  const [email, setEmail] = useState("")
-  const [role, setRole] = useState<Role>("org:member")
-  const [working, setWorking] = useState(false)
-  const [error, setError] = useState<string | null>(null)
+  const invite = useMutation(api.workspaces.invite);
+  const revoke = useMutation(api.workspaces.revokeInvitation);
+  const invitations = useQuery(api.workspaces.invitations);
+  const [email, setEmail] = useState("");
+  const [role, setRole] = useState<Role>("org:member");
+  const [working, setWorking] = useState(false);
+  const [error, setError] = useState<string | null>(null);
 
   // Several addresses can go in at once, separated by commas, spaces or
   // new lines.
@@ -211,57 +197,53 @@ function InviteMembers() {
       email
         .split(/[\s,;]+/)
         .map((address) => address.trim())
-        .filter(Boolean)
+        .filter(Boolean),
     ),
-  ]
+  ];
 
   async function onSubmit(event: FormEvent<HTMLFormElement>) {
-    event.preventDefault()
-    setWorking(true)
-    setError(null)
-    const failed: string[] = []
-    const errors: string[] = []
+    event.preventDefault();
+    setWorking(true);
+    setError(null);
+    const failed: string[] = [];
+    const errors: string[] = [];
     for (const address of addresses) {
       try {
-        await invite({ email: address, role })
+        await invite({ email: address, role });
       } catch (reason) {
-        failed.push(address)
-        errors.push(
-          `${address}: ${messageFromError(reason, "Could not send the invitation.")}`
-        )
+        failed.push(address);
+        errors.push(`${address}: ${messageFromError(reason, "Could not send the invitation.")}`);
       }
     }
-    const sent = addresses.length - failed.length
+    const sent = addresses.length - failed.length;
     if (sent > 0) {
       toast.success(
         sent === 1 && addresses.length === 1
           ? `Invitation sent to ${addresses[0]}.`
-          : `${sent} invitation${sent === 1 ? "" : "s"} sent.`
-      )
+          : `${sent} invitation${sent === 1 ? "" : "s"} sent.`,
+      );
     }
-    setEmail(failed.join(", "))
-    setError(errors.length ? errors.join(" ") : null)
-    setWorking(false)
+    setEmail(failed.join(", "));
+    setError(errors.length ? errors.join(" ") : null);
+    setWorking(false);
   }
 
   async function onResend(address: string, inviteRole: Role) {
     try {
       // A new invitation replaces the pending one and sends a fresh email.
-      await invite({ email: address, role: inviteRole })
-      toast.success(`Sent the invitation to ${address} again.`)
+      await invite({ email: address, role: inviteRole });
+      toast.success(`Sent the invitation to ${address} again.`);
     } catch (reason) {
-      toast.error(messageFromError(reason, "Could not resend the invitation."))
+      toast.error(messageFromError(reason, "Could not resend the invitation."));
     }
   }
 
   async function onRevoke(invitationId: Id<"workspaceInvitations">) {
     try {
-      await revoke({ invitationId })
-      toast.success("Invitation withdrawn.")
+      await revoke({ invitationId });
+      toast.success("Invitation withdrawn.");
     } catch (reason) {
-      toast.error(
-        messageFromError(reason, "Could not withdraw the invitation.")
-      )
+      toast.error(messageFromError(reason, "Could not withdraw the invitation."));
     }
   }
 
@@ -284,11 +266,7 @@ function InviteMembers() {
             value={email}
           />
         </div>
-        <RoleSelect
-          label="Role for the invitation"
-          onChange={setRole}
-          value={role}
-        />
+        <RoleSelect label="Role for the invitation" onChange={setRole} value={role} />
         <Button disabled={working || addresses.length === 0} type="submit">
           <Send />{" "}
           {working
@@ -304,18 +282,11 @@ function InviteMembers() {
           <h3 className="text-sm font-medium">Pending invitations</h3>
           <ul className="divide-y rounded-xl border">
             {invitations.map((invitation) => (
-              <li
-                className="flex items-center gap-3 px-3 py-2"
-                key={invitation._id}
-              >
-                <span className="min-w-0 flex-1 truncate text-sm">
-                  {invitation.email}
-                </span>
+              <li className="flex items-center gap-3 px-3 py-2" key={invitation._id}>
+                <span className="min-w-0 flex-1 truncate text-sm">{invitation.email}</span>
                 <Badge variant="secondary">{roleLabels[invitation.role]}</Badge>
                 <Button
-                  onClick={() =>
-                    void onResend(invitation.email, invitation.role)
-                  }
+                  onClick={() => void onResend(invitation.email, invitation.role)}
                   size="sm"
                   variant="ghost"
                 >
@@ -335,32 +306,32 @@ function InviteMembers() {
         </div>
       ) : null}
     </Section>
-  )
+  );
 }
 
 function Members({ current }: { current: Current }) {
-  const { members, loading } = useOrganizationMembers()
-  const updateRole = useMutation(api.workspaces.updateRole)
-  const removeMember = useMutation(api.workspaces.removeMember)
-  const isAdmin = current.membership.role === "org:admin"
-  const me = current.membership.userId
+  const { members, loading } = useOrganizationMembers();
+  const updateRole = useMutation(api.workspaces.updateRole);
+  const removeMember = useMutation(api.workspaces.removeMember);
+  const isAdmin = current.membership.role === "org:admin";
+  const me = current.membership.userId;
 
   async function onRoleChange(userId: string, role: Role) {
     try {
-      await updateRole({ userId, role })
-      toast.success("Role changed.")
+      await updateRole({ userId, role });
+      toast.success("Role changed.");
     } catch (reason) {
-      toast.error(messageFromError(reason, "Could not change the role."))
+      toast.error(messageFromError(reason, "Could not change the role."));
     }
   }
 
   async function onRemove(userId: string, name: string) {
-    if (!window.confirm(`Remove ${name} from this workspace?`)) return
+    if (!window.confirm(`Remove ${name} from this workspace?`)) return;
     try {
-      await removeMember({ userId })
-      toast.success(`${name} was removed.`)
+      await removeMember({ userId });
+      toast.success(`${name} was removed.`);
     } catch (reason) {
-      toast.error(messageFromError(reason, "Could not remove the member."))
+      toast.error(messageFromError(reason, "Could not remove the member."));
     }
   }
 
@@ -372,18 +343,12 @@ function Members({ current }: { current: Current }) {
         <ul className="divide-y rounded-xl border">
           {members.map((member) => (
             <li className="flex items-center gap-3 px-3 py-2" key={member._id}>
-              <UserAvatar
-                className="size-8 text-xs"
-                name={member.displayName}
-              />
+              <UserAvatar className="size-8 text-xs" name={member.displayName} />
               <div className="grid min-w-0 flex-1">
                 <span className="truncate text-sm font-medium">
                   {member.displayName}
                   {member.userId === me ? (
-                    <span className="font-normal text-muted-foreground">
-                      {" "}
-                      (you)
-                    </span>
+                    <span className="font-normal text-muted-foreground"> (you)</span>
                   ) : null}
                 </span>
               </div>
@@ -399,9 +364,7 @@ function Members({ current }: { current: Current }) {
               {isAdmin && member.userId !== me ? (
                 <Button
                   aria-label={`Remove ${member.displayName}`}
-                  onClick={() =>
-                    void onRemove(member.userId, member.displayName)
-                  }
+                  onClick={() => void onRemove(member.userId, member.displayName)}
                   size="icon-sm"
                   variant="ghost"
                 >
@@ -413,31 +376,27 @@ function Members({ current }: { current: Current }) {
         </ul>
       )}
     </Section>
-  )
+  );
 }
 
 function LeaveWorkspace() {
-  const leave = useMutation(api.workspaces.leave)
-  const navigate = useNavigate()
-  const [working, setWorking] = useState(false)
+  const leave = useMutation(api.workspaces.leave);
+  const navigate = useNavigate();
+  const [working, setWorking] = useState(false);
 
   async function onLeave() {
-    if (
-      !window.confirm(
-        "Leave this workspace? You’ll need an invitation to come back."
-      )
-    ) {
-      return
+    if (!window.confirm("Leave this workspace? You’ll need an invitation to come back.")) {
+      return;
     }
-    setWorking(true)
+    setWorking(true);
     try {
-      await leave({})
-      toast.success("You left the workspace.")
-      await navigate({ to: "/w" })
+      await leave({});
+      toast.success("You left the workspace.");
+      await navigate({ to: "/w" });
     } catch (reason) {
-      toast.error(messageFromError(reason, "Could not leave the workspace."))
+      toast.error(messageFromError(reason, "Could not leave the workspace."));
     } finally {
-      setWorking(false)
+      setWorking(false);
     }
   }
 
@@ -455,28 +414,28 @@ function LeaveWorkspace() {
         Leave workspace
       </Button>
     </Section>
-  )
+  );
 }
 
 function DeleteWorkspace({ current }: { current: Current }) {
-  const beginDeletion = useMutation(api.organizations.beginDeletion)
-  const navigate = useNavigate()
-  const { organizationId, slug } = current.organization
-  const [confirmation, setConfirmation] = useState("")
-  const [working, setWorking] = useState(false)
-  const [error, setError] = useState<string | null>(null)
+  const beginDeletion = useMutation(api.organizations.beginDeletion);
+  const navigate = useNavigate();
+  const { organizationId, slug } = current.organization;
+  const [confirmation, setConfirmation] = useState("");
+  const [working, setWorking] = useState(false);
+  const [error, setError] = useState<string | null>(null);
 
   async function onSubmit(event: FormEvent<HTMLFormElement>) {
-    event.preventDefault()
-    setWorking(true)
-    setError(null)
+    event.preventDefault();
+    setWorking(true);
+    setError(null);
     try {
-      await beginDeletion({ organizationId, slug, confirm: true })
-      toast.success("The workspace is being deleted.")
-      await navigate({ to: "/w" })
+      await beginDeletion({ organizationId, slug, confirm: true });
+      toast.success("The workspace is being deleted.");
+      await navigate({ to: "/w" });
     } catch (reason) {
-      setError(messageFromError(reason, "Could not delete the workspace."))
-      setWorking(false)
+      setError(messageFromError(reason, "Could not delete the workspace."));
+      setWorking(false);
     }
   }
 
@@ -509,34 +468,34 @@ function DeleteWorkspace({ current }: { current: Current }) {
         </Button>
       </form>
     </Section>
-  )
+  );
 }
 
-const DELETE_ACCOUNT_WORD = "delete"
+const DELETE_ACCOUNT_WORD = "delete";
 
 function DeleteAccount() {
-  const deleteAccount = useMutation(api.account.deleteAccount)
-  const { signOut } = useAuthActions()
-  const navigate = useNavigate()
-  const [confirmation, setConfirmation] = useState("")
-  const [working, setWorking] = useState(false)
-  const [error, setError] = useState<string | null>(null)
+  const deleteAccount = useMutation(api.account.deleteAccount);
+  const { signOut } = useAuthActions();
+  const navigate = useNavigate();
+  const [confirmation, setConfirmation] = useState("");
+  const [working, setWorking] = useState(false);
+  const [error, setError] = useState<string | null>(null);
 
   async function onSubmit(event: FormEvent<HTMLFormElement>) {
-    event.preventDefault()
-    setWorking(true)
-    setError(null)
+    event.preventDefault();
+    setWorking(true);
+    setError(null);
     try {
-      await deleteAccount({ confirm: true })
+      await deleteAccount({ confirm: true });
     } catch (reason) {
-      setError(messageFromError(reason, "Could not delete your account."))
-      setWorking(false)
-      return
+      setError(messageFromError(reason, "Could not delete your account."));
+      setWorking(false);
+      return;
     }
-    clearSavedQueries()
+    clearSavedQueries();
     // The server already ended every session; this clears the local one.
-    await signOut().catch(() => undefined)
-    await navigate({ to: "/", reloadDocument: true })
+    await signOut().catch(() => undefined);
+    await navigate({ to: "/", reloadDocument: true });
   }
 
   return (
@@ -547,8 +506,7 @@ function DeleteAccount() {
       <form className="grid gap-3" onSubmit={onSubmit}>
         <div className="grid gap-2">
           <Label htmlFor="delete-account-confirmation">
-            Type <span className="font-mono">{DELETE_ACCOUNT_WORD}</span> to
-            confirm
+            Type <span className="font-mono">{DELETE_ACCOUNT_WORD}</span> to confirm
           </Label>
           <Input
             autoComplete="off"
@@ -569,5 +527,5 @@ function DeleteAccount() {
         </Button>
       </form>
     </Section>
-  )
+  );
 }

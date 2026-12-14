@@ -9,5 +9,5 @@ export function CodeBlock({ code, lang }: { code: string; lang?: string }) {
         <code className="whitespace-pre">{code}</code>
       )}
     </pre>
-  )
+  );
 }

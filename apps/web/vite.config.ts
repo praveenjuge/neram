@@ -1,9 +1,9 @@
-import { cloudflare } from "@cloudflare/vite-plugin"
-import tailwindcss from "@tailwindcss/vite"
-import { tanstackStart } from "@tanstack/react-start/plugin/vite"
-import react from "@vitejs/plugin-react"
-import { readdirSync } from "node:fs"
-import { defineConfig } from "vite-plus"
+import { cloudflare } from "@cloudflare/vite-plugin";
+import tailwindcss from "@tailwindcss/vite";
+import { tanstackStart } from "@tanstack/react-start/plugin/vite";
+import react from "@vitejs/plugin-react";
+import { readdirSync } from "node:fs";
+import { defineConfig } from "vite-plus";
 
 // Docs pages and the text dumps for agents. The dumps are server routes;
 // prerendering turns all of them into static assets that Cloudflare serves
@@ -11,7 +11,7 @@ import { defineConfig } from "vite-plus"
 // Package scripts and `vp run` run Vite from apps/web.
 const docsSlugs = readdirSync("content/docs")
   .filter((file) => file.endsWith(".md"))
-  .map((file) => file.slice(0, -".md".length))
+  .map((file) => file.slice(0, -".md".length));
 const staticPages = [
   "/",
   ...docsSlugs.map((slug) => (slug === "index" ? "/docs" : `/docs/${slug}`)),
@@ -21,15 +21,13 @@ const staticPages = [
   "/docs.md",
   "/sitemap.xml",
   ...docsSlugs.map((slug) => `/docs/${slug}.md`),
-]
+];
 
-const appPaths = ["/w", "/sign-in", "/sign-up", "/invite", "/device", "/auth"]
+const appPaths = ["/w", "/sign-in", "/sign-up", "/invite", "/device", "/auth"];
 
 function isAppPath(path: string) {
-  const pathname = path.split(/[?#]/)[0]
-  return appPaths.some(
-    (prefix) => pathname === prefix || pathname.startsWith(`${prefix}/`)
-  )
+  const pathname = path.split(/[?#]/)[0];
+  return appPaths.some((prefix) => pathname === prefix || pathname.startsWith(`${prefix}/`));
 }
 
 export default defineConfig({
@@ -50,4 +48,4 @@ export default defineConfig({
     }),
     react({ compiler: true }),
   ],
-})
+});

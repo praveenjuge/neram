@@ -1,88 +1,74 @@
-import { createFileRoute } from "@tanstack/react-router"
-import { useMutation } from "convex/react"
-import { usePaginatedQuery } from "@/lib/query"
-import type { FunctionReturnType } from "convex/server"
-import {
-  ArchiveArrowUp as ArchiveRestore,
-  Inbox,
-  Trash as Trash2,
-} from "vadivam-react"
-import { useState } from "react"
-import { toast } from "sonner"
+import { createFileRoute } from "@tanstack/react-router";
+import { useMutation } from "convex/react";
+import { usePaginatedQuery } from "@/lib/query";
+import type { FunctionReturnType } from "convex/server";
+import { ArchiveArrowUp as ArchiveRestore, Inbox, Trash as Trash2 } from "vadivam-react";
+import { useState } from "react";
+import { toast } from "sonner";
 
-import { api } from "@neram/convex/api"
-import type { Id } from "@neram/convex/data-model"
-import { DeleteProjectDialog } from "@/components/project-dialogs"
-import { messageFromError } from "@/lib/errors"
-import { unarchiveProjectOptimistic } from "@/lib/optimistic"
-import { getProjectColorText } from "@/lib/project-colors"
-import { ProjectIcon } from "@/lib/project-icons"
-import { Button } from "@/components/ui/button"
-import { Checkbox } from "@/components/ui/checkbox"
-import { Input } from "@/components/ui/input"
-import { Card, CardContent } from "@/components/ui/card"
-import { DialogTrigger } from "@/components/ui/dialog"
-import { DashboardSkeleton } from "@/components/route-skeleton"
-import {
-  Tooltip,
-  TooltipContent,
-  TooltipTrigger,
-} from "@/components/ui/tooltip"
-import { cn } from "@/lib/utils"
+import { api } from "@neram/convex/api";
+import type { Id } from "@neram/convex/data-model";
+import { DeleteProjectDialog } from "@/components/project-dialogs";
+import { messageFromError } from "@/lib/errors";
+import { unarchiveProjectOptimistic } from "@/lib/optimistic";
+import { getProjectColorText } from "@/lib/project-colors";
+import { ProjectIcon } from "@/lib/project-icons";
+import { Button } from "@/components/ui/button";
+import { Checkbox } from "@/components/ui/checkbox";
+import { Input } from "@/components/ui/input";
+import { Card, CardContent } from "@/components/ui/card";
+import { DialogTrigger } from "@/components/ui/dialog";
+import { DashboardSkeleton } from "@/components/route-skeleton";
+import { Tooltip, TooltipContent, TooltipTrigger } from "@/components/ui/tooltip";
+import { cn } from "@/lib/utils";
 
 export const Route = createFileRoute("/_app/w/$organizationSlug/archived")({
   head: () => ({ meta: [{ title: "Archived — Neram" }] }),
   component: ArchivedPage,
-})
+});
 
-type ArchivedProject = FunctionReturnType<
-  typeof api.projects.listArchived
->["page"][number]
+type ArchivedProject = FunctionReturnType<typeof api.projects.listArchived>["page"][number];
 
-const PAGE_SIZE = 30
+const PAGE_SIZE = 30;
 
 function ArchivedPage() {
   const { results, status, loadMore } = usePaginatedQuery(
     api.projects.listArchived,
     {},
-    { initialNumItems: PAGE_SIZE }
-  )
-  const [search, setSearch] = useState("")
-  const [selected, setSelected] = useState<Set<Id<"projects">>>(new Set())
+    { initialNumItems: PAGE_SIZE },
+  );
+  const [search, setSearch] = useState("");
+  const [selected, setSelected] = useState<Set<Id<"projects">>>(new Set());
   const unarchive = useMutation(api.projects.unarchive).withOptimisticUpdate(
-    unarchiveProjectOptimistic
-  )
-  const query = search.trim().toLowerCase()
+    unarchiveProjectOptimistic,
+  );
+  const query = search.trim().toLowerCase();
   const shown = query
     ? results.filter((project) => project.name.toLowerCase().includes(query))
-    : results
-  const selectedShown = shown.filter((project) => selected.has(project._id))
+    : results;
+  const selectedShown = shown.filter((project) => selected.has(project._id));
 
   function toggle(id: Id<"projects">) {
     setSelected((current) => {
-      const next = new Set(current)
-      if (next.has(id)) next.delete(id)
-      else next.add(id)
-      return next
-    })
+      const next = new Set(current);
+      if (next.has(id)) next.delete(id);
+      else next.add(id);
+      return next;
+    });
   }
 
   function restoreSelected() {
-    const projects = selectedShown
-    setSelected(new Set())
-    void Promise.all(
-      projects.map((project) => unarchive({ projectId: project._id }))
-    )
+    const projects = selectedShown;
+    setSelected(new Set());
+    void Promise.all(projects.map((project) => unarchive({ projectId: project._id })))
       .then(() =>
         toast.success(
           projects.length === 1
             ? `Unarchived ${projects[0].name}.`
-            : `Unarchived ${projects.length} projects.`
-        )
+            : `Unarchived ${projects.length} projects.`,
+        ),
       )
-      .catch((error) =>
-        toast.error(messageFromError(error, "Could not unarchive a project."))
-      )
+      .catch((error) => toast.error(messageFromError(error, "Could not unarchive a project.")));
   }
 
   return (
@@ -112,11 +98,7 @@ function ArchivedPage() {
                 <Button onClick={restoreSelected} size="sm">
                   <ArchiveRestore /> Unarchive {selectedShown.length}
                 </Button>
-                <Button
-                  onClick={() => setSelected(new Set())}
-                  size="sm"
-                  variant="ghost"
-                >
+                <Button onClick={() => setSelected(new Set())} size="sm" variant="ghost">
                   Clear
                 </Button>
               </>
@@ -154,20 +136,18 @@ function ArchivedPage() {
         </div>
       )}
     </section>
-  )
+  );
 }
 
 function UnarchiveButton({ id, name }: { id: Id<"projects">; name: string }) {
   const unarchive = useMutation(api.projects.unarchive).withOptimisticUpdate(
-    unarchiveProjectOptimistic
-  )
+    unarchiveProjectOptimistic,
+  );
 
   function onUnarchive() {
     void unarchive({ projectId: id })
       .then(() => toast.success(`Unarchived ${name}.`))
-      .catch((error) =>
-        toast.error(messageFromError(error, "Could not unarchive the project."))
-      )
+      .catch((error) => toast.error(messageFromError(error, "Could not unarchive the project.")));
   }
 
   return (
@@ -185,7 +165,7 @@ function UnarchiveButton({ id, name }: { id: Id<"projects">; name: string }) {
       </TooltipTrigger>
       <TooltipContent>Unarchive</TooltipContent>
     </Tooltip>
-  )
+  );
 }
 
 function ArchivedRow({
@@ -193,15 +173,15 @@ function ArchivedRow({
   selected,
   onToggle,
 }: {
-  project: ArchivedProject
-  selected: boolean
-  onToggle: () => void
+  project: ArchivedProject;
+  selected: boolean;
+  onToggle: () => void;
 }) {
   const counts = [
     { label: "Todo", value: project.todoCount },
     { label: "Doing", value: project.inProgressCount },
     { label: "Done", value: project.doneCount },
-  ]
+  ];
 
   return (
     <div className="flex items-center gap-3 px-4 py-3 transition-colors hover:bg-muted/50">
@@ -215,14 +195,11 @@ function ArchivedRow({
           className={cn("size-4 shrink-0", getProjectColorText(project.color))}
           name={project.icon}
         />
-        <span className="min-w-0 flex-1 truncate text-sm font-medium">
-          {project.name}
-        </span>
+        <span className="min-w-0 flex-1 truncate text-sm font-medium">{project.name}</span>
         <div className="flex items-center gap-4 text-xs text-muted-foreground">
           {counts.map((count) => (
             <span key={count.label} className="whitespace-nowrap">
-              <span className="font-medium text-foreground">{count.value}</span>{" "}
-              {count.label}
+              <span className="font-medium text-foreground">{count.value}</span> {count.label}
             </span>
           ))}
         </div>
@@ -252,7 +229,7 @@ function ArchivedRow({
         />
       </div>
     </div>
-  )
+  );
 }
 
 function EmptyState() {
@@ -270,5 +247,5 @@ function EmptyState() {
         </div>
       </CardContent>
     </Card>
-  )
+  );
 }

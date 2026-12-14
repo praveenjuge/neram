@@ -1,58 +1,52 @@
-import type { Command } from "commander"
+import type { Command } from "commander";
 
-import { AgentError, createTools } from "./agent.js"
+import { AgentError, createTools } from "./agent.js";
 
-type OutputOptions = { json?: boolean }
-type Tools = ReturnType<typeof createTools>
+type OutputOptions = { json?: boolean };
+type Tools = ReturnType<typeof createTools>;
 
 type Runtime = {
-  tools: () => Promise<Tools>
-  emit: (opts: OutputOptions, human: string, json: unknown) => void
-  wrap: (opts: OutputOptions, fn: () => Promise<void>) => void
-}
+  tools: () => Promise<Tools>;
+  emit: (opts: OutputOptions, human: string, json: unknown) => void;
+  wrap: (opts: OutputOptions, fn: () => Promise<void>) => void;
+};
 
-const toInt = (value: string) => Number.parseInt(value, 10)
+const toInt = (value: string) => Number.parseInt(value, 10);
 
 function workspaceLine(context: Awaited<ReturnType<Tools["get_workspace"]>>) {
-  return `${context.organization.name} (${context.organization.slug}) · ${context.membership.role}`
+  return `${context.organization.name} (${context.organization.slug}) · ${context.membership.role}`;
 }
 
-function memberLines(
-  result: Awaited<ReturnType<Tools["list_workspace_members"]>>
-) {
+function memberLines(result: Awaited<ReturnType<Tools["list_workspace_members"]>>) {
   return result.members.length
     ? result.members
         .map(
-          (member) =>
-            `${member.displayName} · ${member.role} · ${member.email ?? member.userId}`
+          (member) => `${member.displayName} · ${member.role} · ${member.email ?? member.userId}`,
         )
         .join("\n")
-    : "No members."
+    : "No members.";
 }
 
 function sprintLines(result: Awaited<ReturnType<Tools["list_sprint_tasks"]>>) {
   const heading = result.details
     ? `Current Sprint · ${result.tasks.length} tasks`
-    : `${result.sprint} · ${result.tasks.length} tasks`
+    : `${result.sprint} · ${result.tasks.length} tasks`;
   const tasks = result.tasks.map(
-    (task) =>
-      `  ${task.taskId}  ${task.title} · ${task.projectName} · ${task.status}`
-  )
-  return [heading, ...tasks].join("\n")
+    (task) => `  ${task.taskId}  ${task.title} · ${task.projectName} · ${task.status}`,
+  );
+  return [heading, ...tasks].join("\n");
 }
 
 function sprintDuration(value: string) {
-  if (value === "open") return value
-  const weeks = toInt(value)
-  if (weeks === 1 || weeks === 2 || weeks === 4) return weeks
-  throw new AgentError("VALIDATION", "Use duration 1, 2, 4, or open.")
+  if (value === "open") return value;
+  const weeks = toInt(value);
+  if (weeks === 1 || weeks === 2 || weeks === 4) return weeks;
+  throw new AgentError("VALIDATION", "Use duration 1, 2, 4, or open.");
 }
 
 export function registerPlanningCommands(program: Command, runtime: Runtime) {
-  const { emit, tools, wrap } = runtime
-  const workspace = program
-    .command("workspace")
-    .description("Manage your workspaces")
+  const { emit, tools, wrap } = runtime;
+  const workspace = program.command("workspace").description("Manage your workspaces");
 
   workspace
     .command("current")
@@ -60,10 +54,10 @@ export function registerPlanningCommands(program: Command, runtime: Runtime) {
     .option("--json")
     .action((opts) =>
       wrap(opts, async () => {
-        const result = await (await tools()).get_workspace({})
-        emit(opts, workspaceLine(result), result)
-      })
-    )
+        const result = await (await tools()).get_workspace({});
+        emit(opts, workspaceLine(result), result);
+      }),
+    );
 
   workspace
     .command("list")
@@ -71,21 +65,18 @@ export function registerPlanningCommands(program: Command, runtime: Runtime) {
     .option("--json")
     .action((opts) =>
       wrap(opts, async () => {
-        const result = await (await tools()).list_workspaces({})
+        const result = await (await tools()).list_workspaces({});
         emit(
           opts,
           result.workspaces.length
             ? result.workspaces
-                .map(
-                  (w) =>
-                    `${w.active ? "*" : " "} ${w.name} (${w.slug}) · ${w.role}`
-                )
+                .map((w) => `${w.active ? "*" : " "} ${w.name} (${w.slug}) · ${w.role}`)
                 .join("\n")
             : "No workspaces. Create one with `neram workspace create --name <name>`.",
-          result
-        )
-      })
-    )
+          result,
+        );
+      }),
+    );
 
   workspace
     .command("create")
@@ -98,14 +89,10 @@ export function registerPlanningCommands(program: Command, runtime: Runtime) {
           await tools()
         ).create_workspace({
           name: opts.name,
-        })
-        emit(
-          opts,
-          `Created ${result.name} (${result.slug}) and switched to it.`,
-          result
-        )
-      })
-    )
+        });
+        emit(opts, `Created ${result.name} (${result.slug}) and switched to it.`, result);
+      }),
+    );
 
   workspace
     .command("switch <slug>")
@@ -113,14 +100,14 @@ export function registerPlanningCommands(program: Command, runtime: Runtime) {
     .option("--json")
     .action((slug: string, opts: OutputOptions) =>
       wrap(opts, async () => {
-        const result = await (await tools()).switch_workspace({ slug })
+        const result = await (await tools()).switch_workspace({ slug });
         emit(
           opts,
           `Switched to ${result.organization.name} (${result.organization.slug}) · ${result.organization.role}.`,
-          result
-        )
-      })
-    )
+          result,
+        );
+      }),
+    );
 
   workspace
     .command("members")
@@ -128,10 +115,10 @@ export function registerPlanningCommands(program: Command, runtime: Runtime) {
     .option("--json")
     .action((opts) =>
       wrap(opts, async () => {
-        const result = await (await tools()).list_workspace_members({})
-        emit(opts, memberLines(result), result)
-      })
-    )
+        const result = await (await tools()).list_workspace_members({});
+        emit(opts, memberLines(result), result);
+      }),
+    );
 
   workspace
     .command("invite")
@@ -141,14 +128,10 @@ export function registerPlanningCommands(program: Command, runtime: Runtime) {
     .option("--json")
     .action((opts) =>
       wrap(opts, async () => {
-        const result = await (await tools()).invite_workspace_member(opts)
-        emit(
-          opts,
-          `Invitation ${result.status}: ${result.invitationId}`,
-          result
-        )
-      })
-    )
+        const result = await (await tools()).invite_workspace_member(opts);
+        emit(opts, `Invitation ${result.status}: ${result.invitationId}`, result);
+      }),
+    );
 
   workspace
     .command("role")
@@ -158,10 +141,10 @@ export function registerPlanningCommands(program: Command, runtime: Runtime) {
     .option("--json")
     .action((opts) =>
       wrap(opts, async () => {
-        const result = await (await tools()).update_workspace_member_role(opts)
-        emit(opts, `Updated ${result.userId} to ${result.role}.`, result)
-      })
-    )
+        const result = await (await tools()).update_workspace_member_role(opts);
+        emit(opts, `Updated ${result.userId} to ${result.role}.`, result);
+      }),
+    );
 
   workspace
     .command("remove-member")
@@ -173,10 +156,10 @@ export function registerPlanningCommands(program: Command, runtime: Runtime) {
     .option("--json")
     .action((opts) =>
       wrap(opts, async () => {
-        const result = await (await tools()).remove_workspace_member(opts)
-        emit(opts, `Removed ${result.userId}.`, result)
-      })
-    )
+        const result = await (await tools()).remove_workspace_member(opts);
+        emit(opts, `Removed ${result.userId}.`, result);
+      }),
+    );
 
   workspace
     .command("delete")
@@ -187,14 +170,12 @@ export function registerPlanningCommands(program: Command, runtime: Runtime) {
     .option("--json")
     .action((opts) =>
       wrap(opts, async () => {
-        const result = await (await tools()).delete_workspace(opts)
-        emit(opts, `Workspace deletion started (${result.jobId}).`, result)
-      })
-    )
+        const result = await (await tools()).delete_workspace(opts);
+        emit(opts, `Workspace deletion started (${result.jobId}).`, result);
+      }),
+    );
 
-  const sprint = program
-    .command("sprint")
-    .description("Plan and manage Sprints")
+  const sprint = program.command("sprint").description("Plan and manage Sprints");
 
   for (const placement of ["current", "backlog"] as const) {
     sprint
@@ -207,10 +188,10 @@ export function registerPlanningCommands(program: Command, runtime: Runtime) {
             await tools()
           ).list_sprint_tasks({
             sprint: placement,
-          })
-          emit(opts, sprintLines(result), result)
-        })
-      )
+          });
+          emit(opts, sprintLines(result), result);
+        }),
+      );
   }
 
   sprint
@@ -226,10 +207,10 @@ export function registerPlanningCommands(program: Command, runtime: Runtime) {
         ).sprint_history({
           cursor: opts.cursor,
           pageSize: opts.limit,
-        })
-        emit(opts, JSON.stringify(result, null, 2), result)
-      })
-    )
+        });
+        emit(opts, JSON.stringify(result, null, 2), result);
+      }),
+    );
 
   sprint
     .command("start")
@@ -244,10 +225,10 @@ export function registerPlanningCommands(program: Command, runtime: Runtime) {
         ).start_sprint({
           goal: opts.goal,
           duration: opts.duration ? sprintDuration(opts.duration) : undefined,
-        })
-        emit(opts, `Started Sprint ${result.sprintId}.`, result)
-      })
-    )
+        });
+        emit(opts, `Started Sprint ${result.sprintId}.`, result);
+      }),
+    );
 
   sprint
     .command("plan")
@@ -260,10 +241,10 @@ export function registerPlanningCommands(program: Command, runtime: Runtime) {
           await tools()
         ).plan_sprint_tasks({
           taskIds: opts.taskId,
-        })
-        emit(opts, `Added ${result.taskIds.length} task(s) to Current.`, result)
-      })
-    )
+        });
+        emit(opts, `Added ${result.taskIds.length} task(s) to Current.`, result);
+      }),
+    );
 
   sprint
     .command("remove")
@@ -276,14 +257,10 @@ export function registerPlanningCommands(program: Command, runtime: Runtime) {
           await tools()
         ).remove_sprint_tasks({
           taskIds: opts.taskId,
-        })
-        emit(
-          opts,
-          `Returned ${result.taskIds.length} task(s) to Backlog.`,
-          result
-        )
-      })
-    )
+        });
+        emit(opts, `Returned ${result.taskIds.length} task(s) to Backlog.`, result);
+      }),
+    );
 
   sprint
     .command("goal")
@@ -294,16 +271,16 @@ export function registerPlanningCommands(program: Command, runtime: Runtime) {
     .action((opts) =>
       wrap(opts, async () => {
         if (opts.goal === undefined && !opts.clear) {
-          throw new AgentError("VALIDATION", "Provide --goal or --clear.")
+          throw new AgentError("VALIDATION", "Provide --goal or --clear.");
         }
         const result = await (
           await tools()
         ).update_sprint_goal({
           goal: opts.clear ? undefined : opts.goal,
-        })
-        emit(opts, "Updated the Sprint goal.", result)
-      })
-    )
+        });
+        emit(opts, "Updated the Sprint goal.", result);
+      }),
+    );
 
   sprint
     .command("duration")
@@ -316,10 +293,10 @@ export function registerPlanningCommands(program: Command, runtime: Runtime) {
           await tools()
         ).update_sprint_duration({
           duration: sprintDuration(opts.value),
-        })
-        emit(opts, `Default duration updated to ${result.duration}.`, result)
-      })
-    )
+        });
+        emit(opts, `Default duration updated to ${result.duration}.`, result);
+      }),
+    );
 
   sprint
     .command("end")
@@ -328,10 +305,8 @@ export function registerPlanningCommands(program: Command, runtime: Runtime) {
     .option("--json")
     .action((opts) =>
       wrap(opts, async () => {
-        const result = await (
-          await tools()
-        ).end_sprint({ confirm: opts.confirm })
-        emit(opts, `Sprint close started (${result.jobId}).`, result)
-      })
-    )
+        const result = await (await tools()).end_sprint({ confirm: opts.confirm });
+        emit(opts, `Sprint close started (${result.jobId}).`, result);
+      }),
+    );
 }

@@ -1,13 +1,13 @@
-import { useState } from "react"
-import { Check, Copy } from "vadivam-react"
+import { useState } from "react";
+import { Check, Copy } from "vadivam-react";
 
 export function CopyCommand({ command }: { command: string }) {
-  const [copied, setCopied] = useState(false)
+  const [copied, setCopied] = useState(false);
 
   async function onCopy() {
-    await navigator.clipboard.writeText(command)
-    setCopied(true)
-    setTimeout(() => setCopied(false), 1500)
+    await navigator.clipboard.writeText(command);
+    setCopied(true);
+    setTimeout(() => setCopied(false), 1500);
   }
 
   return (
@@ -29,5 +29,5 @@ export function CopyCommand({ command }: { command: string }) {
         )}
       </button>
     </div>
-  )
+  );
 }

@@ -1,37 +1,36 @@
-import { chmod, mkdir, readFile, rm, stat, writeFile } from "node:fs/promises"
-import { homedir, hostname } from "node:os"
-import { join } from "node:path"
+import { chmod, mkdir, readFile, rm, stat, writeFile } from "node:fs/promises";
+import { homedir, hostname } from "node:os";
+import { join } from "node:path";
 
-import { Entry } from "@napi-rs/keyring"
-import { ConvexHttpClient } from "convex/browser"
-import { anyApi } from "convex/server"
-import open from "open"
-import * as z from "zod"
+import { Entry } from "@napi-rs/keyring";
+import { ConvexHttpClient } from "convex/browser";
+import { anyApi } from "convex/server";
+import open from "open";
+import * as z from "zod";
 
-import { AgentError, createConvexApi, type NeramApi } from "./agent.js"
-import type { RevocationResult } from "./format.js"
-import { claims } from "./session.js"
+import { AgentError, createConvexApi, type NeramApi } from "./agent.js";
+import type { RevocationResult } from "./format.js";
+import { claims } from "./session.js";
 
-export { claims, isConvexAuthToken, requireWorkspaceToken } from "./session.js"
+export { claims, isConvexAuthToken, requireWorkspaceToken } from "./session.js";
 
-const appDir = () => join(homedir(), ".config", "neram")
-const credentialsFile = () => join(appDir(), "credentials.json")
-const configFile = () => join(appDir(), "config.json")
-const lockDir = () => join(appDir(), "refresh.lock")
-const service = "neram"
-const account = "default"
-const defaultConfigUrl =
-  "https://neram.praveenjuge.com/.well-known/neram-agent.json"
+const appDir = () => join(homedir(), ".config", "neram");
+const credentialsFile = () => join(appDir(), "credentials.json");
+const configFile = () => join(appDir(), "config.json");
+const lockDir = () => join(appDir(), "refresh.lock");
+const service = "neram";
+const account = "default";
+const defaultConfigUrl = "https://neram.praveenjuge.com/.well-known/neram-agent.json";
 // Access tokens live for a minute. Refresh a little before they expire so an
 // in-flight request never races the token going stale.
-const REFRESH_WINDOW_MS = 15_000
-const LOCK_STALE_MS = 30_000
-const LOCK_WAIT_MS = 15_000
+const REFRESH_WINDOW_MS = 15_000;
+const LOCK_STALE_MS = 30_000;
+const LOCK_WAIT_MS = 15_000;
 
 const publicConfigSchema = z.object({
   convexUrl: z.string().url(),
-})
-type PublicConfig = z.infer<typeof publicConfigSchema>
+});
+type PublicConfig = z.infer<typeof publicConfigSchema>;
 
 const sessionSchema = z.object({
   version: z.literal(2),
@@ -41,54 +40,48 @@ const sessionSchema = z.object({
   expiresAt: z.number(),
   refreshTokenExpiresAt: z.number(),
   config: publicConfigSchema,
-})
-export type Session = z.infer<typeof sessionSchema>
+});
+export type Session = z.infer<typeof sessionSchema>;
 
 type Tokens = {
-  accessToken: string
-  refreshToken: string
-  refreshTokenExpiresAt: number
-}
+  accessToken: string;
+  refreshToken: string;
+  refreshTokenExpiresAt: number;
+};
 
-const sleep = (ms: number) => new Promise((resolve) => setTimeout(resolve, ms))
+const sleep = (ms: number) => new Promise((resolve) => setTimeout(resolve, ms));
 
 async function ensureDir() {
-  await mkdir(appDir(), { recursive: true, mode: 0o700 })
+  await mkdir(appDir(), { recursive: true, mode: 0o700 });
 }
 
 async function readConfig() {
   try {
-    return publicConfigSchema.parse(
-      JSON.parse(await readFile(configFile(), "utf8"))
-    )
+    return publicConfigSchema.parse(JSON.parse(await readFile(configFile(), "utf8")));
   } catch {
-    return null
+    return null;
   }
 }
 
 export async function loadPublicConfig(overrides: Partial<PublicConfig> = {}) {
-  const local = await readConfig()
-  const convexUrl =
-    overrides.convexUrl ?? process.env.NERAM_CONVEX_URL ?? local?.convexUrl
-  const parsed = publicConfigSchema.safeParse({ convexUrl })
-  if (parsed.success) return parsed.data
+  const local = await readConfig();
+  const convexUrl = overrides.convexUrl ?? process.env.NERAM_CONVEX_URL ?? local?.convexUrl;
+  const parsed = publicConfigSchema.safeParse({ convexUrl });
+  if (parsed.success) return parsed.data;
 
-  const url = process.env.NERAM_AGENT_CONFIG_URL ?? defaultConfigUrl
-  const res = await fetch(url)
+  const url = process.env.NERAM_AGENT_CONFIG_URL ?? defaultConfigUrl;
+  const res = await fetch(url);
   if (!res.ok)
-    throw new AgentError(
-      "MISSING_CONFIG",
-      `Unable to load Neram agent config from ${url}.`
-    )
-  return publicConfigSchema.parse(await res.json())
+    throw new AgentError("MISSING_CONFIG", `Unable to load Neram agent config from ${url}.`);
+  return publicConfigSchema.parse(await res.json());
 }
 
 async function writeConfig(config: PublicConfig) {
-  await ensureDir()
+  await ensureDir();
   await writeFile(configFile(), JSON.stringify(config, null, 2), {
     mode: 0o600,
-  })
-  await chmod(configFile(), 0o600)
+  });
+  await chmod(configFile(), 0o600);
 }
 
 /**
@@ -97,24 +90,23 @@ async function writeConfig(config: PublicConfig) {
  */
 async function readCredentialsFile() {
   try {
-    return await readFile(credentialsFile(), "utf8")
+    return await readFile(credentialsFile(), "utf8");
   } catch {
-    return null
+    return null;
   }
 }
 
 // The OS keychain on macOS and Windows. On Linux the keyring often lives only
 // as long as the login session (or the process tree) when no Secret Service
 // runs, so sessions there go to the chmod-600 file instead.
-const useKeyring = () =>
-  process.platform === "darwin" || process.platform === "win32"
+const useKeyring = () => process.platform === "darwin" || process.platform === "win32";
 
 function readKeyring() {
-  if (!useKeyring()) return null
+  if (!useKeyring()) return null;
   try {
-    return new Entry(service, account).getPassword() ?? null
+    return new Entry(service, account).getPassword() ?? null;
   } catch {
-    return null
+    return null;
   }
 }
 
@@ -122,43 +114,43 @@ function readKeyring() {
 // writes. Some keyrings accept a write only now and then, and a stale keyring
 // entry must never shadow (or replace) the session in use.
 async function readSession(): Promise<Session | null> {
-  const raw = (await readCredentialsFile()) ?? readKeyring()
-  if (!raw) return null
+  const raw = (await readCredentialsFile()) ?? readKeyring();
+  if (!raw) return null;
   try {
-    const parsed = sessionSchema.safeParse(JSON.parse(raw))
-    return parsed.success ? parsed.data : null
+    const parsed = sessionSchema.safeParse(JSON.parse(raw));
+    return parsed.success ? parsed.data : null;
   } catch {
-    return null
+    return null;
   }
 }
 
 async function writeSession(session: Session) {
-  const value = JSON.stringify(session)
+  const value = JSON.stringify(session);
   if (useKeyring() && (await readCredentialsFile()) === null) {
     try {
-      const entry = new Entry(service, account)
-      entry.setPassword(value)
-      if (entry.getPassword() === value) return
+      const entry = new Entry(service, account);
+      entry.setPassword(value);
+      if (entry.getPassword() === value) return;
     } catch {
       // Fall back to the file below.
     }
   }
-  await ensureDir()
-  await writeFile(credentialsFile(), value, { mode: 0o600 })
-  await chmod(credentialsFile(), 0o600)
+  await ensureDir();
+  await writeFile(credentialsFile(), value, { mode: 0o600 });
+  await chmod(credentialsFile(), 0o600);
 }
 
 export async function clearSession() {
   try {
-    new Entry(service, account).deletePassword()
+    new Entry(service, account).deletePassword();
   } catch {
     // File fallback cleanup still runs.
   }
-  await rm(credentialsFile(), { force: true })
+  await rm(credentialsFile(), { force: true });
 }
 
 function sessionFrom(tokens: Tokens, config: PublicConfig): Session {
-  const exp = claims(tokens.accessToken).exp
+  const exp = claims(tokens.accessToken).exp;
   return {
     version: 2,
     accessToken: tokens.accessToken,
@@ -166,7 +158,7 @@ function sessionFrom(tokens: Tokens, config: PublicConfig): Session {
     expiresAt: typeof exp === "number" ? exp * 1000 : Date.now() + 60_000,
     refreshTokenExpiresAt: tokens.refreshTokenExpiresAt,
     config,
-  }
+  };
 }
 
 /**
@@ -175,57 +167,57 @@ function sessionFrom(tokens: Tokens, config: PublicConfig): Session {
  * token. A lock left by a crashed process goes stale after 30 seconds.
  */
 async function withRefreshLock<T>(fn: () => Promise<T>): Promise<T> {
-  await ensureDir()
-  const deadline = Date.now() + LOCK_WAIT_MS
+  await ensureDir();
+  const deadline = Date.now() + LOCK_WAIT_MS;
   for (;;) {
     try {
-      await mkdir(lockDir())
-      break
+      await mkdir(lockDir());
+      break;
     } catch (error) {
-      if ((error as NodeJS.ErrnoException).code !== "EEXIST") throw error
-      const info = await stat(lockDir()).catch(() => null)
+      if ((error as NodeJS.ErrnoException).code !== "EEXIST") throw error;
+      const info = await stat(lockDir()).catch(() => null);
       if (info && Date.now() - info.mtimeMs > LOCK_STALE_MS) {
-        await rm(lockDir(), { recursive: true, force: true })
-        continue
+        await rm(lockDir(), { recursive: true, force: true });
+        continue;
       }
       if (Date.now() > deadline) {
         throw new AgentError(
           "AUTH_FAILED",
-          "Another neram process is refreshing the session. Try again."
-        )
+          "Another neram process is refreshing the session. Try again.",
+        );
       }
-      await sleep(100)
+      await sleep(100);
     }
   }
   try {
-    return await fn()
+    return await fn();
   } finally {
-    await rm(lockDir(), { recursive: true, force: true })
+    await rm(lockDir(), { recursive: true, force: true });
   }
 }
 
 type DevicePoll =
   | { status: "pending" | "slow_down" | "expired" | "denied" }
-  | ({ status: "approved" } & Tokens)
+  | ({ status: "approved" } & Tokens);
 
 type DeviceStart = {
-  deviceCode: string
-  userCode: string
-  verificationUri: string
-  verificationUriComplete: string
-  expiresIn: number
-  interval: number
-}
+  deviceCode: string;
+  userCode: string;
+  verificationUri: string;
+  verificationUriComplete: string;
+  expiresIn: number;
+  interval: number;
+};
 
 export type LoginPrompt = Pick<
   DeviceStart,
   "userCode" | "verificationUri" | "verificationUriComplete"
->
+>;
 
 export type LoginIdentity = {
-  user: { name?: string; email?: string }
-  organization: { name: string; slug: string; role: string }
-}
+  user: { name?: string; email?: string };
+  organization: { name: string; slug: string; role: string };
+};
 
 /** Default prompt: printed to stderr so `--json` output stays clean. */
 function printPrompt(prompt: LoginPrompt) {
@@ -238,8 +230,8 @@ function printPrompt(prompt: LoginPrompt) {
       `  Code: ${prompt.userCode}`,
       "",
       "Waiting for approval…",
-    ].join("\n")
-  )
+    ].join("\n"),
+  );
 }
 
 /**
@@ -249,72 +241,63 @@ function printPrompt(prompt: LoginPrompt) {
 export async function login(
   overrides: Partial<PublicConfig> = {},
   options: {
-    browser?: boolean
-    onPrompt?: (prompt: LoginPrompt) => void
-  } = {}
+    browser?: boolean;
+    onPrompt?: (prompt: LoginPrompt) => void;
+  } = {},
 ) {
-  const config = await loadPublicConfig(overrides)
-  const client = new ConvexHttpClient(config.convexUrl)
+  const config = await loadPublicConfig(overrides);
+  const client = new ConvexHttpClient(config.convexUrl);
   const started = (await client.mutation(anyApi.deviceAuth.start, {
     clientName: `neram CLI on ${hostname()}`.slice(0, 80),
-  })) as DeviceStart
-  ;(options.onPrompt ?? printPrompt)(started)
+  })) as DeviceStart;
+  (options.onPrompt ?? printPrompt)(started);
   if (options.browser !== false) {
-    void open(started.verificationUriComplete).catch(() => undefined)
+    void open(started.verificationUriComplete).catch(() => undefined);
   }
 
-  const deadline = Date.now() + started.expiresIn * 1000
-  let interval = started.interval * 1000
-  let tokens: Tokens | null = null
+  const deadline = Date.now() + started.expiresIn * 1000;
+  let interval = started.interval * 1000;
+  let tokens: Tokens | null = null;
   while (!tokens) {
     if (Date.now() > deadline) {
-      throw new AgentError(
-        "AUTH_FAILED",
-        "The code expired. Run `neram login` again."
-      )
+      throw new AgentError("AUTH_FAILED", "The code expired. Run `neram login` again.");
     }
-    await sleep(interval)
-    let result: DevicePoll
+    await sleep(interval);
+    let result: DevicePoll;
     try {
       result = (await client.mutation(anyApi.deviceAuth.poll, {
         deviceCode: started.deviceCode,
-      })) as DevicePoll
+      })) as DevicePoll;
     } catch {
       // A dropped request is retried at the next interval.
-      continue
+      continue;
     }
-    if (result.status === "slow_down") interval += 5000
+    if (result.status === "slow_down") interval += 5000;
     else if (result.status === "denied")
-      throw new AgentError("AUTH_FAILED", "Sign-in was denied in the browser.")
+      throw new AgentError("AUTH_FAILED", "Sign-in was denied in the browser.");
     else if (result.status === "expired")
-      throw new AgentError(
-        "AUTH_FAILED",
-        "The code expired. Run `neram login` again."
-      )
-    else if (result.status === "approved") tokens = result
+      throw new AgentError("AUTH_FAILED", "The code expired. Run `neram login` again.");
+    else if (result.status === "approved") tokens = result;
   }
 
-  const session = sessionFrom(tokens, config)
-  await writeConfig(config)
-  await clearSession()
-  await writeSession(session)
-  const identity = await whoAmI(config.convexUrl, session.accessToken)
-  return { ...identity, config }
+  const session = sessionFrom(tokens, config);
+  await writeConfig(config);
+  await clearSession();
+  await writeSession(session);
+  const identity = await whoAmI(config.convexUrl, session.accessToken);
+  return { ...identity, config };
 }
 
-async function whoAmI(
-  convexUrl: string,
-  accessToken: string
-): Promise<LoginIdentity> {
-  const client = new ConvexHttpClient(convexUrl)
-  client.setAuth(accessToken)
+async function whoAmI(convexUrl: string, accessToken: string): Promise<LoginIdentity> {
+  const client = new ConvexHttpClient(convexUrl);
+  client.setAuth(accessToken);
   const me = (await client.query(anyApi.users.me, {})) as {
-    email: string | null
-  } | null
+    email: string | null;
+  } | null;
   const current = (await client.query(anyApi.organizations.current, {})) as {
-    organization: { name: string; slug: string }
-    membership: { role: string }
-  }
+    organization: { name: string; slug: string };
+    membership: { role: string };
+  };
   return {
     user: { email: me?.email ?? undefined },
     organization: {
@@ -322,30 +305,29 @@ async function whoAmI(
       slug: current.organization.slug,
       role: current.membership.role,
     },
-  }
+  };
 }
 
 /** Refresh under the lock, unless another process already did. */
 async function refresh(): Promise<Session> {
   return await withRefreshLock(async () => {
-    const latest = await readSession()
-    if (!latest)
-      throw new AgentError("UNAUTHENTICATED", "Run `neram login` first.")
-    if (latest.expiresAt - Date.now() > REFRESH_WINDOW_MS) return latest
-    const client = new ConvexHttpClient(latest.config.convexUrl)
+    const latest = await readSession();
+    if (!latest) throw new AgentError("UNAUTHENTICATED", "Run `neram login` first.");
+    if (latest.expiresAt - Date.now() > REFRESH_WINDOW_MS) return latest;
+    const client = new ConvexHttpClient(latest.config.convexUrl);
     const result = (await client.mutation(anyApi.auth.refreshSession, {
       refreshToken: latest.refreshToken,
-    })) as { kind: "rotated"; tokens: Tokens } | { kind: "noSession" }
+    })) as { kind: "rotated"; tokens: Tokens } | { kind: "noSession" };
     if (result.kind !== "rotated") {
       throw new AgentError(
         "UNAUTHENTICATED",
-        "Your Neram session ended. Run `neram login` to sign in again."
-      )
+        "Your Neram session ended. Run `neram login` to sign in again.",
+      );
     }
-    const next = sessionFrom(result.tokens, latest.config)
-    await writeSession(next)
-    return next
-  })
+    const next = sessionFrom(result.tokens, latest.config);
+    await writeSession(next);
+    return next;
+  });
 }
 
 /**
@@ -358,78 +340,74 @@ async function refresh(): Promise<Session> {
  */
 export async function authClientSession(): Promise<
   | {
-      session: Session
-      getToken: () => Promise<string>
+      session: Session;
+      getToken: () => Promise<string>;
       /** The Convex deployment this session's tokens are bound to. */
-      convexUrl: string
+      convexUrl: string;
     }
   | { session: null; getToken: null; convexUrl: null }
 > {
-  const stored = await readSession()
-  if (!stored) return { session: null, getToken: null, convexUrl: null }
+  const stored = await readSession();
+  if (!stored) return { session: null, getToken: null, convexUrl: null };
   // Cache the session in the closure so the hot path (token still valid)
   // returns without touching disk, keyring, or the network.
-  let current = stored
+  let current = stored;
   const provider = async () => {
-    if (current.expiresAt - Date.now() > REFRESH_WINDOW_MS)
-      return current.accessToken
+    if (current.expiresAt - Date.now() > REFRESH_WINDOW_MS) return current.accessToken;
     try {
-      current = await refresh()
+      current = await refresh();
     } catch (error) {
       const err =
-        error instanceof AgentError
-          ? error
-          : new AgentError("AUTH_FAILED", String(error))
-      if (err.code === "UNAUTHENTICATED") throw err
+        error instanceof AgentError ? error : new AgentError("AUTH_FAILED", String(error));
+      if (err.code === "UNAUTHENTICATED") throw err;
       throw new AgentError(
         "UNAUTHENTICATED",
         `Unable to refresh Neram session (${err.code}). Run "neram login" to sign in.`,
-        { reason: err.code, message: err.message }
-      )
+        { reason: err.code, message: err.message },
+      );
     }
-    return current.accessToken
-  }
+    return current.accessToken;
+  };
   return {
     session: stored,
     getToken: provider,
     convexUrl: stored.config.convexUrl,
-  }
+  };
 }
 
 export async function authClient(): Promise<{
-  client: NeramApi
-  session: Session
+  client: NeramApi;
+  session: Session;
 }> {
-  const current = await authClientSession()
+  const current = await authClientSession();
   if (!current.session || !current.getToken || !current.convexUrl)
-    throw new AgentError("UNAUTHENTICATED", "Run `neram login` first.")
+    throw new AgentError("UNAUTHENTICATED", "Run `neram login` first.");
   return {
     client: createConvexApi(current.convexUrl, current.getToken),
     session: current.session,
-  }
+  };
 }
 
 export async function logout(): Promise<{
-  revocation: RevocationResult
-  configRetained: boolean
+  revocation: RevocationResult;
+  configRetained: boolean;
 }> {
-  const session = await readSession()
+  const session = await readSession();
   // Best-effort sign-out of the session on the server. "skipped" when there's
   // nothing to sign out, "failed" (non-fatal) when the request fails. Local
   // credentials are always cleared below.
-  let revocation: RevocationResult = "skipped"
+  let revocation: RevocationResult = "skipped";
   if (session) {
     try {
-      await new ConvexHttpClient(session.config.convexUrl).mutation(
-        anyApi.auth.signOut,
-        { refreshToken: session.refreshToken }
-      )
-      revocation = "succeeded"
+      await new ConvexHttpClient(session.config.convexUrl).mutation(anyApi.auth.signOut, {
+        refreshToken: session.refreshToken,
+      });
+      revocation = "succeeded";
     } catch {
-      revocation = "failed"
+      revocation = "failed";
     }
   }
-  await clearSession()
+  await clearSession();
   // Cached public config (config.json) is intentionally kept for the next login.
-  return { revocation, configRetained: true }
+  return { revocation, configRetained: true };
 }

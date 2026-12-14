@@ -1,6 +1,6 @@
-import type { Doc } from "./_generated/dataModel"
-import type { MutationCtx } from "./_generated/server"
-import { normalizeEmail } from "./emailAddress"
+import type { Doc } from "./_generated/dataModel";
+import type { MutationCtx } from "./_generated/server";
+import { normalizeEmail } from "./emailAddress";
 
 // Users imported from Clerk, Neram's former auth provider. Each row in
 // `clerkImports` is a user who hasn't signed in since the move. The first time
@@ -15,37 +15,34 @@ import { normalizeEmail } from "./emailAddress"
 export async function claimImport(
   ctx: MutationCtx,
   user: Doc<"users">,
-  verifiedEmails: string[]
+  verifiedEmails: string[],
 ): Promise<Doc<"users">> {
-  if (user.legacyClerkUserId) return user
+  if (user.legacyClerkUserId) return user;
   for (const address of verifiedEmails) {
     const row = await ctx.db
       .query("clerkImports")
       .withIndex("by_email", (q) => q.eq("email", normalizeEmail(address)))
-      .first()
-    if (!row) continue
+      .first();
+    if (!row) continue;
     const taken = await ctx.db
       .query("users")
-      .withIndex("by_legacy_clerk_user_id", (q) =>
-        q.eq("legacyClerkUserId", row.clerkUserId)
-      )
-      .first()
-    if (taken) continue
+      .withIndex("by_legacy_clerk_user_id", (q) => q.eq("legacyClerkUserId", row.clerkUserId))
+      .first();
+    if (taken) continue;
     const membership = await ctx.db
       .query("organizationMembers")
       .withIndex("by_user", (q) => q.eq("userId", row.clerkUserId))
-      .first()
-    const lastOrganizationId =
-      user.lastOrganizationId ?? membership?.organizationId
+      .first();
+    const lastOrganizationId = user.lastOrganizationId ?? membership?.organizationId;
     const patch = {
       legacyClerkUserId: row.clerkUserId,
       ...(lastOrganizationId ? { lastOrganizationId } : {}),
       ...(row.clerkCreatedAt ? { createdAt: row.clerkCreatedAt } : {}),
       updatedAt: Date.now(),
-    }
-    await ctx.db.patch(user._id, patch)
-    await ctx.db.delete(row._id)
-    return { ...user, ...patch }
+    };
+    await ctx.db.patch(user._id, patch);
+    await ctx.db.delete(row._id);
+    return { ...user, ...patch };
   }
-  return user
+  return user;
 }

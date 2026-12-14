@@ -1,11 +1,11 @@
-import { useMutation } from "convex/react"
-import { Trash as Trash2 } from "vadivam-react"
-import { toast } from "sonner"
+import { useMutation } from "convex/react";
+import { Trash as Trash2 } from "vadivam-react";
+import { toast } from "sonner";
 
-import { api } from "@neram/convex/api"
-import { messageFromError } from "@/lib/errors"
-import { removeProjectOptimistic } from "@/lib/optimistic"
-import { Button } from "@/components/ui/button"
+import { api } from "@neram/convex/api";
+import { messageFromError } from "@/lib/errors";
+import { removeProjectOptimistic } from "@/lib/optimistic";
+import { Button } from "@/components/ui/button";
 import {
   Dialog,
   DialogClose,
@@ -14,9 +14,9 @@ import {
   DialogFooter,
   DialogHeader,
   DialogTitle,
-} from "@/components/ui/dialog"
+} from "@/components/ui/dialog";
 
-import { type ProjectRefProps, useControlledOpen } from "./shared"
+import { type ProjectRefProps, useControlledOpen } from "./shared";
 
 export function DeleteProjectDialog({
   id,
@@ -26,18 +26,16 @@ export function DeleteProjectDialog({
   trigger,
 }: ProjectRefProps) {
   const deleteProject = useMutation(api.projects.remove).withOptimisticUpdate(
-    removeProjectOptimistic
-  )
-  const [open, setOpen] = useControlledOpen(openProp, onOpenChange)
+    removeProjectOptimistic,
+  );
+  const [open, setOpen] = useControlledOpen(openProp, onOpenChange);
 
   function onDelete() {
     // Optimistic remove drops the project immediately; close and let it run.
     void deleteProject({ projectId: id })
       .then(() => toast.success("Project deleted."))
-      .catch((error) =>
-        toast.error(messageFromError(error, "Could not delete the project."))
-      )
-    setOpen(false)
+      .catch((error) => toast.error(messageFromError(error, "Could not delete the project.")));
+    setOpen(false);
   }
 
   return (
@@ -47,8 +45,7 @@ export function DeleteProjectDialog({
         <DialogHeader>
           <DialogTitle>Delete {name}?</DialogTitle>
           <DialogDescription>
-            This permanently deletes the project and all of its tasks. This
-            can't be undone.
+            This permanently deletes the project and all of its tasks. This can't be undone.
           </DialogDescription>
         </DialogHeader>
         <DialogFooter>
@@ -68,5 +65,5 @@ export function DeleteProjectDialog({
         </DialogFooter>
       </DialogContent>
     </Dialog>
-  )
+  );
 }

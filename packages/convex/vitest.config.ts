@@ -1,6 +1,6 @@
-import { readFileSync } from "node:fs"
+import { readFileSync } from "node:fs";
 
-import { defineConfig } from "vite-plus"
+import { defineConfig } from "vite-plus";
 
 // Convex functions run in an edge-like runtime, so we test them with the
 // edge-runtime environment. `convex-test` must be inlined so its ESM is
@@ -14,12 +14,12 @@ export default defineConfig({
       name: "wasm-module",
       enforce: "pre",
       load(id) {
-        if (!id.endsWith(".wasm")) return null
-        const base64 = readFileSync(id).toString("base64")
+        if (!id.endsWith(".wasm")) return null;
+        const base64 = readFileSync(id).toString("base64");
         return (
           `const bytes = Uint8Array.from(atob(${JSON.stringify(base64)}), (c) => c.charCodeAt(0));\n` +
           `export default new WebAssembly.Module(bytes);\n`
-        )
+        );
       },
     },
   ],
@@ -38,4 +38,4 @@ export default defineConfig({
       },
     },
   },
-})
+});

@@ -1,24 +1,22 @@
-import { AgentError } from "./errors.js"
+import { AgentError } from "./errors.js";
 
 export function claims(idToken: string) {
-  const [, payload] = idToken.split(".")
-  if (!payload) throw new AgentError("AUTH_FAILED", "Invalid id_token.")
+  const [, payload] = idToken.split(".");
+  if (!payload) throw new AgentError("AUTH_FAILED", "Invalid id_token.");
   try {
-    return JSON.parse(
-      Buffer.from(payload, "base64url").toString("utf8")
-    ) as Record<string, unknown>
+    return JSON.parse(Buffer.from(payload, "base64url").toString("utf8")) as Record<
+      string,
+      unknown
+    >;
   } catch {
-    throw new AgentError("AUTH_FAILED", "Invalid id_token.")
+    throw new AgentError("AUTH_FAILED", "Invalid id_token.");
   }
 }
 
 /** Convex Auth access tokens are issued by `<deployment>/components/auth`. */
 export function isConvexAuthToken(token: string) {
-  const issuer = claims(token).iss
-  return (
-    typeof issuer === "string" &&
-    issuer.replace(/\/+$/, "").endsWith("/components/auth")
-  )
+  const issuer = claims(token).iss;
+  return typeof issuer === "string" && issuer.replace(/\/+$/, "").endsWith("/components/auth");
 }
 
 /**
@@ -27,10 +25,7 @@ export function isConvexAuthToken(token: string) {
  */
 export function requireWorkspaceToken(token: string) {
   if (!isConvexAuthToken(token)) {
-    throw new AgentError(
-      "AUTH_FAILED",
-      "Not a Neram access token. Run `neram token` for one."
-    )
+    throw new AgentError("AUTH_FAILED", "Not a Neram access token. Run `neram token` for one.");
   }
-  return claims(token)
+  return claims(token);
 }

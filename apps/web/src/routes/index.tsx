@@ -19,23 +19,23 @@ import {
   Target,
   Terminal,
   Users,
-} from "vadivam-react"
-import { createFileRoute, Link } from "@tanstack/react-router"
+} from "vadivam-react";
+import { createFileRoute, Link } from "@tanstack/react-router";
 
-import { CopyCommand } from "@/components/copy-command"
-import { Button } from "@/components/ui/button"
-import { SiteFooter } from "@/components/site-footer"
-import { SiteHeader } from "@/components/site-header"
-import { SITE_URL } from "@/lib/layout.shared"
+import { CopyCommand } from "@/components/copy-command";
+import { Button } from "@/components/ui/button";
+import { SiteFooter } from "@/components/site-footer";
+import { SiteHeader } from "@/components/site-header";
+import { SITE_URL } from "@/lib/layout.shared";
 
-const title = "Neram — A quieter way to focus"
+const title = "Neram — A quieter way to focus";
 const description =
-  "Projects hold all work. One optional Sprint keeps humans and agents focused on what matters now."
+  "Projects hold all work. One optional Sprint keeps humans and agents focused on what matters now.";
 
 // `/` is a prerendered static file, so the Worker never sees the request.
 // Convex Auth keeps a refresh token in localStorage while a session exists;
 // send signed-in visitors on to their workspace before first paint.
-const signedInRedirect = `try{if(Object.keys(localStorage).some(function(k){return k.indexOf("__convexAuthRefreshToken_")===0}))location.replace("/w")}catch(e){}`
+const signedInRedirect = `try{if(Object.keys(localStorage).some(function(k){return k.indexOf("__convexAuthRefreshToken_")===0}))location.replace("/w")}catch(e){}`;
 
 export const Route = createFileRoute("/")({
   head: () => ({
@@ -50,9 +50,9 @@ export const Route = createFileRoute("/")({
     scripts: [{ children: signedInRedirect }],
   }),
   component: HomePage,
-})
+});
 
-const mcpOneLiner = "npx neram login && npx neram mcp"
+const mcpOneLiner = "npx neram login && npx neram mcp";
 
 // Each feature gets its own hue. Full class strings so Tailwind keeps them.
 const features = [
@@ -152,7 +152,7 @@ const features = [
     title: "Web, iPhone, and Android",
     desc: "Native apps for iPhone, iPad, Mac, and Android share the same projects and Sprint.",
   },
-]
+];
 
 const structuredData = {
   "@context": "https://schema.org",
@@ -165,23 +165,23 @@ const structuredData = {
     "Projects hold all work. One optional Sprint keeps humans and agents focused on what matters now.",
   offers: { "@type": "Offer", price: "0", priceCurrency: "USD" },
   license: "https://github.com/praveenjuge/neram/blob/main/LICENSE",
-}
+};
 
 type PreviewTask = {
-  title: string
-  project: { name: string; dot: string }
-  sprint?: boolean
-  agent?: boolean
-}
+  title: string;
+  project: { name: string; dot: string };
+  sprint?: boolean;
+  agent?: boolean;
+};
 
-const launch = { name: "Launch", dot: "bg-sky-500" }
-const backend = { name: "Backend", dot: "bg-violet-500" }
-const agents = { name: "Agents", dot: "bg-amber-500" }
+const launch = { name: "Launch", dot: "bg-sky-500" };
+const backend = { name: "Backend", dot: "bg-violet-500" };
+const agents = { name: "Agents", dot: "bg-amber-500" };
 
 const previewColumns: Array<{
-  title: string
-  icon: typeof CircleDashed
-  tasks: PreviewTask[]
+  title: string;
+  icon: typeof CircleDashed;
+  tasks: PreviewTask[];
 }> = [
   {
     title: "To do",
@@ -211,7 +211,7 @@ const previewColumns: Array<{
       { title: "Add the MCP server", project: agents, agent: true },
     ],
   },
-]
+];
 
 /** A small, static picture of a board: what the app looks like inside. */
 function BoardPreview() {
@@ -237,9 +237,7 @@ function BoardPreview() {
               <span className="flex items-center gap-1.5 text-xs text-muted-foreground">
                 <span className={`size-1.5 rounded-full ${task.project.dot}`} />
                 {task.project.name}
-                {task.agent ? (
-                  <Bot aria-label="by an agent" className="ml-auto" size={13} />
-                ) : null}
+                {task.agent ? <Bot aria-label="by an agent" className="ml-auto" size={13} /> : null}
                 {task.sprint ? (
                   <span
                     aria-label="in the Sprint"
@@ -252,7 +250,7 @@ function BoardPreview() {
         </div>
       ))}
     </div>
-  )
+  );
 }
 
 function HomePage() {
@@ -272,8 +270,8 @@ function HomePage() {
             </h1>
 
             <p className="mt-4 max-w-[42ch] text-base leading-7 text-muted-foreground">
-              Projects hold the work. One optional Sprint shows what matters
-              now, for people and agents alike.
+              Projects hold the work. One optional Sprint shows what matters now, for people and
+              agents alike.
             </p>
 
             <div className="mt-6 flex flex-wrap items-center justify-center gap-2">
@@ -304,16 +302,12 @@ function HomePage() {
             <div className="grid gap-x-8 gap-y-10 sm:grid-cols-2 lg:grid-cols-4">
               {features.map((f) => (
                 <div key={f.title} className="space-y-3">
-                  <div
-                    className={`flex size-8 items-center justify-center rounded-lg ${f.tone}`}
-                  >
+                  <div className={`flex size-8 items-center justify-center rounded-lg ${f.tone}`}>
                     <f.icon aria-hidden size={16} strokeWidth={2} />
                   </div>
                   <div className="space-y-1">
                     <h3 className="text-sm font-medium">{f.title}</h3>
-                    <p className="text-sm leading-6 text-muted-foreground">
-                      {f.desc}
-                    </p>
+                    <p className="text-sm leading-6 text-muted-foreground">{f.desc}</p>
                   </div>
                 </div>
               ))}
@@ -329,5 +323,5 @@ function HomePage() {
         type="application/ld+json"
       />
     </>
-  )
+  );
 }

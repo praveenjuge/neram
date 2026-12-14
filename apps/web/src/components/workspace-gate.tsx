@@ -1,30 +1,23 @@
-import { Link, useParams } from "@tanstack/react-router"
-import { useMutation } from "convex/react"
-import { AppLayout } from "@/components/app-shell"
-import { QueriesEnabledContext, useQueryWithStatus } from "@/lib/query"
-import {
-  type ReactNode,
-  useCallback,
-  useContext,
-  useEffect,
-  useRef,
-  useState,
-} from "react"
+import { Link, useParams } from "@tanstack/react-router";
+import { useMutation } from "convex/react";
+import { AppLayout } from "@/components/app-shell";
+import { QueriesEnabledContext, useQueryWithStatus } from "@/lib/query";
+import { type ReactNode, useCallback, useContext, useEffect, useRef, useState } from "react";
 
-import { api } from "@neram/convex/api"
-import { Button } from "@/components/ui/button"
-import { messageFromError } from "@/lib/errors"
-import { preloadProjectIcons } from "@/lib/project-icons"
-import { workspaceGateState } from "@/lib/workspace"
+import { api } from "@neram/convex/api";
+import { Button } from "@/components/ui/button";
+import { messageFromError } from "@/lib/errors";
+import { preloadProjectIcons } from "@/lib/project-icons";
+import { workspaceGateState } from "@/lib/workspace";
 
 function WorkspaceMessage({
   title,
   message,
   children,
 }: {
-  title: string
-  message: string
-  children: ReactNode
+  title: string;
+  message: string;
+  children: ReactNode;
 }) {
   return (
     <main className="grid min-h-svh place-items-center p-6 text-center">
@@ -34,7 +27,7 @@ function WorkspaceMessage({
         {children}
       </div>
     </main>
-  )
+  );
 }
 
 /**
@@ -48,53 +41,51 @@ function WorkspaceMessage({
 function usePreloadOnIdle() {
   useEffect(() => {
     const preload = () => {
-      preloadProjectIcons()
-      void import("@/components/project-board/new-task-dialog")
-    }
+      preloadProjectIcons();
+      void import("@/components/project-board/new-task-dialog");
+    };
     if ("requestIdleCallback" in window) {
-      const id = requestIdleCallback(preload, { timeout: 3000 })
-      return () => cancelIdleCallback(id)
+      const id = requestIdleCallback(preload, { timeout: 3000 });
+      return () => cancelIdleCallback(id);
     }
-    const id = setTimeout(preload, 1500)
-    return () => clearTimeout(id)
-  }, [])
+    const id = setTimeout(preload, 1500);
+    return () => clearTimeout(id);
+  }, []);
 }
 
 export function WorkspaceGate({ children }: { children: ReactNode }) {
-  usePreloadOnIdle()
-  const slug = useParams({ strict: false }).organizationSlug ?? ""
-  const signedIn = useContext(QueriesEnabledContext)
-  const { data: savedOrLive, fresh } = useQueryWithStatus(
-    api.workspaces.listMine
-  )
-  const workspaces = fresh ? savedOrLive : undefined
-  const setActive = useMutation(api.workspaces.setActive)
-  const [activatedId, setActivatedId] = useState<string | null>(null)
-  const [error, setError] = useState<string | null>(null)
-  const [switching, setSwitching] = useState(false)
-  const inFlight = useRef<string | null>(null)
-  const state = workspaceGateState(workspaces, slug, activatedId)
+  usePreloadOnIdle();
+  const slug = useParams({ strict: false }).organizationSlug ?? "";
+  const signedIn = useContext(QueriesEnabledContext);
+  const { data: savedOrLive, fresh } = useQueryWithStatus(api.workspaces.listMine);
+  const workspaces = fresh ? savedOrLive : undefined;
+  const setActive = useMutation(api.workspaces.setActive);
+  const [activatedId, setActivatedId] = useState<string | null>(null);
+  const [error, setError] = useState<string | null>(null);
+  const [switching, setSwitching] = useState(false);
+  const inFlight = useRef<string | null>(null);
+  const state = workspaceGateState(workspaces, slug, activatedId);
 
   const activate = useCallback(
     async (organizationId: string) => {
-      inFlight.current = organizationId
+      inFlight.current = organizationId;
       try {
-        await setActive({ organizationId })
-        setActivatedId(organizationId)
+        await setActive({ organizationId });
+        setActivatedId(organizationId);
       } catch (reason) {
-        setError(messageFromError(reason, "Could not open this workspace."))
+        setError(messageFromError(reason, "Could not open this workspace."));
       } finally {
-        inFlight.current = null
+        inFlight.current = null;
       }
     },
-    [setActive]
-  )
+    [setActive],
+  );
 
-  const activateId = state.kind === "activate" ? state.organizationId : null
+  const activateId = state.kind === "activate" ? state.organizationId : null;
   useEffect(() => {
-    if (!activateId || inFlight.current === activateId || error) return
-    void activate(activateId)
-  }, [activate, activateId, error])
+    if (!activateId || inFlight.current === activateId || error) return;
+    void activate(activateId);
+  }, [activate, activateId, error]);
 
   if (state.kind === "missing") {
     return (
@@ -106,7 +97,7 @@ export function WorkspaceGate({ children }: { children: ReactNode }) {
           <Link to="/w">Your workspaces</Link>
         </Button>
       </WorkspaceMessage>
-    )
+    );
   }
   if (error) {
     return (
@@ -115,7 +106,7 @@ export function WorkspaceGate({ children }: { children: ReactNode }) {
           Try again
         </Button>
       </WorkspaceMessage>
-    )
+    );
   }
   if (state.kind === "switched") {
     return (
@@ -126,29 +117,25 @@ export function WorkspaceGate({ children }: { children: ReactNode }) {
         <Button
           disabled={switching}
           onClick={() => {
-            setSwitching(true)
-            void activate(state.organizationId).finally(() =>
-              setSwitching(false)
-            )
+            setSwitching(true);
+            void activate(state.organizationId).finally(() => setSwitching(false));
           }}
         >
           Open this workspace here
         </Button>
       </WorkspaceMessage>
-    )
+    );
   }
   // The shell paints at once. Pages show what they saved last time until the
   // workspace is confirmed; if this browser last saw this workspace as the
   // active one, their live queries start alongside the check.
   const savedActive =
     state.kind === "loading" &&
-    savedOrLive?.some(
-      (workspace) => workspace.slug === slug && workspace.active
-    )
-  const enabled = signedIn && (state.kind === "ready" || Boolean(savedActive))
+    savedOrLive?.some((workspace) => workspace.slug === slug && workspace.active);
+  const enabled = signedIn && (state.kind === "ready" || Boolean(savedActive));
   return (
     <QueriesEnabledContext.Provider value={enabled}>
       <AppLayout>{children}</AppLayout>
     </QueriesEnabledContext.Provider>
-  )
+  );
 }

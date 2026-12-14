@@ -1,52 +1,49 @@
-import {
-  ThemeProvider as NextThemesProvider,
-  useTheme as useNextTheme,
-} from "next-themes"
-import * as React from "react"
+import { ThemeProvider as NextThemesProvider, useTheme as useNextTheme } from "next-themes";
+import * as React from "react";
 
-type Theme = "dark" | "light" | "system"
+type Theme = "dark" | "light" | "system";
 
 type ThemeProviderProps = {
-  children: React.ReactNode
-  defaultTheme?: Theme
-  storageKey?: string
-  disableTransitionOnChange?: boolean
-}
+  children: React.ReactNode;
+  defaultTheme?: Theme;
+  storageKey?: string;
+  disableTransitionOnChange?: boolean;
+};
 
 type ThemeProviderState = {
-  theme: Theme
-  setTheme: (theme: Theme) => void
-}
+  theme: Theme;
+  setTheme: (theme: Theme) => void;
+};
 
-const THEME_VALUES: Theme[] = ["dark", "light", "system"]
+const THEME_VALUES: Theme[] = ["dark", "light", "system"];
 
 function isTheme(value: string | undefined): value is Theme {
-  return THEME_VALUES.includes(value as Theme)
+  return THEME_VALUES.includes(value as Theme);
 }
 
 function isEditableTarget(target: EventTarget | null) {
   if (!(target instanceof HTMLElement)) {
-    return false
+    return false;
   }
 
   if (target.isContentEditable) {
-    return true
+    return true;
   }
 
-  return Boolean(target.closest("input, textarea, select, [contenteditable]"))
+  return Boolean(target.closest("input, textarea, select, [contenteditable]"));
 }
 
 function ThemeShortcut() {
-  const { resolvedTheme, setTheme, theme } = useNextTheme()
+  const { resolvedTheme, setTheme, theme } = useNextTheme();
 
   React.useEffect(() => {
     const handleKeyDown = (event: KeyboardEvent) => {
-      if (event.repeat) return
-      if (event.metaKey || event.ctrlKey || event.altKey) return
-      if (isEditableTarget(event.target)) return
-      if (event.key.toLowerCase() !== "d") return
+      if (event.repeat) return;
+      if (event.metaKey || event.ctrlKey || event.altKey) return;
+      if (isEditableTarget(event.target)) return;
+      if (event.key.toLowerCase() !== "d") return;
 
-      const current = isTheme(theme) ? theme : "system"
+      const current = isTheme(theme) ? theme : "system";
       const nextTheme =
         current === "dark"
           ? "light"
@@ -54,16 +51,16 @@ function ThemeShortcut() {
             ? "dark"
             : resolvedTheme === "dark"
               ? "light"
-              : "dark"
+              : "dark";
 
-      setTheme(nextTheme)
-    }
+      setTheme(nextTheme);
+    };
 
-    window.addEventListener("keydown", handleKeyDown)
-    return () => window.removeEventListener("keydown", handleKeyDown)
-  }, [resolvedTheme, setTheme, theme])
+    window.addEventListener("keydown", handleKeyDown);
+    return () => window.removeEventListener("keydown", handleKeyDown);
+  }, [resolvedTheme, setTheme, theme]);
 
-  return null
+  return null;
 }
 
 export function ThemeProvider({
@@ -83,14 +80,14 @@ export function ThemeProvider({
       <ThemeShortcut />
       {children}
     </NextThemesProvider>
-  )
+  );
 }
 
 export const useTheme = (): ThemeProviderState => {
-  const { setTheme, theme } = useNextTheme()
+  const { setTheme, theme } = useNextTheme();
 
   return {
     theme: isTheme(theme) ? theme : "system",
     setTheme,
-  }
-}
+  };
+};

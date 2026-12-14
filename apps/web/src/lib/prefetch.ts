@@ -1,15 +1,15 @@
-import { useConvex } from "convex/react"
-import type { FunctionReference } from "convex/server"
-import { getFunctionName } from "convex/server"
-import { useCallback } from "react"
+import { useConvex } from "convex/react";
+import type { FunctionReference } from "convex/server";
+import { getFunctionName } from "convex/server";
+import { useCallback } from "react";
 
-import { api } from "@neram/convex/api"
-import type { Id } from "@neram/convex/data-model"
+import { api } from "@neram/convex/api";
+import type { Id } from "@neram/convex/data-model";
 
 // How long a warmed subscription is held open after a hover/focus. Long enough
 // to bridge the navigation, short enough to release if the user never clicks.
-const PREFETCH_TTL = 15_000
-const lastPrefetched = new Map<string, number>()
+const PREFETCH_TTL = 15_000;
+const lastPrefetched = new Map<string, number>();
 
 /**
  * Returns a callback that warms Convex queries on hover or focus. Each call
@@ -18,56 +18,52 @@ const lastPrefetched = new Map<string, number>()
  * preloading is already handled by the router's `defaultPreload: "intent"`.
  */
 export function usePrefetch() {
-  const convex = useConvex()
+  const convex = useConvex();
   return useCallback(
-    (
-      queries: Array<
-        [FunctionReference<"query">, Record<string, unknown> | undefined]
-      >
-    ) => {
-      const now = Date.now()
-      const unsubscribers: Array<() => void> = []
+    (queries: Array<[FunctionReference<"query">, Record<string, unknown> | undefined]>) => {
+      const now = Date.now();
+      const unsubscribers: Array<() => void> = [];
       for (const [query, args = {}] of queries) {
-        const key = `${getFunctionName(query)}:${JSON.stringify(args)}`
-        const previous = lastPrefetched.get(key)
-        if (previous && now - previous < PREFETCH_TTL) continue
-        lastPrefetched.set(key, now)
-        unsubscribers.push(convex.watchQuery(query, args).onUpdate(() => {}))
+        const key = `${getFunctionName(query)}:${JSON.stringify(args)}`;
+        const previous = lastPrefetched.get(key);
+        if (previous && now - previous < PREFETCH_TTL) continue;
+        lastPrefetched.set(key, now);
+        unsubscribers.push(convex.watchQuery(query, args).onUpdate(() => {}));
       }
-      if (unsubscribers.length === 0) return
+      if (unsubscribers.length === 0) return;
       setTimeout(() => {
-        for (const unsubscribe of unsubscribers) unsubscribe()
-      }, PREFETCH_TTL)
+        for (const unsubscribe of unsubscribers) unsubscribe();
+      }, PREFETCH_TTL);
     },
-    [convex]
-  )
+    [convex],
+  );
 }
 
 /** Warms a project's board: the project and its tasks. */
 export function useProjectPrefetch() {
-  const prefetch = usePrefetch()
+  const prefetch = usePrefetch();
   return useCallback(
     (projectId: Id<"projects">) =>
       prefetch([
         [api.projects.get, { projectId }],
         [api.tasks.list, { projectId }],
       ]),
-    [prefetch]
-  )
+    [prefetch],
+  );
 }
 
 /** Warms the task dialog: the task and its subtasks. */
 export function useTaskPrefetch() {
-  const prefetch = usePrefetch()
+  const prefetch = usePrefetch();
   return useCallback(
     (taskId: Id<"tasks">) => {
       // Tasks added a moment ago have a temporary id until the server answers.
-      if (taskId.includes("-")) return
+      if (taskId.includes("-")) return;
       prefetch([
         [api.tasks.get, { taskId }],
         [api.subtasks.list, { taskId }],
-      ])
+      ]);
     },
-    [prefetch]
-  )
+    [prefetch],
+  );
 }

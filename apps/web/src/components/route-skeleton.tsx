@@ -1,10 +1,5 @@
 function Pulse({ className = "" }: { className?: string }) {
-  return (
-    <div
-      aria-hidden="true"
-      className={`animate-pulse rounded bg-muted ${className}`}
-    />
-  )
+  return <div aria-hidden="true" className={`animate-pulse rounded bg-muted ${className}`} />;
 }
 
 export function DashboardSkeleton() {
@@ -22,16 +17,12 @@ export function DashboardSkeleton() {
         </div>
       ))}
     </div>
-  )
+  );
 }
 
 export function BoardSkeleton() {
   return (
-    <div
-      role="status"
-      aria-label="Loading board"
-      className="grid gap-4 md:grid-cols-3"
-    >
+    <div role="status" aria-label="Loading board" className="grid gap-4 md:grid-cols-3">
       {[0, 1, 2].map((col) => (
         <div key={col} className="grid gap-2 rounded-lg border p-3">
           <Pulse className="h-4 w-20" />
@@ -40,7 +31,7 @@ export function BoardSkeleton() {
         </div>
       ))}
     </div>
-  )
+  );
 }
 
 export function ActivitySkeleton() {
@@ -56,5 +47,5 @@ export function ActivitySkeleton() {
         </div>
       ))}
     </div>
-  )
+  );
 }

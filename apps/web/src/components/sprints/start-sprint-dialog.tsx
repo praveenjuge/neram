@@ -1,11 +1,11 @@
-import { useMutation } from "convex/react"
-import { useQuery } from "@/lib/query"
-import { Play } from "vadivam-react"
-import type { ReactNode } from "react"
-import { useState } from "react"
+import { useMutation } from "convex/react";
+import { useQuery } from "@/lib/query";
+import { Play } from "vadivam-react";
+import type { ReactNode } from "react";
+import { useState } from "react";
 
-import { api } from "@neram/convex/api"
-import { Button } from "@/components/ui/button"
+import { api } from "@neram/convex/api";
+import { Button } from "@/components/ui/button";
 import {
   Dialog,
   DialogClose,
@@ -15,34 +15,32 @@ import {
   DialogHeader,
   DialogTitle,
   DialogTrigger,
-} from "@/components/ui/dialog"
-import { Label } from "@/components/ui/label"
+} from "@/components/ui/dialog";
+import { Label } from "@/components/ui/label";
 import {
   Select,
   SelectContent,
   SelectItem,
   SelectTrigger,
   SelectValue,
-} from "@/components/ui/select"
-import { Textarea } from "@/components/ui/textarea"
+} from "@/components/ui/select";
+import { Textarea } from "@/components/ui/textarea";
 
-import type { SprintDuration } from "./duration-dialog"
-import { runToast } from "./shared"
+import type { SprintDuration } from "./duration-dialog";
+import { runToast } from "./shared";
 
 export function StartSprintDialog({ trigger }: { trigger: ReactNode }) {
-  const context = useQuery(api.organizations.current)
-  const start = useMutation(api.sprints.start)
-  const [open, setOpen] = useState(false)
-  const [goal, setGoal] = useState("")
-  const [duration, setDuration] = useState<SprintDuration>("2")
+  const context = useQuery(api.organizations.current);
+  const start = useMutation(api.sprints.start);
+  const [open, setOpen] = useState(false);
+  const [goal, setGoal] = useState("");
+  const [duration, setDuration] = useState<SprintDuration>("2");
 
   function setDialogOpen(next: boolean) {
-    setOpen(next)
+    setOpen(next);
     if (next) {
-      setGoal("")
-      setDuration(
-        String(context?.settings?.sprintDuration ?? 2) as SprintDuration
-      )
+      setGoal("");
+      setDuration(String(context?.settings?.sprintDuration ?? 2) as SprintDuration);
     }
   }
 
@@ -52,9 +50,7 @@ export function StartSprintDialog({ trigger }: { trigger: ReactNode }) {
       <DialogContent>
         <DialogHeader>
           <DialogTitle>Start a Sprint</DialogTitle>
-          <DialogDescription>
-            Start empty, then pick the tasks to focus on.
-          </DialogDescription>
+          <DialogDescription>Start empty, then pick the tasks to focus on.</DialogDescription>
         </DialogHeader>
         <div className="grid gap-4">
           <div className="grid gap-2">
@@ -70,10 +66,7 @@ export function StartSprintDialog({ trigger }: { trigger: ReactNode }) {
           </div>
           <div className="grid gap-2">
             <Label htmlFor="new-sprint-duration">Duration</Label>
-            <Select
-              onValueChange={(next) => setDuration(next as SprintDuration)}
-              value={duration}
-            >
+            <Select onValueChange={(next) => setDuration(next as SprintDuration)} value={duration}>
               <SelectTrigger className="w-full" id="new-sprint-duration">
                 <SelectValue />
               </SelectTrigger>
@@ -95,17 +88,14 @@ export function StartSprintDialog({ trigger }: { trigger: ReactNode }) {
               runToast(
                 start({
                   goal: goal.trim() || undefined,
-                  duration:
-                    duration === "open"
-                      ? "open"
-                      : (Number(duration) as 1 | 2 | 4),
+                  duration: duration === "open" ? "open" : (Number(duration) as 1 | 2 | 4),
                 }),
                 {
                   success: "Sprint started.",
                   error: "Could not start the Sprint.",
-                }
-              )
-              setOpen(false)
+                },
+              );
+              setOpen(false);
             }}
           >
             <Play /> Start Sprint
@@ -113,5 +103,5 @@ export function StartSprintDialog({ trigger }: { trigger: ReactNode }) {
         </DialogFooter>
       </DialogContent>
     </Dialog>
-  )
+  );
 }

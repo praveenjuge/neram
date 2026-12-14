@@ -1,6 +1,6 @@
-import { createFileRoute } from "@tanstack/react-router"
+import { createFileRoute } from "@tanstack/react-router";
 
-import { getFullSiteText, textResponse } from "@/lib/docs-text"
+import { getFullSiteText, textResponse } from "@/lib/docs-text";
 
 export const Route = createFileRoute("/llms-full.txt")({
   server: {
@@ -8,4 +8,4 @@ export const Route = createFileRoute("/llms-full.txt")({
       GET: () => textResponse(getFullSiteText(), "text/plain"),
     },
   },
-})
+});

@@ -1,11 +1,7 @@
-import { defineSchema, defineTable } from "convex/server"
-import { v } from "convex/values"
+import { defineSchema, defineTable } from "convex/server";
+import { v } from "convex/values";
 
-export const status = v.union(
-  v.literal("todo"),
-  v.literal("inProgress"),
-  v.literal("done")
-)
+export const status = v.union(v.literal("todo"), v.literal("inProgress"), v.literal("done"));
 
 // Kinds of feed entries fanned out to a project's members. Kept here so both
 // the schema and the activity helpers share a single source of truth.
@@ -19,38 +15,32 @@ export const activityType = v.union(
   v.literal("member.left"),
   v.literal("member.removed"),
   v.literal("comment.mentioned"),
-  v.literal("comment.replied")
-)
+  v.literal("comment.replied"),
+);
 
 export const mention = v.object({
   start: v.number(),
   length: v.number(),
   subject: v.string(),
   label: v.string(),
-})
+});
 
-export const organizationRole = v.union(
-  v.literal("org:admin"),
-  v.literal("org:member")
-)
+export const organizationRole = v.union(v.literal("org:admin"), v.literal("org:member"));
 
-export const organizationState = v.union(
-  v.literal("active"),
-  v.literal("deleting")
-)
+export const organizationState = v.union(v.literal("active"), v.literal("deleting"));
 
 export const sprintState = v.union(
   v.literal("current"),
   v.literal("upcoming"),
-  v.literal("closed")
-)
+  v.literal("closed"),
+);
 
 export const sprintEntryOrigin = v.union(
   v.literal("planned"),
   v.literal("carried"),
   v.literal("scope_added"),
-  v.literal("reopened")
-)
+  v.literal("reopened"),
+);
 
 export const organizationActivityType = v.union(
   activityType,
@@ -60,8 +50,8 @@ export const organizationActivityType = v.union(
   // Legacy activity types remain readable while existing history is retained.
   v.literal("sprint.rolled_over"),
   v.literal("sprint.early_closed"),
-  v.literal("sprint.cadence_changed")
-)
+  v.literal("sprint.cadence_changed"),
+);
 
 export default defineSchema({
   projects: defineTable({
@@ -82,11 +72,7 @@ export default defineSchema({
     // project. Made on first use; at most one unarchived Inbox per workspace.
     inbox: v.optional(v.literal(true)),
   })
-    .index("by_organization_archived_updated", [
-      "organizationId",
-      "archivedAt",
-      "updatedAt",
-    ])
+    .index("by_organization_archived_updated", ["organizationId", "archivedAt", "updatedAt"])
     .index("by_organizationId_and_inbox", ["organizationId", "inbox"]),
   tasks: defineTable({
     organizationId: v.string(),
@@ -116,11 +102,7 @@ export default defineSchema({
       "assigneeSubject",
       "updatedAt",
     ])
-    .index("by_organization_and_current_sprint", [
-      "organizationId",
-      "currentSprintId",
-      "position",
-    ])
+    .index("by_organization_and_current_sprint", ["organizationId", "currentSprintId", "position"])
     .index("by_project_position", ["projectId", "position"]),
   subtasks: defineTable({
     taskId: v.id("tasks"),
@@ -142,11 +124,7 @@ export default defineSchema({
     updatedAt: v.number(),
     deletedAt: v.optional(v.number()),
   })
-    .index("by_task_and_parent_and_created", [
-      "taskId",
-      "parentCommentId",
-      "createdAt",
-    ])
+    .index("by_task_and_parent_and_created", ["taskId", "parentCommentId", "createdAt"])
     .index("by_task_and_created", ["taskId", "createdAt"]),
   taskStats: defineTable({
     taskId: v.id("tasks"),
@@ -191,12 +169,7 @@ export default defineSchema({
   organizationSettings: defineTable({
     organizationId: v.string(),
     // Canonical duration for newly started Sprints. "open" has no end date.
-    sprintDuration: v.union(
-      v.literal(1),
-      v.literal(2),
-      v.literal(4),
-      v.literal("open")
-    ),
+    sprintDuration: v.union(v.literal(1), v.literal(2), v.literal(4), v.literal("open")),
     nextSprintNumber: v.number(),
     currentSprintId: v.optional(v.id("sprints")),
     rolloverStatus: v.union(v.literal("idle"), v.literal("running")),
@@ -264,15 +237,11 @@ export default defineSchema({
     closingSprintId: v.id("sprints"),
     // Unset when the active Sprint ends with nothing scheduled after it: the
     // Sprint simply closes and the workspace has no active Sprint.
-    status: v.union(
-      v.literal("running"),
-      v.literal("completed"),
-      v.literal("failed")
-    ),
+    status: v.union(v.literal("running"), v.literal("completed"), v.literal("failed")),
     phase: v.union(
       v.literal("promote_upcoming"),
       v.literal("close_current"),
-      v.literal("finalize")
+      v.literal("finalize"),
     ),
     cursor: v.optional(v.string()),
     cutoffAt: v.number(),
@@ -353,11 +322,7 @@ export default defineSchema({
     clientName: v.string(),
     /** The Neram app: after approval the page opens neram://auth. */
     returnToApp: v.optional(v.boolean()),
-    status: v.union(
-      v.literal("pending"),
-      v.literal("approved"),
-      v.literal("denied")
-    ),
+    status: v.union(v.literal("pending"), v.literal("approved"), v.literal("denied")),
     userId: v.optional(v.id("users")),
     organizationId: v.optional(v.string()),
     expiresAt: v.number(),
@@ -389,11 +354,7 @@ export default defineSchema({
     role: organizationRole,
     tokenHash: v.string(),
     invitedBy: v.string(),
-    status: v.union(
-      v.literal("pending"),
-      v.literal("accepted"),
-      v.literal("revoked")
-    ),
+    status: v.union(v.literal("pending"), v.literal("accepted"), v.literal("revoked")),
     expiresAt: v.number(),
     createdAt: v.number(),
     updatedAt: v.number(),
@@ -417,11 +378,7 @@ export default defineSchema({
   organizationJobs: defineTable({
     organizationId: v.string(),
     kind: v.union(v.literal("member_cleanup"), v.literal("workspace_deletion")),
-    status: v.union(
-      v.literal("running"),
-      v.literal("completed"),
-      v.literal("failed")
-    ),
+    status: v.union(v.literal("running"), v.literal("completed"), v.literal("failed")),
     phase: v.string(),
     targetUserId: v.optional(v.string()),
     cursor: v.optional(v.string()),
@@ -435,4 +392,4 @@ export default defineSchema({
   })
     .index("by_organization", ["organizationId"])
     .index("by_organization_and_status", ["organizationId", "status"]),
-})
+});

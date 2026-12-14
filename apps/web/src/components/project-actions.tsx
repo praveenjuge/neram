@@ -1,6 +1,6 @@
-import type { Id } from "@neram/convex/data-model"
-import { Archive, Pencil, Plus } from "vadivam-react"
-import { lazy, type ReactNode, Suspense, useState } from "react"
+import type { Id } from "@neram/convex/data-model";
+import { Archive, Pencil, Plus } from "vadivam-react";
+import { lazy, type ReactNode, Suspense, useState } from "react";
 
 import {
   DropdownMenu,
@@ -8,34 +8,34 @@ import {
   DropdownMenuItem,
   DropdownMenuSeparator,
   DropdownMenuTrigger,
-} from "@/components/ui/dropdown-menu"
+} from "@/components/ui/dropdown-menu";
 
 // Dialogs load on demand, when someone opens them.
 const NewTaskDialog = lazy(() =>
   import("@/components/project-board/new-task-dialog").then((mod) => ({
     default: mod.NewTaskDialog,
-  }))
-)
+  })),
+);
 const ArchiveProjectDialog = lazy(() =>
   import("@/components/project-dialogs/archive-project-dialog").then((mod) => ({
     default: mod.ArchiveProjectDialog,
-  }))
-)
+  })),
+);
 const EditProjectDialog = lazy(() =>
   import("@/components/project-dialogs/edit-project-dialog").then((mod) => ({
     default: mod.EditProjectDialog,
-  }))
-)
+  })),
+);
 
 export type ProjectActionsProject = {
-  _id: Id<"projects">
-  name: string
-  icon?: string
-  color?: string
-  role: "org:admin" | "org:member"
-}
+  _id: Id<"projects">;
+  name: string;
+  icon?: string;
+  color?: string;
+  role: "org:admin" | "org:member";
+};
 
-type DialogKind = "add" | "edit" | "archive"
+type DialogKind = "add" | "edit" | "archive";
 
 /**
  * The "⋯" menu for a project, the same in the sidebar, on the Projects page
@@ -48,15 +48,15 @@ export function ProjectActions({
   side,
   align = "start",
 }: {
-  project: ProjectActionsProject
-  trigger: ReactNode
-  side?: "right" | "bottom"
-  align?: "start" | "end"
+  project: ProjectActionsProject;
+  trigger: ReactNode;
+  side?: "right" | "bottom";
+  align?: "start" | "end";
 }) {
-  const [dialog, setDialog] = useState<DialogKind | null>(null)
+  const [dialog, setDialog] = useState<DialogKind | null>(null);
   const onOpenChange = (next: boolean) => {
-    if (!next) setDialog(null)
-  }
+    if (!next) setDialog(null);
+  };
 
   return (
     <>
@@ -82,11 +82,7 @@ export function ProjectActions({
 
       <Suspense fallback={null}>
         {dialog === "add" ? (
-          <NewTaskDialog
-            onOpenChange={onOpenChange}
-            open
-            projectId={project._id}
-          />
+          <NewTaskDialog onOpenChange={onOpenChange} open projectId={project._id} />
         ) : null}
         {dialog === "edit" ? (
           <EditProjectDialog
@@ -109,5 +105,5 @@ export function ProjectActions({
         ) : null}
       </Suspense>
     </>
-  )
+  );
 }

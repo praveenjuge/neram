@@ -1,9 +1,9 @@
-import { ClientOnly } from "@tanstack/react-router"
-import { lazy, Suspense } from "react"
+import { ClientOnly } from "@tanstack/react-router";
+import { lazy, Suspense } from "react";
 
 const Toaster = lazy(() =>
-  import("@/components/ui/sonner").then((mod) => ({ default: mod.Toaster }))
-)
+  import("@/components/ui/sonner").then((mod) => ({ default: mod.Toaster })),
+);
 
 export function LazyToaster() {
   return (
@@ -12,5 +12,5 @@ export function LazyToaster() {
         <Toaster position="bottom-right" />
       </Suspense>
     </ClientOnly>
-  )
+  );
 }

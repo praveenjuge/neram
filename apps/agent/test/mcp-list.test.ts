@@ -1,6 +1,6 @@
-import { describe, expect, test } from "vite-plus/test"
+import { describe, expect, test } from "vite-plus/test";
 
-import { buildMcpList, type McpLister } from "../src/mcp-list.js"
+import { buildMcpList, type McpLister } from "../src/mcp-list.js";
 
 function fakeLister(overrides: Partial<McpLister> = {}): McpLister {
   return {
@@ -11,44 +11,44 @@ function fakeLister(overrides: Partial<McpLister> = {}): McpLister {
     }),
     listPrompts: async () => ({ prompts: [{ name: "plan-sprint" }] }),
     ...overrides,
-  }
+  };
 }
 
 describe("buildMcpList", () => {
   test("emits tools, resources, templates, and prompts in both formats", async () => {
-    const { payload, human } = await buildMcpList(fakeLister())
+    const { payload, human } = await buildMcpList(fakeLister());
     expect(payload).toEqual({
       tools: ["workspace_status"],
       resources: ["neram://projects"],
       resourceTemplates: ["neram://project/{id}"],
       prompts: ["plan-sprint"],
-    })
-    expect(human).toContain("workspace_status")
-    expect(human).toContain("Resources: neram://projects")
-    expect(human).toContain("Resource templates: neram://project/{id}")
-    expect(human).toContain("Prompts: plan-sprint")
-  })
+    });
+    expect(human).toContain("workspace_status");
+    expect(human).toContain("Resources: neram://projects");
+    expect(human).toContain("Resource templates: neram://project/{id}");
+    expect(human).toContain("Prompts: plan-sprint");
+  });
 
   test("degrades to empty lists when a discovery call fails", async () => {
     const { payload, human } = await buildMcpList(
       fakeLister({
         listResources: async () => {
-          throw new Error("boom")
+          throw new Error("boom");
         },
         listResourceTemplates: async () => {
-          throw new Error("boom")
+          throw new Error("boom");
         },
         listPrompts: async () => {
-          throw new Error("boom")
+          throw new Error("boom");
         },
-      })
-    )
+      }),
+    );
     expect(payload).toEqual({
       tools: ["workspace_status"],
       resources: [],
       resourceTemplates: [],
       prompts: [],
-    })
-    expect(human).toContain("Resource templates: ")
-  })
-})
+    });
+    expect(human).toContain("Resource templates: ");
+  });
+});

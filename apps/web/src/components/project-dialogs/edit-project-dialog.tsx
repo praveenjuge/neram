@@ -1,32 +1,28 @@
-import { useMutation } from "convex/react"
-import { Archive } from "vadivam-react"
-import type { FormEvent } from "react"
-import { useState } from "react"
-import { toast } from "sonner"
+import { useMutation } from "convex/react";
+import { Archive } from "vadivam-react";
+import type { FormEvent } from "react";
+import { useState } from "react";
+import { toast } from "sonner";
 
-import { api } from "@neram/convex/api"
-import type { Id } from "@neram/convex/data-model"
-import { messageFromError } from "@/lib/errors"
+import { api } from "@neram/convex/api";
+import type { Id } from "@neram/convex/data-model";
+import { messageFromError } from "@/lib/errors";
 import {
   archiveProjectOptimistic,
   unarchiveProjectOptimistic,
   updateProjectOptimistic,
-} from "@/lib/optimistic"
+} from "@/lib/optimistic";
 import {
   DEFAULT_PROJECT_COLOR,
   getProjectColorLabel,
   type ProjectColorName,
   randomProjectColor,
-} from "@/lib/project-colors"
-import {
-  DEFAULT_PROJECT_ICON,
-  type ProjectIconName,
-  randomProjectIcon,
-} from "@/lib/project-icons"
-import { cn } from "@/lib/utils"
-import { ColorPicker } from "@/components/color-picker"
-import { IconPicker } from "@/components/icon-picker"
-import { Button } from "@/components/ui/button"
+} from "@/lib/project-colors";
+import { DEFAULT_PROJECT_ICON, type ProjectIconName, randomProjectIcon } from "@/lib/project-icons";
+import { cn } from "@/lib/utils";
+import { ColorPicker } from "@/components/color-picker";
+import { IconPicker } from "@/components/icon-picker";
+import { Button } from "@/components/ui/button";
 import {
   Dialog,
   DialogClose,
@@ -35,20 +31,20 @@ import {
   DialogFooter,
   DialogHeader,
   DialogTitle,
-} from "@/components/ui/dialog"
-import { Input } from "@/components/ui/input"
-import { Label } from "@/components/ui/label"
+} from "@/components/ui/dialog";
+import { Input } from "@/components/ui/input";
+import { Label } from "@/components/ui/label";
 
-import { ProjectPreview } from "./project-preview"
-import { type DialogControlProps, useControlledOpen } from "./shared"
+import { ProjectPreview } from "./project-preview";
+import { type DialogControlProps, useControlledOpen } from "./shared";
 
 type EditProjectDialogProps = DialogControlProps & {
-  id: Id<"projects">
-  name: string
-  icon?: string
-  color?: string
-  role: "org:admin" | "org:member"
-}
+  id: Id<"projects">;
+  name: string;
+  icon?: string;
+  color?: string;
+  role: "org:admin" | "org:member";
+};
 
 export function EditProjectDialog({
   id,
@@ -61,47 +57,47 @@ export function EditProjectDialog({
   trigger,
 }: EditProjectDialogProps) {
   const updateProject = useMutation(api.projects.update).withOptimisticUpdate(
-    updateProjectOptimistic
-  )
+    updateProjectOptimistic,
+  );
   const archiveProject = useMutation(api.projects.archive).withOptimisticUpdate(
-    archiveProjectOptimistic
-  )
-  const unarchiveProject = useMutation(
-    api.projects.unarchive
-  ).withOptimisticUpdate(unarchiveProjectOptimistic)
-  const [open, setOpen] = useControlledOpen(openProp, onOpenChange)
-  const [nextName, setNextName] = useState(name)
+    archiveProjectOptimistic,
+  );
+  const unarchiveProject = useMutation(api.projects.unarchive).withOptimisticUpdate(
+    unarchiveProjectOptimistic,
+  );
+  const [open, setOpen] = useControlledOpen(openProp, onOpenChange);
+  const [nextName, setNextName] = useState(name);
   const [nextIcon, setNextIcon] = useState<ProjectIconName>(
-    (icon as ProjectIconName) ?? DEFAULT_PROJECT_ICON
-  )
+    (icon as ProjectIconName) ?? DEFAULT_PROJECT_ICON,
+  );
   const [nextColor, setNextColor] = useState<ProjectColorName>(
-    (color as ProjectColorName) ?? DEFAULT_PROJECT_COLOR
-  )
-  const [confirmArchive, setConfirmArchive] = useState(false)
+    (color as ProjectColorName) ?? DEFAULT_PROJECT_COLOR,
+  );
+  const [confirmArchive, setConfirmArchive] = useState(false);
 
   // Reset the form to the project's current values each time the dialog opens.
-  const [prevOpen, setPrevOpen] = useState(open)
+  const [prevOpen, setPrevOpen] = useState(open);
   if (open !== prevOpen) {
-    setPrevOpen(open)
+    setPrevOpen(open);
     if (open) {
-      setNextName(name)
-      setNextIcon((icon as ProjectIconName) ?? DEFAULT_PROJECT_ICON)
-      setNextColor((color as ProjectColorName) ?? DEFAULT_PROJECT_COLOR)
-      setConfirmArchive(false)
+      setNextName(name);
+      setNextIcon((icon as ProjectIconName) ?? DEFAULT_PROJECT_ICON);
+      setNextColor((color as ProjectColorName) ?? DEFAULT_PROJECT_COLOR);
+      setConfirmArchive(false);
     }
   }
 
   function shuffleAppearance() {
-    setNextIcon(randomProjectIcon())
-    setNextColor(randomProjectColor())
+    setNextIcon(randomProjectIcon());
+    setNextColor(randomProjectColor());
   }
 
   function onSubmit(event: FormEvent<HTMLFormElement>) {
-    event.preventDefault()
-    const trimmed = nextName.trim()
+    event.preventDefault();
+    const trimmed = nextName.trim();
     if (!trimmed) {
-      toast.error("Project name is required.")
-      return
+      toast.error("Project name is required.");
+      return;
     }
 
     // Optimistic edit renders instantly, so close right away.
@@ -112,10 +108,8 @@ export function EditProjectDialog({
       color: nextColor,
     })
       .then(() => toast.success("Project updated."))
-      .catch((error) =>
-        toast.error(messageFromError(error, "Could not update the project."))
-      )
-    setOpen(false)
+      .catch((error) => toast.error(messageFromError(error, "Could not update the project.")));
+    setOpen(false);
   }
 
   function onArchive() {
@@ -127,17 +121,13 @@ export function EditProjectDialog({
             label: "Undo",
             onClick: () =>
               void unarchiveProject({ projectId: id }).catch((error) =>
-                toast.error(
-                  messageFromError(error, "Could not unarchive the project.")
-                )
+                toast.error(messageFromError(error, "Could not unarchive the project.")),
               ),
           },
-        })
+        }),
       )
-      .catch((error) =>
-        toast.error(messageFromError(error, "Could not archive the project."))
-      )
-    setOpen(false)
+      .catch((error) => toast.error(messageFromError(error, "Could not archive the project.")));
+    setOpen(false);
   }
 
   return (
@@ -185,15 +175,11 @@ export function EditProjectDialog({
           {confirmArchive && role === "org:admin" ? (
             <div className="grid gap-3 rounded-2xl border border-border bg-muted/40 p-3">
               <p className="text-sm text-muted-foreground">
-                This hides the project from the sidebar. You can unarchive or
-                permanently delete it later from the Archived page.
+                This hides the project from the sidebar. You can unarchive or permanently delete it
+                later from the Archived page.
               </p>
               <div className="flex justify-end gap-2">
-                <Button
-                  onClick={() => setConfirmArchive(false)}
-                  type="button"
-                  variant="ghost"
-                >
+                <Button onClick={() => setConfirmArchive(false)} type="button" variant="ghost">
                   Cancel
                 </Button>
                 <Button
@@ -206,9 +192,7 @@ export function EditProjectDialog({
               </div>
             </div>
           ) : null}
-          <DialogFooter
-            className={cn(role === "org:admin" && "sm:justify-between")}
-          >
+          <DialogFooter className={cn(role === "org:admin" && "sm:justify-between")}>
             {role === "org:admin" ? (
               <Button
                 className={confirmArchive ? "invisible" : undefined}
@@ -234,5 +218,5 @@ export function EditProjectDialog({
         </form>
       </DialogContent>
     </Dialog>
-  )
+  );
 }

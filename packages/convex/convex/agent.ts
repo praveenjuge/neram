@@ -1,8 +1,8 @@
-import { v } from "convex/values"
+import { v } from "convex/values";
 
-import { query } from "./_generated/server"
-import { caller, projectCounts, requireOrganization } from "./model"
-import { accessibleProjects } from "./projects"
+import { query } from "./_generated/server";
+import { caller, projectCounts, requireOrganization } from "./model";
+import { accessibleProjects } from "./projects";
 
 /**
  * Canonical, server-authoritative workspace status for the CLI and MCP. Returns
@@ -29,13 +29,13 @@ export const status = query({
     }),
   }),
   handler: async (ctx) => {
-    const who = await caller(ctx)
-    const access = await requireOrganization(ctx)
-    const projects = await accessibleProjects(ctx)
-    let openTasks = 0
+    const who = await caller(ctx);
+    const access = await requireOrganization(ctx);
+    const projects = await accessibleProjects(ctx);
+    let openTasks = 0;
     for (const { project } of projects) {
-      const counts = projectCounts(project)
-      openTasks += counts.todoCount + counts.inProgressCount
+      const counts = projectCounts(project);
+      openTasks += counts.todoCount + counts.inProgressCount;
     }
     return {
       identity: { email: who.user.email },
@@ -49,6 +49,6 @@ export const status = query({
         projects: projects.length,
         openTasks,
       },
-    }
+    };
   },
-})
+});

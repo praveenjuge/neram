@@ -1,7 +1,7 @@
 {
   "name": "@neram/apple",
-  "private": true,
   "version": "1.0.0",
+  "private": true,
   "scripts": {
     "build": "xcodebuild build -project Neram.xcodeproj -scheme Neram -onlyUsePackageVersionsFromResolvedFile -destination generic/platform=iOS -destination platform=macOS,arch=arm64 CODE_SIGNING_ALLOWED=NO -quiet",
     "format": "xcrun swift-format format --in-place --recursive Neram NeramKit/Sources NeramKit/Tests NeramUITests",

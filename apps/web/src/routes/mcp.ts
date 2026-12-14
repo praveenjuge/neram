@@ -1,7 +1,7 @@
-import { createFileRoute } from "@tanstack/react-router"
-import { createConvexApi } from "neram"
-import { handleFetchMcp } from "neram/mcp"
-import { requireWorkspaceToken } from "neram/session"
+import { createFileRoute } from "@tanstack/react-router";
+import { createConvexApi } from "neram";
+import { handleFetchMcp } from "neram/mcp";
+import { requireWorkspaceToken } from "neram/session";
 
 const corsHeaders = {
   "access-control-allow-headers":
@@ -9,34 +9,33 @@ const corsHeaders = {
   "access-control-allow-methods": "GET, POST, OPTIONS",
   "access-control-allow-origin": "*",
   "access-control-expose-headers": "mcp-method, mcp-name",
-}
+};
 
 function unauthorized(code: string, message: string, scope?: string) {
-  const challenge =
-    `Bearer realm="Neram MCP"` + (scope ? `, scope="${scope}"` : "")
-  return { challenge, payload: { error: { code, message } } }
+  const challenge = `Bearer realm="Neram MCP"` + (scope ? `, scope="${scope}"` : "");
+  return { challenge, payload: { error: { code, message } } };
 }
 
 function bearer(request: Request) {
-  const header = request.headers.get("authorization")
-  if (!header?.startsWith("Bearer ")) return null
-  return header.slice("Bearer ".length).trim()
+  const header = request.headers.get("authorization");
+  if (!header?.startsWith("Bearer ")) return null;
+  return header.slice("Bearer ".length).trim();
 }
 
 function withCors(response: Response) {
-  const headers = new Headers(response.headers)
+  const headers = new Headers(response.headers);
   for (const [key, value] of Object.entries(corsHeaders)) {
-    headers.set(key, value)
+    headers.set(key, value);
   }
   return new Response(response.body, {
     headers,
     status: response.status,
     statusText: response.statusText,
-  })
+  });
 }
 
 function OPTIONS() {
-  return new Response(null, { headers: corsHeaders, status: 204 })
+  return new Response(null, { headers: corsHeaders, status: 204 });
 }
 
 // Stateless discovery probe: clients may GET the endpoint to learn the
@@ -54,51 +53,47 @@ function GET() {
       },
       authorization: {
         type: "bearer",
-        token:
-          "Neram access token: run `neram token`, or use `neram mcp` over stdio",
+        token: "Neram access token: run `neram token`, or use `neram mcp` over stdio",
       },
       tools: "POST tools/list after discovery",
     },
-    { headers: corsHeaders }
-  )
+    { headers: corsHeaders },
+  );
 }
 
 async function POST({ request }: { request: Request }) {
-  const token = bearer(request)
+  const token = bearer(request);
   if (!token) {
     const { challenge, payload } = unauthorized(
       "UNAUTHENTICATED",
       "Bearer token required.",
-      "workspace:read"
-    )
+      "workspace:read",
+    );
     return Response.json(payload, {
       headers: {
         ...corsHeaders,
         "www-authenticate": challenge,
       },
       status: 401,
-    })
+    });
   }
   try {
-    requireWorkspaceToken(token)
+    requireWorkspaceToken(token);
   } catch (error) {
     const { challenge, payload } = unauthorized(
       "AUTH_FAILED",
-      error instanceof Error
-        ? error.message
-        : "The bearer token is not a Neram access token."
-    )
+      error instanceof Error ? error.message : "The bearer token is not a Neram access token.",
+    );
     return Response.json(payload, {
       headers: {
         ...corsHeaders,
         "www-authenticate": challenge,
       },
       status: 401,
-    })
+    });
   }
 
-  const convexUrl =
-    process.env.NERAM_CONVEX_URL ?? import.meta.env.VITE_CONVEX_URL
+  const convexUrl = process.env.NERAM_CONVEX_URL ?? import.meta.env.VITE_CONVEX_URL;
   if (!convexUrl) {
     return Response.json(
       {
@@ -107,15 +102,13 @@ async function POST({ request }: { request: Request }) {
           message: "NERAM_CONVEX_URL is not configured.",
         },
       },
-      { headers: corsHeaders, status: 500 }
-    )
+      { headers: corsHeaders, status: 500 },
+    );
   }
 
-  return withCors(
-    await handleFetchMcp(request, createConvexApi(convexUrl, token))
-  )
+  return withCors(await handleFetchMcp(request, createConvexApi(convexUrl, token)));
 }
 
 export const Route = createFileRoute("/mcp")({
   server: { handlers: { GET, OPTIONS, POST } },
-})
+});

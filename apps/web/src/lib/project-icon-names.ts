@@ -145,16 +145,16 @@ export const PROJECT_ICON_NAMES = [
   "rabbit",
   "paw-print",
   "beaker",
-] as const
+] as const;
 
-export type ProjectIconName = (typeof PROJECT_ICON_NAMES)[number]
+export type ProjectIconName = (typeof PROJECT_ICON_NAMES)[number];
 
-export const DEFAULT_PROJECT_ICON: ProjectIconName = "folder-kanban"
+export const DEFAULT_PROJECT_ICON: ProjectIconName = "folder-kanban";
 
 /** Pick a random icon name, used to seed a fresh project. */
 export function randomProjectIcon(): ProjectIconName {
-  const index = Math.floor(Math.random() * PROJECT_ICON_NAMES.length)
-  return PROJECT_ICON_NAMES[index]
+  const index = Math.floor(Math.random() * PROJECT_ICON_NAMES.length);
+  return PROJECT_ICON_NAMES[index];
 }
 
 /**
@@ -162,5 +162,5 @@ export function randomProjectIcon(): ProjectIconName {
  * "folder-kanban" -> "folder kanban". Used to filter the icon picker.
  */
 export function getProjectIconLabel(name: string): string {
-  return name.replace(/-/g, " ")
+  return name.replace(/-/g, " ");
 }

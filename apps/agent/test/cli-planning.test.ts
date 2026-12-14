@@ -1,18 +1,18 @@
-import { Command } from "commander"
-import { expect, test, vi } from "vite-plus/test"
+import { Command } from "commander";
+import { expect, test, vi } from "vite-plus/test";
 
-import { registerPlanningCommands } from "../src/cli-planning.js"
+import { registerPlanningCommands } from "../src/cli-planning.js";
 
 function setup(tools: Record<string, unknown>) {
-  const program = new Command()
-  program.exitOverride()
-  const emit = vi.fn()
+  const program = new Command();
+  program.exitOverride();
+  const emit = vi.fn();
   registerPlanningCommands(program, {
     tools: vi.fn().mockResolvedValue(tools),
     emit,
     wrap: (_opts, fn) => void fn(),
-  })
-  return { program, emit }
+  });
+  return { program, emit };
 }
 
 test("workspace switch activates the workspace by slug", async () => {
@@ -24,19 +24,19 @@ test("workspace switch activates the workspace by slug", async () => {
       name: "Beta",
       role: "org:admin",
     },
-  })
-  const { program, emit } = setup({ switch_workspace: switchWorkspace })
+  });
+  const { program, emit } = setup({ switch_workspace: switchWorkspace });
   await program.parseAsync(["node", "neram", "workspace", "switch", "beta"], {
     from: "node",
-  })
-  await vi.waitFor(() => expect(emit).toHaveBeenCalledOnce())
-  expect(switchWorkspace).toHaveBeenCalledWith({ slug: "beta" })
+  });
+  await vi.waitFor(() => expect(emit).toHaveBeenCalledOnce());
+  expect(switchWorkspace).toHaveBeenCalledWith({ slug: "beta" });
   expect(emit).toHaveBeenCalledWith(
     expect.anything(),
     "Switched to Beta (beta) · org:admin.",
-    expect.objectContaining({ switched: true })
-  )
-})
+    expect.objectContaining({ switched: true }),
+  );
+});
 
 test("workspace list marks the active workspace", async () => {
   const listWorkspaces = vi.fn().mockResolvedValue({
@@ -56,13 +56,11 @@ test("workspace list marks the active workspace", async () => {
         active: false,
       },
     ],
-  })
-  const { program, emit } = setup({ list_workspaces: listWorkspaces })
+  });
+  const { program, emit } = setup({ list_workspaces: listWorkspaces });
   await program.parseAsync(["node", "neram", "workspace", "list"], {
     from: "node",
-  })
-  await vi.waitFor(() => expect(emit).toHaveBeenCalledOnce())
-  expect(emit.mock.calls[0][1]).toBe(
-    "* Acme (acme) · org:admin\n  Beta (beta) · org:member"
-  )
-})
+  });
+  await vi.waitFor(() => expect(emit).toHaveBeenCalledOnce());
+  expect(emit.mock.calls[0][1]).toBe("* Acme (acme) · org:admin\n  Beta (beta) · org:member");
+});

@@ -1,7 +1,7 @@
 {
   "name": "@neram/android",
-  "private": true,
   "version": "1.0.0",
+  "private": true,
   "scripts": {
     "build": "./gradlew :app:assembleDebug",
     "format": "./gradlew ktfmtFormat",

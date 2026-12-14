@@ -96,22 +96,20 @@ export const PROJECT_COLORS = {
     box: "bg-pink-500/15 text-pink-600 dark:text-pink-400",
     swatch: "bg-pink-500",
   },
-} satisfies Record<string, { box: string; swatch: string }>
+} satisfies Record<string, { box: string; swatch: string }>;
 
-export type ProjectColorName = keyof typeof PROJECT_COLORS
+export type ProjectColorName = keyof typeof PROJECT_COLORS;
 
-export const PROJECT_COLOR_NAMES = Object.keys(
-  PROJECT_COLORS
-) as ProjectColorName[]
+export const PROJECT_COLOR_NAMES = Object.keys(PROJECT_COLORS) as ProjectColorName[];
 
-export const DEFAULT_PROJECT_COLOR: ProjectColorName = "slate"
+export const DEFAULT_PROJECT_COLOR: ProjectColorName = "slate";
 
 /** Resolve a stored color name to its icon-box classes, falling back to the default. */
 export function getProjectColorBox(color?: string): string {
   if (color && color in PROJECT_COLORS) {
-    return PROJECT_COLORS[color as ProjectColorName].box
+    return PROJECT_COLORS[color as ProjectColorName].box;
   }
-  return PROJECT_COLORS[DEFAULT_PROJECT_COLOR].box
+  return PROJECT_COLORS[DEFAULT_PROJECT_COLOR].box;
 }
 
 /**
@@ -123,17 +121,17 @@ export function getProjectColorText(color?: string): string {
   return getProjectColorBox(color)
     .split(" ")
     .filter((cls) => !cls.startsWith("bg-"))
-    .join(" ")
+    .join(" ");
 }
 
 /** Pick a random color name, used to seed a fresh project. */
 export function randomProjectColor(): ProjectColorName {
-  const index = Math.floor(Math.random() * PROJECT_COLOR_NAMES.length)
-  return PROJECT_COLOR_NAMES[index]
+  const index = Math.floor(Math.random() * PROJECT_COLOR_NAMES.length);
+  return PROJECT_COLOR_NAMES[index];
 }
 
 /** Human-friendly, capitalized label for a color name, e.g. "sky" -> "Sky". */
 export function getProjectColorLabel(color?: string): string {
-  const name = color && color in PROJECT_COLORS ? color : DEFAULT_PROJECT_COLOR
-  return name.charAt(0).toUpperCase() + name.slice(1)
+  const name = color && color in PROJECT_COLORS ? color : DEFAULT_PROJECT_COLOR;
+  return name.charAt(0).toUpperCase() + name.slice(1);
 }

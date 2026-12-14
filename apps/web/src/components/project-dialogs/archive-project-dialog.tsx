@@ -1,14 +1,11 @@
-import { useMutation } from "convex/react"
-import { Archive } from "vadivam-react"
-import { toast } from "sonner"
+import { useMutation } from "convex/react";
+import { Archive } from "vadivam-react";
+import { toast } from "sonner";
 
-import { api } from "@neram/convex/api"
-import { messageFromError } from "@/lib/errors"
-import {
-  archiveProjectOptimistic,
-  unarchiveProjectOptimistic,
-} from "@/lib/optimistic"
-import { Button } from "@/components/ui/button"
+import { api } from "@neram/convex/api";
+import { messageFromError } from "@/lib/errors";
+import { archiveProjectOptimistic, unarchiveProjectOptimistic } from "@/lib/optimistic";
+import { Button } from "@/components/ui/button";
 import {
   Dialog,
   DialogClose,
@@ -17,9 +14,9 @@ import {
   DialogFooter,
   DialogHeader,
   DialogTitle,
-} from "@/components/ui/dialog"
+} from "@/components/ui/dialog";
 
-import { type ProjectRefProps, useControlledOpen } from "./shared"
+import { type ProjectRefProps, useControlledOpen } from "./shared";
 
 export function ArchiveProjectDialog({
   id,
@@ -29,12 +26,12 @@ export function ArchiveProjectDialog({
   trigger,
 }: ProjectRefProps) {
   const archiveProject = useMutation(api.projects.archive).withOptimisticUpdate(
-    archiveProjectOptimistic
-  )
-  const unarchiveProject = useMutation(
-    api.projects.unarchive
-  ).withOptimisticUpdate(unarchiveProjectOptimistic)
-  const [open, setOpen] = useControlledOpen(openProp, onOpenChange)
+    archiveProjectOptimistic,
+  );
+  const unarchiveProject = useMutation(api.projects.unarchive).withOptimisticUpdate(
+    unarchiveProjectOptimistic,
+  );
+  const [open, setOpen] = useControlledOpen(openProp, onOpenChange);
 
   function onArchive() {
     // Optimistic archive moves the card out immediately; close and let it run.
@@ -45,17 +42,13 @@ export function ArchiveProjectDialog({
             label: "Undo",
             onClick: () =>
               void unarchiveProject({ projectId: id }).catch((error) =>
-                toast.error(
-                  messageFromError(error, "Could not unarchive the project.")
-                )
+                toast.error(messageFromError(error, "Could not unarchive the project.")),
               ),
           },
-        })
+        }),
       )
-      .catch((error) =>
-        toast.error(messageFromError(error, "Could not archive the project."))
-      )
-    setOpen(false)
+      .catch((error) => toast.error(messageFromError(error, "Could not archive the project.")));
+    setOpen(false);
   }
 
   return (
@@ -65,9 +58,8 @@ export function ArchiveProjectDialog({
         <DialogHeader>
           <DialogTitle>Archive {name}?</DialogTitle>
           <DialogDescription>
-            This hides the project and its tasks from your Projects page and
-            sidebar. You can unarchive or permanently delete it later under
-            Archived projects.
+            This hides the project and its tasks from your Projects page and sidebar. You can
+            unarchive or permanently delete it later under Archived projects.
           </DialogDescription>
         </DialogHeader>
         <DialogFooter>
@@ -76,15 +68,11 @@ export function ArchiveProjectDialog({
               Cancel
             </Button>
           </DialogClose>
-          <Button
-            data-testid="confirm-archive-project-button"
-            onClick={onArchive}
-            type="button"
-          >
+          <Button data-testid="confirm-archive-project-button" onClick={onArchive} type="button">
             <Archive /> Archive project
           </Button>
         </DialogFooter>
       </DialogContent>
     </Dialog>
-  )
+  );
 }

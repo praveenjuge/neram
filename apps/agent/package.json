@@ -1,13 +1,27 @@
 {
   "name": "neram",
-  "private": false,
   "version": "0.5.0",
+  "private": false,
   "description": "Workspace-first Neram CLI and MCP server for AI agents.",
+  "homepage": "https://neram.praveenjuge.com/docs",
+  "bugs": {
+    "url": "https://github.com/praveenjuge/neram/issues"
+  },
   "license": "MIT",
-  "type": "module",
+  "repository": {
+    "type": "git",
+    "url": "git+https://github.com/praveenjuge/neram.git",
+    "directory": "apps/agent"
+  },
   "bin": {
     "neram": "dist/cli.js"
   },
+  "files": [
+    "dist/*.js",
+    "dist/*.d.ts",
+    "README.md"
+  ],
+  "type": "module",
   "exports": {
     ".": {
       "types": "./dist/agent.d.ts",
@@ -26,20 +40,6 @@
       "default": "./dist/session.js"
     }
   },
-  "files": [
-    "dist/*.js",
-    "dist/*.d.ts",
-    "README.md"
-  ],
-  "repository": {
-    "type": "git",
-    "url": "git+https://github.com/praveenjuge/neram.git",
-    "directory": "apps/agent"
-  },
-  "bugs": {
-    "url": "https://github.com/praveenjuge/neram/issues"
-  },
-  "homepage": "https://neram.praveenjuge.com/docs",
   "publishConfig": {
     "access": "public",
     "registry": "https://registry.npmjs.org/"

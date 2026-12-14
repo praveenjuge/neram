@@ -1,40 +1,40 @@
-import { useNavigate } from "@tanstack/react-router"
-import { useMutation } from "convex/react"
-import { type FormEvent, useState } from "react"
+import { useNavigate } from "@tanstack/react-router";
+import { useMutation } from "convex/react";
+import { type FormEvent, useState } from "react";
 
-import { api } from "@neram/convex/api"
-import { FormError } from "@/components/auth-card"
-import { Button } from "@/components/ui/button"
+import { api } from "@neram/convex/api";
+import { FormError } from "@/components/auth-card";
+import { Button } from "@/components/ui/button";
 import {
   Dialog,
   DialogContent,
   DialogDescription,
   DialogHeader,
   DialogTitle,
-} from "@/components/ui/dialog"
-import { Input } from "@/components/ui/input"
-import { Label } from "@/components/ui/label"
-import { messageFromError } from "@/lib/errors"
-import { workspaceHref } from "@/lib/workspace"
+} from "@/components/ui/dialog";
+import { Input } from "@/components/ui/input";
+import { Label } from "@/components/ui/label";
+import { messageFromError } from "@/lib/errors";
+import { workspaceHref } from "@/lib/workspace";
 
 /** Name a new workspace, create it and open it. */
 export function CreateWorkspaceForm({ autoFocus }: { autoFocus?: boolean }) {
-  const create = useMutation(api.workspaces.create)
-  const navigate = useNavigate()
-  const [name, setName] = useState("")
-  const [working, setWorking] = useState(false)
-  const [error, setError] = useState<string | null>(null)
+  const create = useMutation(api.workspaces.create);
+  const navigate = useNavigate();
+  const [name, setName] = useState("");
+  const [working, setWorking] = useState(false);
+  const [error, setError] = useState<string | null>(null);
 
   async function onSubmit(event: FormEvent<HTMLFormElement>) {
-    event.preventDefault()
-    setWorking(true)
-    setError(null)
+    event.preventDefault();
+    setWorking(true);
+    setError(null);
     try {
-      const { slug } = await create({ name: name.trim() })
-      await navigate({ href: workspaceHref(slug) })
+      const { slug } = await create({ name: name.trim() });
+      await navigate({ href: workspaceHref(slug) });
     } catch (reason) {
-      setError(messageFromError(reason, "Could not create the workspace."))
-      setWorking(false)
+      setError(messageFromError(reason, "Could not create the workspace."));
+      setWorking(false);
     }
   }
 
@@ -57,15 +57,15 @@ export function CreateWorkspaceForm({ autoFocus }: { autoFocus?: boolean }) {
         {working ? "Creating…" : "Create workspace"}
       </Button>
     </form>
-  )
+  );
 }
 
 export function CreateWorkspaceDialog({
   open,
   onOpenChange,
 }: {
-  open: boolean
-  onOpenChange: (open: boolean) => void
+  open: boolean;
+  onOpenChange: (open: boolean) => void;
 }) {
   return (
     <Dialog onOpenChange={onOpenChange} open={open}>
@@ -79,7 +79,7 @@ export function CreateWorkspaceDialog({
         {open ? <CreateWorkspaceForm autoFocus /> : null}
       </DialogContent>
     </Dialog>
-  )
+  );
 }
 
 /** A rounded square with the workspace's first letter. */
@@ -91,5 +91,5 @@ export function WorkspaceMark({ name }: { name: string }) {
     >
       {name.trim().charAt(0).toUpperCase() || "?"}
     </span>
-  )
+  );
 }

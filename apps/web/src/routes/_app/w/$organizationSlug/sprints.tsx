@@ -1,45 +1,41 @@
-import { createFileRoute } from "@tanstack/react-router"
-import { useQuery } from "@/lib/query"
+import { createFileRoute } from "@tanstack/react-router";
+import { useQuery } from "@/lib/query";
 import {
   CalendarClock,
   RotateCcwClock as History,
   Ellipsis as MoreHorizontal,
   Square,
-} from "vadivam-react"
-import { useState } from "react"
+} from "vadivam-react";
+import { useState } from "react";
 
-import { api } from "@neram/convex/api"
-import { Button } from "@/components/ui/button"
+import { api } from "@neram/convex/api";
+import { Button } from "@/components/ui/button";
 import {
   DropdownMenu,
   DropdownMenuContent,
   DropdownMenuItem,
   DropdownMenuSeparator,
   DropdownMenuTrigger,
-} from "@/components/ui/dropdown-menu"
-import { AddTaskButton } from "@/components/project-board/new-task-dialog"
-import {
-  CurrentSprint,
-  EndSprintDialog,
-} from "@/components/sprints/current-sprint"
-import { DurationDialog } from "@/components/sprints/duration-dialog"
-import { HistorySheet } from "@/components/sprints/history-sheet"
+} from "@/components/ui/dropdown-menu";
+import { AddTaskButton } from "@/components/project-board/new-task-dialog";
+import { CurrentSprint, EndSprintDialog } from "@/components/sprints/current-sprint";
+import { DurationDialog } from "@/components/sprints/duration-dialog";
+import { HistorySheet } from "@/components/sprints/history-sheet";
 
 export const Route = createFileRoute("/_app/w/$organizationSlug/sprints")({
   head: () => ({ meta: [{ title: "Sprint — Neram" }] }),
   component: SprintsPage,
-})
+});
 
-type SprintDialog = "history" | "duration" | "end" | null
+type SprintDialog = "history" | "duration" | "end" | null;
 
 function SprintsPage() {
-  const [dialog, setDialog] = useState<SprintDialog>(null)
-  const current = useQuery(api.sprints.current)
-  const unfinished =
-    current?.tasks.filter((task) => task.status !== "done").length ?? 0
+  const [dialog, setDialog] = useState<SprintDialog>(null);
+  const current = useQuery(api.sprints.current);
+  const unfinished = current?.tasks.filter((task) => task.status !== "done").length ?? 0;
   const onOpenChange = (open: boolean) => {
-    if (!open) setDialog(null)
-  }
+    if (!open) setDialog(null);
+  };
 
   return (
     <>
@@ -50,11 +46,7 @@ function SprintsPage() {
             {current ? <AddTaskButton /> : null}
             <DropdownMenu>
               <DropdownMenuTrigger asChild>
-                <Button
-                  aria-label="More Sprint options"
-                  size="icon"
-                  variant="ghost"
-                >
+                <Button aria-label="More Sprint options" size="icon" variant="ghost">
                   <MoreHorizontal />
                 </Button>
               </DropdownMenuTrigger>
@@ -80,15 +72,12 @@ function SprintsPage() {
         <CurrentSprint />
       </section>
       <HistorySheet onOpenChange={onOpenChange} open={dialog === "history"} />
-      <DurationDialog
-        onOpenChange={onOpenChange}
-        open={dialog === "duration"}
-      />
+      <DurationDialog onOpenChange={onOpenChange} open={dialog === "duration"} />
       <EndSprintDialog
         onOpenChange={onOpenChange}
         open={dialog === "end"}
         unfinished={unfinished}
       />
     </>
-  )
+  );
 }

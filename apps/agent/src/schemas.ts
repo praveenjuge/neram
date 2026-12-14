@@ -1,30 +1,30 @@
-import * as z from "zod"
+import * as z from "zod";
 
-export const statusSchema = z.enum(["todo", "inProgress", "done"])
-export const sprintPlacementSchema = z.enum(["backlog", "current"])
+export const statusSchema = z.enum(["todo", "inProgress", "done"]);
+export const sprintPlacementSchema = z.enum(["backlog", "current"]);
 export const sprintDurationSchema = z.union([
   z.literal(1),
   z.literal(2),
   z.literal(4),
   z.literal("open"),
-])
-export const organizationRoleSchema = z.enum(["org:admin", "org:member"])
+]);
+export const organizationRoleSchema = z.enum(["org:admin", "org:member"]);
 
 export const projectRefSchema = z.object({
   projectId: z.string().optional(),
   project: z.string().min(1).optional(),
-})
+});
 
 export const taskRefSchema = projectRefSchema.extend({
   taskId: z.string().optional(),
   taskTitle: z.string().optional(),
-})
+});
 
-const titleSchema = z.string().min(1).max(120)
-const descriptionSchema = z.string().max(2000)
-const dueDateSchema = z.string().regex(/^\d{4}-\d{2}-\d{2}$/)
-const projectNameSchema = z.string().min(1).max(80)
-export const commentBodySchema = z.string().min(1).max(5000)
+const titleSchema = z.string().min(1).max(120);
+const descriptionSchema = z.string().max(2000);
+const dueDateSchema = z.string().regex(/^\d{4}-\d{2}-\d{2}$/);
+const projectNameSchema = z.string().min(1).max(80);
+export const commentBodySchema = z.string().min(1).max(5000);
 export const commentSegmentSchema = z.discriminatedUnion("type", [
   z.object({ type: z.literal("text"), text: z.string() }),
   z.object({
@@ -32,13 +32,13 @@ export const commentSegmentSchema = z.discriminatedUnion("type", [
     subject: z.string().min(1),
     label: z.string().min(1).max(100),
   }),
-])
+]);
 
 const organizationConfirmation = z.object({
   organizationId: z.string().min(1),
   organizationSlug: z.string().min(1).max(64),
   confirm: z.literal(true),
-})
+});
 
 export const schemas = {
   daily_brief: z.object({
@@ -177,7 +177,7 @@ export const schemas = {
     duration: sprintDurationSchema.optional(),
   }),
   end_sprint: z.object({ confirm: z.literal(true) }),
-}
+};
 
 export const outputSchemas = {
   daily_brief: z.object({
@@ -231,7 +231,7 @@ export const outputSchemas = {
         name: z.string(),
         role: z.string(),
         active: z.boolean(),
-      })
+      }),
     ),
   }),
   switch_workspace: z.object({
@@ -328,4 +328,4 @@ export const outputSchemas = {
   update_sprint_duration: z.object({ duration: sprintDurationSchema }),
   start_sprint: z.object({ sprintId: z.string(), started: z.boolean() }),
   end_sprint: z.object({ jobId: z.string(), started: z.boolean() }),
-}
+};

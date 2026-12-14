@@ -1,30 +1,28 @@
-import { Search } from "vadivam-react"
-import { useMemo, useState } from "react"
+import { Search } from "vadivam-react";
+import { useMemo, useState } from "react";
 
 import {
   getProjectIconLabel,
   PROJECT_ICON_NAMES,
   ProjectIcon,
   type ProjectIconName,
-} from "@/lib/project-icons"
-import { cn } from "@/lib/utils"
+} from "@/lib/project-icons";
+import { cn } from "@/lib/utils";
 
 type IconPickerProps = {
-  value: ProjectIconName
-  onChange: (icon: ProjectIconName) => void
-  disabled?: boolean
-}
+  value: ProjectIconName;
+  onChange: (icon: ProjectIconName) => void;
+  disabled?: boolean;
+};
 
 export function IconPicker({ value, onChange, disabled }: IconPickerProps) {
-  const [query, setQuery] = useState("")
+  const [query, setQuery] = useState("");
 
   const matches = useMemo(() => {
-    const q = query.trim().toLowerCase()
-    if (!q) return PROJECT_ICON_NAMES
-    return PROJECT_ICON_NAMES.filter((name) =>
-      getProjectIconLabel(name).includes(q)
-    )
-  }, [query])
+    const q = query.trim().toLowerCase();
+    if (!q) return PROJECT_ICON_NAMES;
+    return PROJECT_ICON_NAMES.filter((name) => getProjectIconLabel(name).includes(q));
+  }, [query]);
 
   return (
     <div className="grid gap-2">
@@ -47,7 +45,7 @@ export function IconPicker({ value, onChange, disabled }: IconPickerProps) {
           role="radiogroup"
         >
           {matches.map((name) => {
-            const selected = value === name
+            const selected = value === name;
             return (
               <button
                 aria-checked={selected}
@@ -55,7 +53,7 @@ export function IconPicker({ value, onChange, disabled }: IconPickerProps) {
                 className={cn(
                   "grid size-9 place-items-center rounded-xl border border-transparent text-muted-foreground transition-colors outline-none hover:bg-background hover:text-foreground focus-visible:ring-3 focus-visible:ring-ring/30 disabled:pointer-events-none disabled:opacity-50",
                   selected &&
-                    "border-primary bg-primary/10 text-primary hover:bg-primary/10 hover:text-primary"
+                    "border-primary bg-primary/10 text-primary hover:bg-primary/10 hover:text-primary",
                 )}
                 disabled={disabled}
                 key={name}
@@ -66,7 +64,7 @@ export function IconPicker({ value, onChange, disabled }: IconPickerProps) {
               >
                 <ProjectIcon className="size-4" name={name} />
               </button>
-            )
+            );
           })}
         </div>
       ) : (
@@ -75,5 +73,5 @@ export function IconPicker({ value, onChange, disabled }: IconPickerProps) {
         </p>
       )}
     </div>
-  )
+  );
 }

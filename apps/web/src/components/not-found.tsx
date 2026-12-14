@@ -1,4 +1,4 @@
-import { SITE_URL } from "@/lib/layout.shared"
+import { SITE_URL } from "@/lib/layout.shared";
 
 const recoveryTargets = [
   { href: "/", label: "Home", description: "overview and getting started" },
@@ -26,7 +26,7 @@ const recoveryTargets = [
     description: "full documentation dump",
   },
   { href: "/robots.txt", label: "robots.txt", agentLabel: "Robots" },
-] as const
+] as const;
 
 const agentRecoveryText = `# 404 — Not Found (${new URL(SITE_URL).host})
 
@@ -36,22 +36,19 @@ Try:
 ${recoveryTargets
   .map(
     ({ href, label, ...target }) =>
-      `- ${"agentLabel" in target ? target.agentLabel : label}: ${SITE_URL}${href}`
+      `- ${"agentLabel" in target ? target.agentLabel : label}: ${SITE_URL}${href}`,
   )
   .join("\n")}
-`
+`;
 
 export function NotFound() {
   return (
     <main className="mx-auto flex min-h-svh max-w-2xl flex-col justify-center gap-6 p-6 text-sm">
       <div>
-        <h1 className="text-2xl font-semibold tracking-tight">
-          404 — Page not found
-        </h1>
+        <h1 className="text-2xl font-semibold tracking-tight">404 — Page not found</h1>
         <p className="mt-2 leading-6 text-muted-foreground">
-          That page does not exist. You may have followed an outdated link or
-          mistyped a URL. The site map and agent index below will get you back
-          on track.
+          That page does not exist. You may have followed an outdated link or mistyped a URL. The
+          site map and agent index below will get you back on track.
         </p>
       </div>
 
@@ -87,5 +84,5 @@ export function NotFound() {
         .
       </p>
     </main>
-  )
+  );
 }

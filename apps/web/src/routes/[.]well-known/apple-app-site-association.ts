@@ -1,4 +1,4 @@
-import { createFileRoute } from "@tanstack/react-router"
+import { createFileRoute } from "@tanstack/react-router";
 
 // Universal Links for the native Apple app (apps/apple). Workspace URLs under
 // /w open in the app when it is installed. Apple's CDN fetches this file, so it
@@ -15,12 +15,10 @@ function GET() {
         ],
       },
     },
-    { headers: { "cache-control": "public, max-age=3600" } }
-  )
+    { headers: { "cache-control": "public, max-age=3600" } },
+  );
 }
 
-export const Route = createFileRoute("/.well-known/apple-app-site-association")(
-  {
-    server: { handlers: { GET } },
-  }
-)
+export const Route = createFileRoute("/.well-known/apple-app-site-association")({
+  server: { handlers: { GET } },
+});

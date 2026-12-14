@@ -1,6 +1,6 @@
-import { createFileRoute } from "@tanstack/react-router"
+import { createFileRoute } from "@tanstack/react-router";
 
-import { getDocsPageSource, textResponse } from "@/lib/docs-text"
+import { getDocsPageSource, textResponse } from "@/lib/docs-text";
 
 export const Route = createFileRoute("/docs.md")({
   server: {
@@ -8,4 +8,4 @@ export const Route = createFileRoute("/docs.md")({
       GET: () => textResponse(getDocsPageSource(""), "text/markdown"),
     },
   },
-})
+});

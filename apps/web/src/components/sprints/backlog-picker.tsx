@@ -1,49 +1,46 @@
-import { useMutation } from "convex/react"
-import { useQuery } from "@/lib/query"
-import { Search } from "vadivam-react"
-import { useMemo, useState } from "react"
+import { useMutation } from "convex/react";
+import { useQuery } from "@/lib/query";
+import { Search } from "vadivam-react";
+import { useMemo, useState } from "react";
 
-import { api } from "@neram/convex/api"
-import type { Id } from "@neram/convex/data-model"
-import { Badge } from "@/components/ui/badge"
-import { Button } from "@/components/ui/button"
-import { Checkbox } from "@/components/ui/checkbox"
-import { Input } from "@/components/ui/input"
-import { groupBacklogTasks } from "@/lib/sprint-planning"
+import { api } from "@neram/convex/api";
+import type { Id } from "@neram/convex/data-model";
+import { Badge } from "@/components/ui/badge";
+import { Button } from "@/components/ui/button";
+import { Checkbox } from "@/components/ui/checkbox";
+import { Input } from "@/components/ui/input";
+import { groupBacklogTasks } from "@/lib/sprint-planning";
 
-import { InfoHint, Loading, runToast } from "./shared"
+import { InfoHint, Loading, runToast } from "./shared";
 
 const BACKLOG_HINT =
-  "Unfinished tasks outside the active Sprint. Select any to add them to this Sprint."
+  "Unfinished tasks outside the active Sprint. Select any to add them to this Sprint.";
 
 export function BacklogPicker() {
-  const backlog = useQuery(api.sprints.backlog)
-  const plan = useMutation(api.sprints.plan)
-  const [query, setQuery] = useState("")
-  const [selected, setSelected] = useState<Set<Id<"tasks">>>(() => new Set())
-  const grouped = useMemo(
-    () => groupBacklogTasks(backlog ?? [], query),
-    [backlog, query]
-  )
-  if (backlog === undefined) return <Loading />
+  const backlog = useQuery(api.sprints.backlog);
+  const plan = useMutation(api.sprints.plan);
+  const [query, setQuery] = useState("");
+  const [selected, setSelected] = useState<Set<Id<"tasks">>>(() => new Set());
+  const grouped = useMemo(() => groupBacklogTasks(backlog ?? [], query), [backlog, query]);
+  if (backlog === undefined) return <Loading />;
 
   function submit() {
-    const taskIds = [...selected]
-    if (taskIds.length === 0) return
+    const taskIds = [...selected];
+    if (taskIds.length === 0) return;
     runToast(plan({ taskIds }), {
       success: `Added ${taskIds.length} task${taskIds.length === 1 ? "" : "s"} to this Sprint.`,
       error: "Could not plan those tasks.",
-    })
-    setSelected(new Set())
+    });
+    setSelected(new Set());
   }
 
   function toggle(taskId: Id<"tasks">, checked: boolean) {
     setSelected((current) => {
-      const next = new Set(current)
-      if (checked) next.add(taskId)
-      else next.delete(taskId)
-      return next
-    })
+      const next = new Set(current);
+      if (checked) next.add(taskId);
+      else next.delete(taskId);
+      return next;
+    });
   }
 
   return (
@@ -72,9 +69,7 @@ export function BacklogPicker() {
       ) : (
         grouped.map(([project, tasks]) => (
           <section className="grid gap-1" key={project}>
-            <h2 className="px-2 text-xs font-medium text-muted-foreground">
-              {project}
-            </h2>
+            <h2 className="px-2 text-xs font-medium text-muted-foreground">{project}</h2>
             {tasks.map((task) => (
               <label
                 className="flex cursor-pointer items-center gap-3 rounded-md border px-3 py-2 hover:bg-muted/50"
@@ -82,13 +77,9 @@ export function BacklogPicker() {
               >
                 <Checkbox
                   checked={selected.has(task._id)}
-                  onCheckedChange={(checked) =>
-                    toggle(task._id, checked === true)
-                  }
+                  onCheckedChange={(checked) => toggle(task._id, checked === true)}
                 />
-                <span className="min-w-0 flex-1 truncate text-sm">
-                  {task.title}
-                </span>
+                <span className="min-w-0 flex-1 truncate text-sm">{task.title}</span>
                 <Badge variant="secondary">{task.status}</Badge>
               </label>
             ))}
@@ -96,5 +87,5 @@ export function BacklogPicker() {
         ))
       )}
     </div>
-  )
+  );
 }

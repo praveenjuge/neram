@@ -1,13 +1,13 @@
-import { cronJobs } from "convex/server"
+import { cronJobs } from "convex/server";
 
-import { internal } from "./_generated/api"
+import { internal } from "./_generated/api";
 
-const crons = cronJobs()
+const crons = cronJobs();
 
 crons.interval(
   "repair interrupted Sprint rollovers",
   { minutes: 5 },
-  internal.sprintRollover.repair
-)
+  internal.sprintRollover.repair,
+);
 
-export default crons
+export default crons;

@@ -1,8 +1,8 @@
-import { Link } from "@tanstack/react-router"
+import { Link } from "@tanstack/react-router";
 
-import { LogoMark } from "@/components/logo"
+import { LogoMark } from "@/components/logo";
 
-const linkClass = "transition hover:text-foreground"
+const linkClass = "transition hover:text-foreground";
 
 export function SiteFooter() {
   return (
@@ -25,24 +25,14 @@ export function SiteFooter() {
           >
             GitHub
           </a>
-          <Link
-            className={linkClass}
-            params={{ _splat: "privacy" }}
-            preload={false}
-            to="/docs/$"
-          >
+          <Link className={linkClass} params={{ _splat: "privacy" }} preload={false} to="/docs/$">
             Privacy
           </Link>
-          <Link
-            className={linkClass}
-            params={{ _splat: "terms" }}
-            preload={false}
-            to="/docs/$"
-          >
+          <Link className={linkClass} params={{ _splat: "terms" }} preload={false} to="/docs/$">
             Terms
           </Link>
         </nav>
       </div>
     </footer>
-  )
+  );
 }

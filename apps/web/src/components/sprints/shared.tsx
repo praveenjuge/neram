@@ -1,40 +1,33 @@
-import { useMutation } from "convex/react"
-import type { FunctionReturnType } from "convex/server"
-import { Info, Undo2 } from "vadivam-react"
-import { toast } from "sonner"
-import { formatDate, formatMonthDay } from "@/lib/dates"
+import { useMutation } from "convex/react";
+import type { FunctionReturnType } from "convex/server";
+import { Info, Undo2 } from "vadivam-react";
+import { toast } from "sonner";
+import { formatDate, formatMonthDay } from "@/lib/dates";
 
-import { api } from "@neram/convex/api"
-import { Button } from "@/components/ui/button"
-import { Spinner } from "@/components/ui/spinner"
-import {
-  Tooltip,
-  TooltipContent,
-  TooltipTrigger,
-} from "@/components/ui/tooltip"
-import { messageFromError } from "@/lib/errors"
+import { api } from "@neram/convex/api";
+import { Button } from "@/components/ui/button";
+import { Spinner } from "@/components/ui/spinner";
+import { Tooltip, TooltipContent, TooltipTrigger } from "@/components/ui/tooltip";
+import { messageFromError } from "@/lib/errors";
 
 export type SprintTask = NonNullable<
   FunctionReturnType<typeof api.sprints.current>
->["tasks"][number]
+>["tasks"][number];
 
 /**
  * Run a mutation and surface the outcome as a toast. Centralizes the
  * success/`messageFromError` pattern that used to be copy-pasted per action.
  */
-export function runToast(
-  promise: Promise<unknown>,
-  messages: { success: string; error: string }
-) {
+export function runToast(promise: Promise<unknown>, messages: { success: string; error: string }) {
   void promise
     .then(() => toast.success(messages.success))
-    .catch((error) => toast.error(messageFromError(error, messages.error)))
+    .catch((error) => toast.error(messageFromError(error, messages.error)));
 }
 
 export function dateRange(startsAt: number, endsAt?: number) {
   return endsAt
     ? `${formatMonthDay(startsAt)} – ${formatDate(endsAt)}`
-    : `Started ${formatDate(startsAt)}`
+    : `Started ${formatDate(startsAt)}`;
 }
 
 export function Loading() {
@@ -42,7 +35,7 @@ export function Loading() {
     <div className="grid min-h-[40vh] place-items-center">
       <Spinner className="size-6 text-muted-foreground" />
     </div>
-  )
+  );
 }
 
 /** Small info icon that reveals an explanatory tooltip on hover/focus. */
@@ -58,15 +51,11 @@ export function InfoHint({ text }: { text: string }) {
       </TooltipTrigger>
       <TooltipContent>{text}</TooltipContent>
     </Tooltip>
-  )
+  );
 }
 
-export function RemoveTaskButton({
-  task,
-}: {
-  task: Pick<SprintTask, "_id" | "title">
-}) {
-  const remove = useMutation(api.sprints.remove)
+export function RemoveTaskButton({ task }: { task: Pick<SprintTask, "_id" | "title"> }) {
+  const remove = useMutation(api.sprints.remove);
   return (
     <Tooltip>
       <TooltipTrigger asChild>
@@ -86,5 +75,5 @@ export function RemoveTaskButton({
       </TooltipTrigger>
       <TooltipContent>Return to Backlog</TooltipContent>
     </Tooltip>
-  )
+  );
 }

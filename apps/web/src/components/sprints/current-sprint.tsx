@@ -1,21 +1,18 @@
-import { useMutation } from "convex/react"
-import { useQuery } from "@/lib/query"
-import { ListPlus } from "vadivam-react"
-import { useState } from "react"
-import { toast } from "sonner"
-import { calendarDaysBetween } from "@/lib/dates"
+import { useMutation } from "convex/react";
+import { useQuery } from "@/lib/query";
+import { ListPlus } from "vadivam-react";
+import { useState } from "react";
+import { toast } from "sonner";
+import { calendarDaysBetween } from "@/lib/dates";
 
-import { api } from "@neram/convex/api"
-import { boardOrder } from "@/components/project-board/board-shared"
-import { moveTaskAnywhereOptimistic } from "@/lib/optimistic"
-import type { Id } from "@neram/convex/data-model"
-import {
-  positionFor,
-  type Status,
-} from "@/components/project-board/board-shared"
-import { KanbanBoard } from "@/components/project-board/kanban-board"
-import { TaskDialog } from "@/components/project-board/task-dialog"
-import { Button } from "@/components/ui/button"
+import { api } from "@neram/convex/api";
+import { boardOrder } from "@/components/project-board/board-shared";
+import { moveTaskAnywhereOptimistic } from "@/lib/optimistic";
+import type { Id } from "@neram/convex/data-model";
+import { positionFor, type Status } from "@/components/project-board/board-shared";
+import { KanbanBoard } from "@/components/project-board/kanban-board";
+import { TaskDialog } from "@/components/project-board/task-dialog";
+import { Button } from "@/components/ui/button";
 import {
   Dialog,
   DialogClose,
@@ -24,7 +21,7 @@ import {
   DialogFooter,
   DialogHeader,
   DialogTitle,
-} from "@/components/ui/dialog"
+} from "@/components/ui/dialog";
 import {
   Sheet,
   SheetContent,
@@ -32,51 +29,43 @@ import {
   SheetHeader,
   SheetTitle,
   SheetTrigger,
-} from "@/components/ui/sheet"
-import { messageFromError } from "@/lib/errors"
+} from "@/components/ui/sheet";
+import { messageFromError } from "@/lib/errors";
 
-import { BacklogPicker } from "./backlog-picker"
-import { GoalEditor } from "./goal-editor"
-import { dateRange, Loading, RemoveTaskButton, runToast } from "./shared"
-import { StartSprintDialog } from "./start-sprint-dialog"
+import { BacklogPicker } from "./backlog-picker";
+import { GoalEditor } from "./goal-editor";
+import { dateRange, Loading, RemoveTaskButton, runToast } from "./shared";
+import { StartSprintDialog } from "./start-sprint-dialog";
 
 export function CurrentSprint() {
-  const current = useQuery(api.sprints.current)
-  const moveTask = useMutation(api.tasks.move).withOptimisticUpdate(
-    moveTaskAnywhereOptimistic
-  )
-  const [openTaskId, setOpenTaskId] = useState<Id<"tasks"> | null>(null)
+  const current = useQuery(api.sprints.current);
+  const moveTask = useMutation(api.tasks.move).withOptimisticUpdate(moveTaskAnywhereOptimistic);
+  const [openTaskId, setOpenTaskId] = useState<Id<"tasks"> | null>(null);
 
-  if (current === undefined) return <Loading />
-  if (current === null) return <EmptySprint />
+  if (current === undefined) return <Loading />;
+  if (current === null) return <EmptySprint />;
 
-  const sprintView = current
-  const openTasks = sprintView.tasks.filter((task) => task.status !== "done")
-  const completed = sprintView.tasks.length - openTasks.length
+  const sprintView = current;
+  const openTasks = sprintView.tasks.filter((task) => task.status !== "done");
+  const completed = sprintView.tasks.length - openTasks.length;
   const progress = sprintView.tasks.length
     ? Math.round((completed / sprintView.tasks.length) * 100)
-    : 0
+    : 0;
 
-  async function handleDrop(
-    taskId: Id<"tasks">,
-    status: Status,
-    insertIndex: number
-  ) {
-    const moving = sprintView.tasks.find((task) => task._id === taskId)
-    if (!moving) return
+  async function handleDrop(taskId: Id<"tasks">, status: Status, insertIndex: number) {
+    const moving = sprintView.tasks.find((task) => task._id === taskId);
+    if (!moving) return;
     const destination = sprintView.tasks
-      .filter(
-        (task) => task.status === status && task.projectId === moving.projectId
-      )
-      .sort((a, b) => a.position - b.position)
+      .filter((task) => task.status === status && task.projectId === moving.projectId)
+      .sort((a, b) => a.position - b.position);
     try {
       await moveTask({
         taskId,
         status,
         position: positionFor(destination, insertIndex, taskId),
-      })
+      });
     } catch (error) {
-      toast.error(messageFromError(error, "Could not move the task."))
+      toast.error(messageFromError(error, "Could not move the task."));
     }
   }
 
@@ -143,24 +132,22 @@ export function CurrentSprint() {
         taskId={openTaskId}
       />
     </div>
-  )
+  );
 }
 
 function EmptySprint() {
   return (
     <div className="grid min-h-[55vh] place-items-center rounded-xl border border-dashed p-8 text-center">
       <div className="grid max-w-sm justify-items-center gap-3">
-        <h2 className="font-heading text-xl font-medium">
-          Choose what matters now
-        </h2>
+        <h2 className="font-heading text-xl font-medium">Choose what matters now</h2>
         <p className="text-sm leading-6 text-muted-foreground">
-          Pick a few tasks to focus on for the next week or two. Your projects
-          work the same with or without a Sprint.
+          Pick a few tasks to focus on for the next week or two. Your projects work the same with or
+          without a Sprint.
         </p>
         <StartSprintDialog trigger={<Button>Start a Sprint</Button>} />
       </div>
     </div>
-  )
+  );
 }
 
 function BacklogSheet() {
@@ -174,16 +161,14 @@ function BacklogSheet() {
       <SheetContent className="w-full gap-0 sm:max-w-xl">
         <SheetHeader>
           <SheetTitle>Add focused work</SheetTitle>
-          <SheetDescription>
-            Choose only the tasks that matter in this Sprint.
-          </SheetDescription>
+          <SheetDescription>Choose only the tasks that matter in this Sprint.</SheetDescription>
         </SheetHeader>
         <div className="overflow-y-auto px-4 pb-6">
           <BacklogPicker />
         </div>
       </SheetContent>
     </Sheet>
-  )
+  );
 }
 
 /** Confirms ending the current Sprint; opened from the Sprint page's menu. */
@@ -192,11 +177,11 @@ export function EndSprintDialog({
   onOpenChange: setOpen,
   unfinished,
 }: {
-  open: boolean
-  onOpenChange: (open: boolean) => void
-  unfinished: number
+  open: boolean;
+  onOpenChange: (open: boolean) => void;
+  unfinished: number;
 }) {
-  const end = useMutation(api.sprints.end)
+  const end = useMutation(api.sprints.end);
 
   return (
     <Dialog onOpenChange={setOpen} open={open}>
@@ -205,8 +190,8 @@ export function EndSprintDialog({
           <DialogTitle>End this Sprint?</DialogTitle>
           <DialogDescription>
             The Sprint will be saved to History. {unfinished} unfinished task
-            {unfinished === 1 ? "" : "s"} will return to Backlog, and the next
-            Sprint will start empty.
+            {unfinished === 1 ? "" : "s"} will return to Backlog, and the next Sprint will start
+            empty.
           </DialogDescription>
         </DialogHeader>
         <DialogFooter>
@@ -218,8 +203,8 @@ export function EndSprintDialog({
               runToast(end({ confirm: true }), {
                 success: "Sprint is closing.",
                 error: "Could not end the Sprint.",
-              })
-              setOpen(false)
+              });
+              setOpen(false);
             }}
           >
             End Sprint
@@ -227,12 +212,12 @@ export function EndSprintDialog({
         </DialogFooter>
       </DialogContent>
     </Dialog>
-  )
+  );
 }
 
 function timeRemaining(endsAt?: number) {
-  if (!endsAt) return "No fixed end date"
-  const days = Math.max(0, calendarDaysBetween(Date.now(), endsAt))
-  if (days === 0) return "Ends today"
-  return `${days} day${days === 1 ? "" : "s"} remaining`
+  if (!endsAt) return "No fixed end date";
+  const days = Math.max(0, calendarDaysBetween(Date.now(), endsAt));
+  if (days === 0) return "Ends today";
+  return `${days} day${days === 1 ? "" : "s"} remaining`;
 }

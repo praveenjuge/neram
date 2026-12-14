@@ -1,8 +1,8 @@
-import { createRouter } from "@tanstack/react-router"
+import { createRouter } from "@tanstack/react-router";
 
-import { NotFound } from "@/components/not-found"
-import { OfflineAwareLoading } from "@/components/offline-aware-loading"
-import { routeTree } from "@/routeTree.gen"
+import { NotFound } from "@/components/not-found";
+import { OfflineAwareLoading } from "@/components/offline-aware-loading";
+import { routeTree } from "@/routeTree.gen";
 
 export function getRouter() {
   return createRouter({
@@ -11,11 +11,11 @@ export function getRouter() {
     defaultPendingComponent: OfflineAwareLoading,
     defaultNotFoundComponent: NotFound,
     scrollRestoration: true,
-  })
+  });
 }
 
 declare module "@tanstack/react-router" {
   interface Register {
-    router: ReturnType<typeof getRouter>
+    router: ReturnType<typeof getRouter>;
   }
 }
