@@ -88,17 +88,25 @@ export function publicTask(taskDoc: Doc<"tasks">, counts: TaskCounts) {
   };
 }
 
+export function publicTaskInProject(
+  taskDoc: Doc<"tasks">,
+  project: Doc<"projects">,
+  counts: TaskCounts,
+) {
+  return {
+    ...publicTask(taskDoc, counts),
+    projectName: project.name,
+    projectIcon: project.icon,
+    projectColor: project.color,
+  };
+}
+
 export async function publicTaskWithProject(
   ctx: QueryCtx | MutationCtx,
   taskDoc: Doc<"tasks">,
   project: Doc<"projects">,
 ) {
-  return {
-    ...publicTask(taskDoc, taskCounts(await taskStats(ctx, taskDoc._id))),
-    projectName: project.name,
-    projectIcon: project.icon,
-    projectColor: project.color,
-  };
+  return publicTaskInProject(taskDoc, project, taskCounts(await taskStats(ctx, taskDoc._id)));
 }
 
 export async function taskStats(ctx: QueryCtx | MutationCtx, taskId: Id<"tasks">) {

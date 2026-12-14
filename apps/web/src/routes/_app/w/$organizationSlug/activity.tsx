@@ -289,7 +289,10 @@ function ActivityPage() {
                     </div>
                   );
                   return (
-                    <li key={item._id}>
+                    <li
+                      className="[contain-intrinsic-size:auto_3.5rem] [content-visibility:auto]"
+                      key={item._id}
+                    >
                       {taskId && item.projectId ? (
                         <Link
                           params={{

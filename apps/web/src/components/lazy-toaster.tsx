@@ -1,16 +1,21 @@
-import { ClientOnly } from "@tanstack/react-router";
-import { lazy, Suspense } from "react";
+import { useEffect, useState } from "react";
 
-const Toaster = lazy(() =>
-  import("@/components/ui/sonner").then((mod) => ({ default: mod.Toaster })),
-);
+import type { Toaster as ToasterComponent } from "@/components/ui/sonner";
 
 export function LazyToaster() {
-  return (
-    <ClientOnly>
-      <Suspense fallback={null}>
-        <Toaster position="bottom-right" />
-      </Suspense>
-    </ClientOnly>
-  );
+  const [Toaster, setToaster] = useState<typeof ToasterComponent | null>(null);
+
+  useEffect(() => {
+    let active = true;
+    void import("@/components/ui/sonner").then((mod) => {
+      if (active) {
+        setToaster(() => mod.Toaster);
+      }
+    });
+    return () => {
+      active = false;
+    };
+  }, []);
+
+  return Toaster ? <Toaster position="bottom-right" /> : null;
 }

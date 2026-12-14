@@ -1,6 +1,12 @@
 import { useAuthActions } from "@convex-dev/auth/react";
-import { createFileRoute, Link, useNavigate } from "@tanstack/react-router";
+import { createFileRoute, Link, redirect, useNavigate } from "@tanstack/react-router";
+import { getFunctionName } from "convex/server";
+import type { FunctionReturnType } from "convex/server";
+import type { Value } from "convex/values";
+import { hasSavedSession } from "@/lib/auth";
 import { useQuery, useQueryWithStatus } from "@/lib/query";
+import { lastWorkspaceHref } from "@/lib/recent";
+import { readSavedQuery, savedQueryKey } from "@/lib/saved-queries";
 import { ChevronRight } from "vadivam-react";
 import { useEffect } from "react";
 
@@ -8,9 +14,36 @@ import { api } from "@neram/convex/api";
 import { AuthCard, AuthSpinner } from "@/components/auth-card";
 import { Protected } from "@/components/app-shell";
 import { CreateWorkspaceForm, WorkspaceMark } from "@/components/create-workspace";
-import { workspaceHref } from "@/lib/workspace";
+
+type Workspace = FunctionReturnType<typeof api.workspaces.listMine>[number];
+
+function isActiveWorkspace(value: Value): value is Workspace {
+  return (
+    typeof value === "object" &&
+    value !== null &&
+    "active" in value &&
+    value.active === true &&
+    "slug" in value &&
+    typeof value.slug === "string"
+  );
+}
+
+function savedActiveWorkspace() {
+  if (!hasSavedSession()) {
+    return undefined;
+  }
+  const key = savedQueryKey("_", getFunctionName(api.workspaces.listMine), {});
+  const saved = readSavedQuery(key);
+  return Array.isArray(saved) ? saved.find(isActiveWorkspace) : undefined;
+}
 
 export const Route = createFileRoute("/_app/w/")({
+  beforeLoad: () => {
+    const active = savedActiveWorkspace();
+    if (active) {
+      throw redirect({ href: lastWorkspaceHref(active.slug), replace: true });
+    }
+  },
   head: () => ({ meta: [{ title: "Workspaces — Neram" }] }),
   component: WorkspacesPage,
 });
@@ -33,7 +66,7 @@ function WorkspacePicker() {
 
   useEffect(() => {
     if (active) {
-      void navigate({ href: workspaceHref(active.slug), replace: true });
+      void navigate({ href: lastWorkspaceHref(active.slug), replace: true });
     }
   }, [active, navigate]);
 

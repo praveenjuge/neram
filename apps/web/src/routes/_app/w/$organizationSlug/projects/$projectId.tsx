@@ -162,6 +162,7 @@ function ProjectPage() {
         tasks={tasks}
       />
       <TaskDialog
+        knownTasks={tasks}
         commentId={commentId}
         onClose={closeTask}
         onNavigate={openTask}

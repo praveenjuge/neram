@@ -39,11 +39,15 @@ import {
   SidebarTrigger,
 } from "@/components/ui/sidebar";
 import { Logo } from "@/components/logo";
+import { WarmUp } from "@/components/warm-up";
 import { ProjectActions } from "@/components/project-actions";
 import { usePrefetch, useProjectPrefetch } from "@/lib/prefetch";
 import { getProjectColorText } from "@/lib/project-colors";
 import { ProjectIcon } from "@/lib/project-icons";
+import { hasSavedSession } from "@/lib/auth";
 import { htmlElementOf } from "@/lib/dom";
+import { isPlaceholderId } from "@/lib/ids";
+import { cn } from "@/lib/utils";
 import { workspaceHref } from "@/lib/workspace";
 
 const NewTaskDialog = lazy(() =>
@@ -71,12 +75,8 @@ function RedirectToSignIn() {
   return <LoadingScreen />;
 }
 
-function hasSavedSession() {
-  try {
-    return Object.keys(localStorage).some((key) => key.startsWith("__convexAuthRefreshToken"));
-  } catch {
-    return false;
-  }
+function hasAuthCallback() {
+  return new URLSearchParams(location.search).has("code");
 }
 
 export function Protected({ children }: { children: ReactNode }) {
@@ -89,7 +89,7 @@ export function Protected({ children }: { children: ReactNode }) {
       </QueriesEnabledContext.Provider>
     );
   }
-  if (isLoading) {
+  if (isLoading && hasAuthCallback()) {
     return <LoadingScreen />;
   }
   return <RedirectToSignIn />;
@@ -106,13 +106,15 @@ function ProjectMenuItem({
 }) {
   const prefetch = useProjectPrefetch();
   return (
-    <SidebarMenuItem>
+    <SidebarMenuItem
+      className={cn(isPlaceholderId(project._id) && "animate-in duration-200 fade-in-0")}
+    >
       <SidebarMenuButton asChild isActive={isActive} tooltip={project.name}>
         <Link
           to="/w/$organizationSlug/projects/$projectId"
           params={{ organizationSlug, projectId: project._id }}
           onFocus={() => prefetch(project._id)}
-          onMouseEnter={() => prefetch(project._id)}
+          onPointerEnter={() => prefetch(project._id)}
         >
           <ProjectIcon className={getProjectColorText(project.color)} name={project.icon} />
           <span>{project.name}</span>
@@ -166,7 +168,7 @@ function AppSidebar() {
                 >
                   <Link
                     onFocus={() => prefetch([[api.tasks.listAll, { assignedToMe: false }]])}
-                    onMouseEnter={() => prefetch([[api.tasks.listAll, { assignedToMe: false }]])}
+                    onPointerEnter={() => prefetch([[api.tasks.listAll, { assignedToMe: false }]])}
                     to="/w/$organizationSlug/tasks"
                     params={{ organizationSlug }}
                   >
@@ -183,7 +185,7 @@ function AppSidebar() {
                 >
                   <Link
                     onFocus={() => prefetch([[api.sprints.current, {}]])}
-                    onMouseEnter={() => prefetch([[api.sprints.current, {}]])}
+                    onPointerEnter={() => prefetch([[api.sprints.current, {}]])}
                     to="/w/$organizationSlug/sprints"
                     params={{ organizationSlug }}
                   >
@@ -363,11 +365,16 @@ function GlobalAddTask() {
   );
 }
 
+function sidebarOpenByDefault() {
+  return !document.cookie.split("; ").includes("sidebar_state=false");
+}
+
 export function AppLayout({ children }: { children: ReactNode }) {
+  const [defaultOpen] = useState(sidebarOpenByDefault);
   return (
-    <SidebarProvider>
+    <SidebarProvider defaultOpen={defaultOpen}>
       <AppSidebar />
-      <SidebarInset>
+      <SidebarInset className="[view-transition-name:page]">
         <div className="flex items-center gap-2 border-b px-3 py-2 md:hidden">
           <SidebarTrigger />
           <Logo />
@@ -375,6 +382,7 @@ export function AppLayout({ children }: { children: ReactNode }) {
         {children}
       </SidebarInset>
       <GlobalAddTask />
+      <WarmUp />
     </SidebarProvider>
   );
 }

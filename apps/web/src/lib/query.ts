@@ -12,55 +12,17 @@ import { getFunctionName } from "convex/server";
 import type { FunctionReference, FunctionReturnType } from "convex/server";
 import { createContext, useContext, useEffect, useMemo } from "react";
 
+import { readSavedQuery, saveQuery, savedQueryKey } from "@/lib/saved-queries";
+
+export { clearSavedQueries, savedQueryKey } from "@/lib/saved-queries";
+
 export const QueriesEnabledContext = createContext(true);
-
-const PREFIX = "neram:q:";
-const MAX_ENTRY = 400_000;
-const GLOBAL_QUERIES = new Set(["workspaces:listMine", "users:me"]);
-
-function storageKey(scope: string, name: string, args: unknown) {
-  const scoped = GLOBAL_QUERIES.has(name) ? "_" : scope;
-  return `${PREFIX}${scoped}:${name}:${JSON.stringify(args ?? {})}`;
-}
 
 function readSaved<Query extends FunctionReference<"query">>(
   key: string,
 ): FunctionReturnType<Query> | undefined {
-  try {
-    const raw = localStorage.getItem(key);
-    if (raw === null) {
-      return undefined;
-    }
-    const saved: unknown = JSON.parse(raw);
-    return saved;
-  } catch {
-    return undefined;
-  }
-}
-
-const pendingWrites = new Map<string, unknown>();
-let flushTimer: ReturnType<typeof setTimeout> | undefined;
-
-function flushWrites() {
-  flushTimer = undefined;
-  for (const [key, value] of pendingWrites) {
-    try {
-      const raw = JSON.stringify(value);
-      if (raw.length > MAX_ENTRY) {
-        localStorage.removeItem(key);
-      } else {
-        localStorage.setItem(key, raw);
-      }
-    } catch {
-      clearSavedQueries();
-    }
-  }
-  pendingWrites.clear();
-}
-
-function saveLater(key: string, value: unknown) {
-  pendingWrites.set(key, value);
-  flushTimer ??= setTimeout(flushWrites, 300);
+  const saved = readSavedQuery(key);
+  return saved;
 }
 
 const marked = new Set<string>();
@@ -71,19 +33,6 @@ function markOnce(name: string) {
   }
   marked.add(name);
   performance.mark(name);
-}
-
-export function clearSavedQueries() {
-  pendingWrites.clear();
-  try {
-    for (const key of Object.keys(localStorage)) {
-      if (key.startsWith(PREFIX)) {
-        localStorage.removeItem(key);
-      }
-    }
-  } catch {
-    // No storage, nothing to clear.
-  }
 }
 
 export function useQueryWithStatus<Query extends FunctionReference<"query">>(
@@ -98,14 +47,11 @@ export function useQueryWithStatus<Query extends FunctionReference<"query">>(
   const live = useCachedQuery(query, ...liveArgs);
   const name = getFunctionName(query);
   const argsKey = skip ? null : JSON.stringify(args[0] ?? {});
-  const key = argsKey === null ? null : storageKey(scope, name, JSON.parse(argsKey));
-  const saved = useMemo(
-    () => (key && typeof window !== "undefined" ? readSaved<Query>(key) : undefined),
-    [key],
-  );
+  const key = argsKey === null ? null : savedQueryKey(scope, name, JSON.parse(argsKey));
+  const saved = useMemo(() => (key ? readSaved<Query>(key) : undefined), [key]);
   useEffect(() => {
     if (key && live !== undefined) {
-      saveLater(key, live);
+      saveQuery(key, live);
     }
   }, [key, live]);
   if (live !== undefined) {

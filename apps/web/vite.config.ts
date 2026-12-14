@@ -2,7 +2,8 @@ import { cloudflare } from "@cloudflare/vite-plugin";
 import tailwindcss from "@tailwindcss/vite";
 import { tanstackStart } from "@tanstack/react-start/plugin/vite";
 import react from "@vitejs/plugin-react";
-import { readdirSync } from "node:fs";
+import { readdirSync, readFileSync } from "node:fs";
+import type { Plugin } from "vite-plus";
 import { defineConfig } from "vite-plus";
 
 const docsSlugs = readdirSync("content/docs")
@@ -26,6 +27,24 @@ function isAppPath(path: string) {
   return appPaths.some((prefix) => pathname === prefix || pathname.startsWith(`${prefix}/`));
 }
 
+function serviceWorker(): Plugin {
+  return {
+    name: "neram-service-worker",
+    applyToEnvironment: (environment) => environment.name === "client",
+    generateBundle(_, bundle) {
+      const precache = Object.keys(bundle)
+        .filter((file) => file.startsWith("assets/") && /\.(?:js|css)$/.test(file))
+        .sort()
+        .map((file) => `/${file}`);
+      const source = readFileSync("service-worker.js", "utf8").replace(
+        "self.__PRECACHE__",
+        JSON.stringify(precache),
+      );
+      this.emitFile({ type: "asset", fileName: "sw.js", source });
+    },
+  };
+}
+
 export default defineConfig(({ mode }) => ({
   // The build stays a package script: it reads VITE_*
   // values that `convex deploy` passes in, and cached tasks get a clean env.
@@ -45,14 +64,24 @@ export default defineConfig(({ mode }) => ({
           cloudflare({ viteEnvironment: { name: "ssr" } }),
           tailwindcss(),
           tanstackStart({
+            // App pages are client-only, so they all share one static shell. It is
+            // rendered at /device because public/_redirects sends the other app
+            // paths to the shell, which does not exist yet during prerender.
+            spa: {
+              enabled: true,
+              maskPath: "/device?code=",
+              prerender: { outputPath: "/_shell", crawlLinks: false },
+            },
             pages: staticPages.map((path) => ({ path })),
             prerender: {
               enabled: true,
               crawlLinks: true,
               failOnError: true,
-              filter: ({ path }) => !isAppPath(path),
+              filter: ({ path, prerender }) =>
+                !isAppPath(path) || prerender?.headers?.["X-TSS_SHELL"] === "true",
             },
           }),
           react({ compiler: true }),
+          serviceWorker(),
         ],
 }));

@@ -5,6 +5,7 @@ import { LazyToaster } from "@/components/lazy-toaster";
 import { OfflineBanner } from "@/components/offline-banner";
 import { ThemeProvider } from "@/components/theme-provider";
 import { SITE_URL } from "@/lib/layout.shared";
+import { BOOT_SCRIPT } from "@/lib/boot-script";
 import appCss from "@/styles/globals.css?url";
 
 export const Route = createRootRoute({
@@ -52,6 +53,7 @@ export const Route = createRootRoute({
       },
       { rel: "apple-touch-icon", href: "/pwa-192.png", sizes: "192x192" },
     ],
+    scripts: [{ children: BOOT_SCRIPT }],
   }),
   shellComponent: RootDocument,
   component: Outlet,

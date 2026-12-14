@@ -20,6 +20,7 @@ import { status } from "./schema";
 import { applyStatusSprintRules, markTaskEntriesRemoved } from "./sprintModel";
 import {
   publicTask,
+  publicTaskInProject,
   publicTaskWithProject,
   taskValidator as task,
   taskCounts,
@@ -121,7 +122,7 @@ export const listAll = query({
     const onlyMine = args.assignedToMe ?? true;
     const projects = await accessibleProjects(ctx);
     const projectsById = new Map(projects.map(({ project }) => [project._id, project]));
-    let rows: Array<{ taskDoc: Doc<"tasks">; project: Doc<"projects"> }>;
+    let results: Array<ReturnType<typeof publicTaskInProject>>;
     if (onlyMine) {
       const mine = await ctx.db
         .query("tasks")
@@ -130,25 +131,30 @@ export const listAll = query({
         )
         .order("desc")
         .take(MAX_TASKS);
-      rows = mine.flatMap((taskDoc) => {
+      const rows = mine.flatMap((taskDoc) => {
         const project = projectsById.get(taskDoc.projectId);
         return project ? [{ taskDoc, project }] : [];
       });
+      results = await Promise.all(
+        rows.map(({ taskDoc, project }) => publicTaskWithProject(ctx, taskDoc, project)),
+      );
     } else {
       const perProject = await Promise.all(
         projects.map(async ({ project }) => {
-          const tasks = await ctx.db
-            .query("tasks")
-            .withIndex("by_project_position", (q) => q.eq("projectId", project._id))
-            .take(MAX_TASKS);
-          return tasks.map((taskDoc) => ({ taskDoc, project }));
+          const [tasks, counts] = await Promise.all([
+            ctx.db
+              .query("tasks")
+              .withIndex("by_project_position", (q) => q.eq("projectId", project._id))
+              .take(MAX_TASKS),
+            projectTaskCounts(ctx, project._id),
+          ]);
+          return tasks.map((taskDoc) =>
+            publicTaskInProject(taskDoc, project, counts.get(taskDoc._id) ?? taskCounts(null)),
+          );
         }),
       );
-      rows = perProject.flat();
+      results = perProject.flat();
     }
-    const results = await Promise.all(
-      rows.map(({ taskDoc, project }) => publicTaskWithProject(ctx, taskDoc, project)),
-    );
     results.sort((a, b) => b.updatedAt - a.updatedAt);
     return results;
   },

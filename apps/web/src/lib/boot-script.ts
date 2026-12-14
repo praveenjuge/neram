@@ -1,0 +1,4 @@
+export const SAVED_QUERIES_DB = "neram";
+export const SAVED_QUERIES_STORE = "queries";
+
+export const BOOT_SCRIPT = `(function(){var p=location.pathname,d=document.documentElement;if(/^\\/w\\//.test(p)){d.setAttribute("data-shell","workspace");if(/(?:^|; )sidebar_state=false/.test(document.cookie))d.setAttribute("data-sidebar-state","collapsed")}if(!/^\\/w(\\/|$)/.test(p))return;window.__neramSaved=new Promise(function(r){try{var q=indexedDB.open("${SAVED_QUERIES_DB}",1);q.onupgradeneeded=function(){q.result.createObjectStore("${SAVED_QUERIES_STORE}")};q.onerror=function(){r([])};q.onsuccess=function(){var t=q.result.transaction("${SAVED_QUERIES_STORE}"),s=t.objectStore("${SAVED_QUERIES_STORE}"),k=s.getAllKeys(),v=s.getAll();t.oncomplete=function(){q.result.close();var e=k.result.map(function(x,i){return[x,v.result[i]]});window.__neramSavedEntries=e;r(e)};t.onerror=function(){r([])}}}catch(e){r([])}})})();`;

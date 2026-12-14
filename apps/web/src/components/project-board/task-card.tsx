@@ -9,6 +9,7 @@ import {
   DropdownMenuTrigger,
 } from "@/components/ui/dropdown-menu";
 import { TaskItem } from "@/components/task-item";
+import { isPlaceholderId } from "@/lib/ids";
 
 import { columns } from "./board-shared";
 import type { BoardTask, Status } from "./board-shared";
@@ -52,6 +53,7 @@ export function TaskCard({
     <div
       className={cn(
         "group/task relative",
+        isPlaceholderId(task._id) && "animate-in duration-200 fade-in-0 slide-in-from-top-1",
         lean && "-m-1 p-1 [contain-intrinsic-size:auto_5rem] [content-visibility:auto]",
       )}
     >

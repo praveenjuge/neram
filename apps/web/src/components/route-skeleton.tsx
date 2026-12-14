@@ -1,5 +1,7 @@
 function Pulse({ className = "" }: { className?: string }) {
-  return <div aria-hidden="true" className={`animate-pulse rounded bg-muted ${className}`} />;
+  return (
+    <div aria-hidden="true" className={`animate-pulse appear-late rounded bg-muted ${className}`} />
+  );
 }
 
 export function DashboardSkeleton() {

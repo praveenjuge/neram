@@ -187,3 +187,54 @@
     @apply border-b px-3 py-2 align-top;
   }
 }
+
+@keyframes appear {
+  from {
+    opacity: 0;
+  }
+}
+
+@utility appear-late {
+  animation: appear 150ms ease-out 300ms both;
+}
+
+.shell-sidebar,
+.shell-content {
+  display: none;
+}
+
+[data-shell="workspace"] .shell-content {
+  display: grid;
+}
+
+@media (min-width: 768px) {
+  [data-shell="workspace"] .shell-sidebar {
+    display: flex;
+  }
+}
+
+[data-sidebar-state="collapsed"] .shell-sidebar {
+  width: 3rem;
+}
+
+::view-transition-old(root),
+::view-transition-new(root) {
+  animation: none;
+}
+
+html:active-view-transition-type(page) {
+  &::view-transition-old(page) {
+    animation: 90ms ease-in both appear reverse;
+  }
+  &::view-transition-new(page) {
+    animation: 120ms ease-out 30ms both appear;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  ::view-transition-group(*),
+  ::view-transition-old(*),
+  ::view-transition-new(*) {
+    animation: none !important;
+  }
+}

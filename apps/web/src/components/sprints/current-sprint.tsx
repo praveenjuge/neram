@@ -124,6 +124,7 @@ export function CurrentSprint() {
         />
       )}
       <TaskDialog
+        knownTasks={sprintView.tasks}
         commentId={null}
         onClose={() => setOpenTaskId(null)}
         onNavigate={setOpenTaskId}

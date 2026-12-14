@@ -11,6 +11,9 @@ export function getRouter() {
     defaultPendingComponent: OfflineAwareLoading,
     defaultNotFoundComponent: NotFound,
     scrollRestoration: true,
+    defaultViewTransition: {
+      types: ({ fromLocation, pathChanged }) => (fromLocation && pathChanged ? ["page"] : false),
+    },
   });
 }
 

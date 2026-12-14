@@ -19,6 +19,7 @@ import { Button } from "@/components/ui/button";
 import { BoardSkeleton } from "@/components/route-skeleton";
 import { dueDateFromToday, parseDueDate, toDueDate } from "@/lib/dates";
 import { TaskItem } from "@/components/task-item";
+import { useTaskPrefetch } from "@/lib/prefetch";
 import { dataFromError, messageFromError } from "@/lib/errors";
 import { moveTaskOptimistic } from "@/lib/optimistic";
 import { cn } from "@/lib/utils";
@@ -351,6 +352,7 @@ function TasksPage() {
         <KanbanBoard onDrop={handleDrop} onOpenTask={openTask} showProject tasks={filteredTasks} />
       )}
       <TaskDialog
+        knownTasks={tasks}
         commentId={null}
         onClose={closeTask}
         onNavigate={openTask}
@@ -406,6 +408,7 @@ function DueDateList({
   onOpenTask: (taskId: Id<"tasks">) => void;
 }) {
   const groups = dueGroups(tasks);
+  const prefetchTask = useTaskPrefetch();
   if (groups.length === 0) {
     return (
       <p className="rounded-lg border border-dashed p-8 text-center text-sm text-muted-foreground">
@@ -430,10 +433,15 @@ function DueDateList({
           </h2>
           <ul className="divide-y rounded-lg border">
             {group.tasks.map((task) => (
-              <li key={task._id}>
+              <li
+                className="[contain-intrinsic-size:auto_3.5rem] [content-visibility:auto]"
+                key={task._id}
+              >
                 <button
                   className="w-full px-3 py-2.5 text-left transition-colors hover:bg-muted/50 focus-visible:bg-muted/50 focus-visible:outline-none"
                   onClick={() => onOpenTask(task._id)}
+                  onFocus={() => prefetchTask(task._id)}
+                  onPointerEnter={() => prefetchTask(task._id)}
                   type="button"
                 >
                   <TaskItem

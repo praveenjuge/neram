@@ -55,6 +55,7 @@ export function TaskDialog({
   onClose,
   onProjectChange,
   siblings,
+  knownTasks,
   onNavigate,
 }: {
   taskId: Id<"tasks"> | null;
@@ -62,6 +63,7 @@ export function TaskDialog({
   onClose: () => void;
   onProjectChange: (projectId: Id<"projects">) => void;
   siblings?: Array<Id<"tasks">>;
+  knownTasks?: ReadonlyArray<TaskDetail>;
   onNavigate?: (taskId: Id<"tasks">) => void;
 }) {
   const index = taskId && siblings ? siblings.indexOf(taskId) : -1;
@@ -128,6 +130,7 @@ export function TaskDialog({
             navigation={navigation}
             onClose={onClose}
             onProjectChange={onProjectChange}
+            seed={knownTasks?.find((task) => task._id === taskId)}
             taskId={taskId}
           />
         ) : null}
@@ -152,18 +155,21 @@ type TaskDetail = NonNullable<FunctionReturnType<typeof api.tasks.get>>;
 
 function TaskView({
   taskId,
+  seed,
   commentId,
   navigation,
   onClose,
   onProjectChange,
 }: {
   taskId: Id<"tasks">;
+  seed: TaskDetail | undefined;
   navigation: ReactNode;
   commentId: Id<"taskComments"> | null;
   onClose: () => void;
   onProjectChange: (projectId: Id<"projects">) => void;
 }) {
-  const task = useQuery(api.tasks.get, { taskId });
+  const live = useQuery(api.tasks.get, { taskId });
+  const task = live === undefined ? seed : live;
   if (task === undefined) {
     return (
       <div className="grid min-h-80 place-items-center">

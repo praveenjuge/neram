@@ -1,0 +1,5 @@
+/sign-in /_shell 200
+/sign-up /_shell 200
+/invite /_shell 200
+/w/* /_shell 200
+/auth/* /_shell 200

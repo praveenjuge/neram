@@ -19,6 +19,14 @@ export function safeRedirect(value: unknown): string {
  * Email links always land on fixed pages, so remember where to go next. The
  * link opens in a new tab of the same browser, so this uses localStorage.
  */
+export function hasSavedSession() {
+  try {
+    return Object.keys(localStorage).some((key) => key.startsWith("__convexAuthRefreshToken"));
+  } catch {
+    return false;
+  }
+}
+
 export function rememberAfterAuth(path: string) {
   try {
     localStorage.setItem(AFTER_AUTH_KEY, safeRedirect(path));
