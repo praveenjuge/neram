@@ -40,9 +40,6 @@ data class ActivityItem(
                 "sprint.started" -> "started Sprint$sprint"
                 "sprint.ended" -> "ended Sprint$sprint"
                 "sprint.duration_changed" -> "updated the default Sprint duration"
-                "sprint.rolled_over" -> "rolled over Sprint$sprint"
-                "sprint.early_closed" -> "closed Sprint$sprint early"
-                "sprint.cadence_changed" -> "updated the Sprint cadence"
                 else -> "made a change"
             }
         }

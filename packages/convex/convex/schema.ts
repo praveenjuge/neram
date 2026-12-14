@@ -45,9 +45,6 @@ export const organizationActivityType = v.union(
   v.literal("sprint.started"),
   v.literal("sprint.ended"),
   v.literal("sprint.duration_changed"),
-  v.literal("sprint.rolled_over"),
-  v.literal("sprint.early_closed"),
-  v.literal("sprint.cadence_changed"),
 );
 
 export const emailCodeKind = v.union(v.literal("email"), v.literal("review"));
@@ -264,14 +261,13 @@ export default defineSchema({
   }).index("by_organization_and_created_at", ["organizationId", "createdAt"]),
 
   users: defineTable({
-    name: v.optional(v.string()),
     email: v.optional(v.string()),
     imageUrl: v.optional(v.string()),
     legacyClerkUserId: v.optional(v.string()),
     lastOrganizationId: v.optional(v.string()),
     createdAt: v.number(),
     updatedAt: v.number(),
-  }).index("by_legacy_clerk_user_id", ["legacyClerkUserId"]),
+  }),
 
   sessionWorkspaces: defineTable({
     sessionId: v.string(),
@@ -302,8 +298,8 @@ export default defineSchema({
     codeHash: v.string(),
     deviceSecretHash: v.optional(v.string()),
     linkCode: v.optional(v.string()),
-    kind: v.optional(emailCodeKind),
-    state: v.optional(emailCodeState),
+    kind: emailCodeKind,
+    state: emailCodeState,
     attempts: v.number(),
     expiresAt: v.number(),
   })
@@ -352,7 +348,6 @@ export default defineSchema({
     targetUserId: v.optional(v.string()),
     cursor: v.optional(v.string()),
     confirmationSlug: v.optional(v.string()),
-    externalDeletion: v.optional(v.boolean()),
     error: v.optional(v.string()),
     createdAt: v.number(),
     updatedAt: v.number(),

@@ -44,9 +44,6 @@ public struct ActivityItem: Codable, Sendable, Hashable, Identifiable {
     case "sprint.started": return "started Sprint\(sprint)"
     case "sprint.ended": return "ended Sprint\(sprint)"
     case "sprint.duration_changed": return "updated the default Sprint duration"
-    case "sprint.rolled_over": return "rolled over Sprint\(sprint)"
-    case "sprint.early_closed": return "closed Sprint\(sprint) early"
-    case "sprint.cadence_changed": return "updated the Sprint cadence"
     default: return "made a change"
     }
   }

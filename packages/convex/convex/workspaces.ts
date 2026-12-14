@@ -12,7 +12,7 @@ import type { Caller } from "./model";
 import { removeMemberAndDeleteEmptyWorkspace } from "./organizations";
 import { organizationRole } from "./schema";
 import { randomToken, sha256 } from "./tokens";
-import { displayName, keysOf, syncEmail, userKey, userKeys } from "./users";
+import { displayName, syncEmail, userKey } from "./users";
 
 const MEMBERSHIP_LIMIT = 100;
 const PENDING_INVITATION_LIMIT = 100;
@@ -56,17 +56,11 @@ async function uniqueSlug(ctx: MutationCtx, name: string) {
   fail("SLUG_UNAVAILABLE", "Try another workspace name.");
 }
 
-async function membershipsOf(ctx: QueryCtx, keys: Array<string>) {
-  const rows = [];
-  for (const key of keys) {
-    rows.push(
-      ...(await ctx.db
-        .query("organizationMembers")
-        .withIndex("by_user", (q) => q.eq("userId", key))
-        .take(MEMBERSHIP_LIMIT)),
-    );
-  }
-  return rows;
+async function membershipsOf(ctx: QueryCtx, userId: string) {
+  return await ctx.db
+    .query("organizationMembers")
+    .withIndex("by_user", (q) => q.eq("userId", userId))
+    .take(MEMBERSHIP_LIMIT);
 }
 
 async function activate(ctx: MutationCtx, who: Caller, organizationId: string) {
@@ -99,7 +93,7 @@ async function addMember(
   role: Doc<"organizationMembers">["role"],
 ) {
   const key = userKey(user);
-  if (await findMembership(ctx, organizationId, userKeys(user))) {
+  if (await findMembership(ctx, organizationId, key)) {
     return;
   }
   const now = Date.now();
@@ -143,7 +137,7 @@ export const listMine = query({
   returns: v.array(workspaceSummary),
   handler: async (ctx) => {
     const who = await caller(ctx);
-    const memberships = await membershipsOf(ctx, who.keys);
+    const memberships = await membershipsOf(ctx, who.userId);
     const workspaces = [];
     for (const membership of memberships) {
       const organization = await ctx.db
@@ -177,7 +171,7 @@ export const setActive = mutation({
     if (
       !organization ||
       organization.state !== "active" ||
-      !(await findMembership(ctx, args.organizationId, who.keys))
+      !(await findMembership(ctx, args.organizationId, who.userId))
     ) {
       fail("NOT_FOUND", "Workspace not found.");
     }
@@ -195,7 +189,7 @@ export const create = mutation({
     if (name.length < 1 || name.length > 80) {
       fail("INVALID_NAME", "Use 1 to 80 characters.");
     }
-    const owned = await membershipsOf(ctx, who.keys);
+    const owned = await membershipsOf(ctx, who.userId);
     if (owned.length >= MEMBERSHIP_LIMIT) {
       fail("LIMIT_REACHED", "You belong to too many workspaces.");
     }
@@ -439,7 +433,7 @@ export const updateRole = mutation({
   handler: async (ctx, args) => {
     const access = await requireOrganizationAdmin(ctx);
     const organizationId = access.organization.organizationId;
-    const membership = await findMembership(ctx, organizationId, await keysOf(ctx, args.userId));
+    const membership = await findMembership(ctx, organizationId, args.userId);
     if (!membership) {
       fail("NOT_FOUND", "Member not found.");
     }
@@ -462,15 +456,14 @@ export const removeMember = mutation({
   returns: v.null(),
   handler: async (ctx, args) => {
     const access = await requireOrganizationAdmin(ctx);
-    const keys = await keysOf(ctx, args.userId);
-    if (keys.some((key) => access.actor.keys.includes(key))) {
+    if (args.userId === access.actor.userId) {
       fail("USE_LEAVE", "Leave the workspace instead.");
     }
     const organizationId = access.organization.organizationId;
-    if (!(await findMembership(ctx, organizationId, keys))) {
+    if (!(await findMembership(ctx, organizationId, args.userId))) {
       fail("NOT_FOUND", "Member not found.");
     }
-    await removeMemberAndDeleteEmptyWorkspace(ctx, organizationId, keys);
+    await removeMemberAndDeleteEmptyWorkspace(ctx, organizationId, args.userId);
     return null;
   },
 });
@@ -490,7 +483,7 @@ export const leave = mutation({
         fail("LAST_ADMIN", "Make someone else an admin before you leave.");
       }
     }
-    await removeMemberAndDeleteEmptyWorkspace(ctx, organizationId, access.actor.keys);
+    await removeMemberAndDeleteEmptyWorkspace(ctx, organizationId, access.actor.userId);
     const { user, sessionId } = await caller(ctx);
     const chosen = await ctx.db
       .query("sessionWorkspaces")

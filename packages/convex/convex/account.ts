@@ -37,15 +37,10 @@ export const deleteAccount = mutation({
     const who = await caller(ctx);
     const { user } = who;
 
-    const memberships = [];
-    for (const key of who.keys) {
-      memberships.push(
-        ...(await ctx.db
-          .query("organizationMembers")
-          .withIndex("by_user", (q) => q.eq("userId", key))
-          .take(500)),
-      );
-    }
+    const memberships = await ctx.db
+      .query("organizationMembers")
+      .withIndex("by_user", (q) => q.eq("userId", who.userId))
+      .take(500);
     for (const membership of memberships) {
       const others = await ctx.db
         .query("organizationMembers")
@@ -53,15 +48,13 @@ export const deleteAccount = mutation({
         .take(2);
       const shared = others.length > 1;
       await handOverAdmin(ctx, membership);
-      await removeMemberAndDeleteEmptyWorkspace(ctx, membership.organizationId, who.keys);
+      await removeMemberAndDeleteEmptyWorkspace(ctx, membership.organizationId, who.userId);
       if (shared) {
-        for (const key of who.keys) {
-          await ctx.scheduler.runAfter(0, internal.account.anonymize, {
-            organizationId: membership.organizationId,
-            userKey: key,
-            phase: "tasks",
-          });
-        }
+        await ctx.scheduler.runAfter(0, internal.account.anonymize, {
+          organizationId: membership.organizationId,
+          userKey: who.userId,
+          phase: "tasks",
+        });
       }
     }
 

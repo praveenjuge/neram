@@ -117,24 +117,19 @@ export const listAll = query({
   },
   returns: v.array(taskWithProjectValidator),
   handler: async (ctx, args) => {
-    const { keys, organizationId } = await actor(ctx);
+    const { userId, organizationId } = await actor(ctx);
     const onlyMine = args.assignedToMe ?? true;
     const projects = await accessibleProjects(ctx);
     const projectsById = new Map(projects.map(({ project }) => [project._id, project]));
     let rows: Array<{ taskDoc: Doc<"tasks">; project: Doc<"projects"> }>;
     if (onlyMine) {
-      const mine = [];
-      for (const key of keys) {
-        mine.push(
-          ...(await ctx.db
-            .query("tasks")
-            .withIndex("by_organization_and_assigneeSubject_and_updatedAt", (q) =>
-              q.eq("organizationId", organizationId).eq("assigneeSubject", key),
-            )
-            .order("desc")
-            .take(MAX_TASKS)),
-        );
-      }
+      const mine = await ctx.db
+        .query("tasks")
+        .withIndex("by_organization_and_assigneeSubject_and_updatedAt", (q) =>
+          q.eq("organizationId", organizationId).eq("assigneeSubject", userId),
+        )
+        .order("desc")
+        .take(MAX_TASKS);
       rows = mine.flatMap((taskDoc) => {
         const project = projectsById.get(taskDoc.projectId);
         return project ? [{ taskDoc, project }] : [];
@@ -287,7 +282,7 @@ export const update = mutation({
       const assignee = await resolveAssignee(ctx, project, args.assigneeSubject);
       patch.assigneeSubject = assignee.subject;
       patch.assigneeName = assignee.name;
-      if (!current.assigneeSubject || !assignee.keys.includes(current.assigneeSubject)) {
+      if (current.assigneeSubject !== assignee.subject) {
         newlyAssigned = assignee;
       }
     }

@@ -3,7 +3,7 @@ import { expect, test } from "vite-plus/test";
 
 import { api, internal } from "./_generated/api";
 import type { Doc } from "./_generated/dataModel";
-import { addMember, addWorkspace, signInAs, testConvex } from "../test-utils/organization";
+import { addWorkspace, signInAs, testConvex } from "../test-utils/organization";
 import type { TestConvex } from "../test-utils/organization";
 
 const modules = import.meta.glob("./**/*.ts");
@@ -28,21 +28,15 @@ async function setup() {
     slug: "acme",
     name: "Acme",
   });
-  for (const member of [
-    { userId: "user_admin", role: "org:admin" as const, displayName: "Ada" },
-    { userId: "user_member", role: "org:member" as const, displayName: "Bob" },
-  ]) {
-    await addMember(t, { organizationId: "org_acme", ...member });
-  }
   const admin = await signInAs(t, {
-    key: "user_admin",
     email: "ada@example.com",
     organizationId: "org_acme",
+    role: "org:admin",
   });
   const member = await signInAs(t, {
-    key: "user_member",
     email: "bob@example.com",
     organizationId: "org_acme",
+    role: "org:member",
   });
   return { t, admin, member };
 }
@@ -136,42 +130,35 @@ test("projected members paginate beyond 500 without truncation", async () => {
 });
 
 test("member removal unassigns open work and preserves completed attribution", async () => {
-  const { t, admin } = await setup();
+  const { t, admin, member } = await setup();
   const projectId = await admin.mutation(api.projects.create, {
     name: "Product",
   });
   const openTask = await admin.mutation(api.tasks.create, {
     projectId,
     title: "Open",
-    assigneeSubject: "user_member",
+    assigneeSubject: member.userId,
   });
   const completedTask = await admin.mutation(api.tasks.create, {
     projectId,
     title: "Completed",
-    assigneeSubject: "user_member",
+    assigneeSubject: member.userId,
   });
   await admin.mutation(api.tasks.move, {
     taskId: completedTask,
     status: "done",
   });
 
-  await admin.mutation(api.workspaces.removeMember, { userId: "user_member" });
+  await admin.mutation(api.workspaces.removeMember, { userId: member.userId });
   const job = await runningJob(t, "member_cleanup");
   expect(job).not.toBeNull();
   await t.mutation(internal.organizationJobs.cleanupMember, { jobId: job!._id });
 
-  const memberId = await t.run(async (ctx) => {
-    const user = await ctx.db
-      .query("users")
-      .withIndex("by_legacy_clerk_user_id", (q) => q.eq("legacyClerkUserId", "user_member"))
-      .unique();
-    return user?._id;
-  });
   const tasks = await admin.query(api.tasks.list, { projectId });
   expect(tasks.find((task) => task._id === openTask)).not.toHaveProperty("assigneeSubject");
   expect(tasks.find((task) => task._id === completedTask)).toMatchObject({
-    assigneeSubject: memberId,
-    assigneeName: "Bob",
+    assigneeSubject: member.userId,
+    assigneeName: "bob@example.com",
   });
 });
 
@@ -229,25 +216,4 @@ test("the last member to leave starts workspace deletion", async () => {
   });
   await drainDeletion(t);
   expect(await t.run(async (ctx) => await ctx.db.query("organizations").take(10))).toEqual([]);
-});
-
-test("a deletion that was waiting on Clerk finishes", async () => {
-  const { t } = await setup();
-  const jobId = await t.run(async (ctx) => {
-    const now = Date.now();
-    return await ctx.db.insert("organizationJobs", {
-      organizationId: "org_acme",
-      kind: "workspace_deletion",
-      status: "running",
-      phase: "clerk",
-      createdAt: now,
-      updatedAt: now,
-    });
-  });
-  await t.mutation(internal.organizationJobs.purgeWorkspace, { jobId });
-  const state = await t.run(async (ctx) => ({
-    organizations: await ctx.db.query("organizations").take(10),
-    jobs: await ctx.db.query("organizationJobs").take(10),
-  }));
-  expect(state).toEqual({ organizations: [], jobs: [] });
 });

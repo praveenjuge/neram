@@ -2,12 +2,11 @@ import { ConvexError } from "convex/values";
 
 import type { Doc, Id } from "./_generated/dataModel";
 import type { MutationCtx, QueryCtx } from "./_generated/server";
-import { canonicalKey, currentUser, displayName, keysOf, userKey, userKeys } from "./users";
+import { currentUser, displayName, userKey } from "./users";
 
 export type Actor = {
   subject: string;
   userId: string;
-  keys: Array<string>;
   name: string;
   email?: string;
   organizationId: string;
@@ -29,7 +28,6 @@ function organizationRequired(): never {
 
 export type Caller = {
   userId: string;
-  keys: Array<string>;
   name: string;
   email?: string;
   organizationId?: string;
@@ -49,7 +47,6 @@ export async function caller(ctx: QueryCtx | MutationCtx): Promise<Caller> {
     .unique();
   return {
     userId: userKey(user),
-    keys: userKeys(user),
     name: displayName(user),
     email: user.email,
     organizationId: chosen?.organizationId ?? user.lastOrganizationId,
@@ -66,7 +63,6 @@ export async function actor(ctx: QueryCtx | MutationCtx): Promise<Actor> {
   return {
     subject: who.userId,
     userId: who.userId,
-    keys: who.keys,
     name: who.name,
     email: who.email,
     organizationId: who.organizationId,
@@ -76,20 +72,14 @@ export async function actor(ctx: QueryCtx | MutationCtx): Promise<Actor> {
 export async function findMembership(
   ctx: QueryCtx | MutationCtx,
   organizationId: string,
-  keys: Array<string>,
+  userId: string,
 ) {
-  for (const key of keys) {
-    const membership = await ctx.db
-      .query("organizationMembers")
-      .withIndex("by_organization_and_user", (q) =>
-        q.eq("organizationId", organizationId).eq("userId", key),
-      )
-      .unique();
-    if (membership) {
-      return membership;
-    }
-  }
-  return null;
+  return await ctx.db
+    .query("organizationMembers")
+    .withIndex("by_organization_and_user", (q) =>
+      q.eq("organizationId", organizationId).eq("userId", userId),
+    )
+    .unique();
 }
 
 export async function requireSignedInToWorkspace(ctx: QueryCtx | MutationCtx): Promise<void> {
@@ -119,7 +109,7 @@ export async function requireOrganization(
           : "Workspace not found.",
     });
   }
-  const membership = await findMembership(ctx, a.organizationId, a.keys);
+  const membership = await findMembership(ctx, a.organizationId, a.userId);
   if (!membership) {
     throw new ConvexError({
       code: "FORBIDDEN",
@@ -148,9 +138,8 @@ export async function resolveAssignee(
   ctx: QueryCtx | MutationCtx,
   project: Doc<"projects">,
   assigneeSubject: string,
-): Promise<{ subject: string; keys: Array<string>; name: string }> {
-  const keys = await keysOf(ctx, assigneeSubject);
-  const membership = await findMembership(ctx, project.organizationId, keys);
+): Promise<{ subject: string; name: string }> {
+  const membership = await findMembership(ctx, project.organizationId, assigneeSubject);
   if (!membership) {
     throw new ConvexError({
       code: "INVALID_ASSIGNEE",
@@ -158,9 +147,8 @@ export async function resolveAssignee(
     });
   }
   return {
-    subject: await canonicalKey(ctx, membership.userId),
-    keys,
-    name: membership.email ?? membership.displayName,
+    subject: membership.userId,
+    name: membership.displayName,
   };
 }
 

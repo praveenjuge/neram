@@ -1,60 +1,33 @@
 /// <reference types="vite/client" />
 import { expect, test } from "vite-plus/test";
 
-import { addMember, addWorkspace, signInAs, testConvex } from "../test-utils/organization";
-import type { TestConvex } from "../test-utils/organization";
+import { addWorkspace, signInAs, testConvex } from "../test-utils/organization";
 import { api, internal } from "./_generated/api";
 import type { Id } from "./_generated/dataModel";
 
 const modules = import.meta.glob("./**/*.ts");
 const page = { paginationOpts: { numItems: 100, cursor: null } };
 
-async function addOrganization(
-  t: TestConvex,
-  organizationId: string,
-  slug: string,
-  users: Array<{
-    userId: string;
-    role: "org:admin" | "org:member";
-    name: string;
-  }>,
-) {
-  await addWorkspace(t, { organizationId, slug, name: `${slug} Workspace` });
-  for (const user of users) {
-    await addMember(t, {
-      organizationId,
-      userId: user.userId,
-      role: user.role,
-      displayName: user.name,
-    });
-  }
-}
-
 async function setup() {
   const t = testConvex(modules);
-  await addOrganization(t, "org_alpha", "alpha", [
-    { userId: "user_alice", role: "org:admin", name: "Alice" },
-    { userId: "user_bob", role: "org:member", name: "Bob" },
-  ]);
-  await addOrganization(t, "org_beta", "beta", [
-    { userId: "user_carol", role: "org:admin", name: "Carol" },
-  ]);
+  await addWorkspace(t, { organizationId: "org_alpha", slug: "alpha", name: "alpha Workspace" });
+  await addWorkspace(t, { organizationId: "org_beta", slug: "beta", name: "beta Workspace" });
   return {
     t,
     alice: await signInAs(t, {
-      key: "user_alice",
       email: "alice@example.com",
       organizationId: "org_alpha",
+      role: "org:admin",
     }),
     bob: await signInAs(t, {
-      key: "user_bob",
       email: "bob@example.com",
       organizationId: "org_alpha",
+      role: "org:member",
     }),
     carol: await signInAs(t, {
-      key: "user_carol",
       email: "carol@example.com",
       organizationId: "org_beta",
+      role: "org:admin",
     }),
   };
 }
@@ -233,47 +206,6 @@ test("moving Backlog work to Todo during a Sprint keeps it in Backlog", async ()
   expect(backlogIds).toContain(taskId);
 });
 
-test("a task placed in the Sprint without an entry can still leave it", async () => {
-  const { alice } = await setup();
-  const sprintId = await alice.mutation(api.sprints.start, {});
-  const projectId = await alice.mutation(api.projects.create, {
-    name: "Product",
-  });
-  const taskId = await alice.mutation(api.tasks.create, {
-    projectId,
-    title: "Stranded",
-  });
-  await alice.run(async (ctx) => {
-    await ctx.db.patch(taskId, { currentSprintId: sprintId });
-  });
-
-  await alice.mutation(api.sprints.remove, { taskIds: [taskId] });
-
-  expect((await alice.query(api.sprints.current, {}))?.tasks).toEqual([]);
-  expect((await alice.query(api.sprints.backlog, {})).map((task) => task._id)).toContain(taskId);
-});
-
-test("ending a Sprint returns tasks placed without an entry to Backlog", async () => {
-  const { alice } = await setup();
-  const sprintId = await alice.mutation(api.sprints.start, {});
-  const projectId = await alice.mutation(api.projects.create, {
-    name: "Product",
-  });
-  const taskId = await alice.mutation(api.tasks.create, {
-    projectId,
-    title: "Stranded",
-  });
-  await alice.run(async (ctx) => {
-    await ctx.db.patch(taskId, { currentSprintId: sprintId });
-  });
-
-  await finishClose(alice, await alice.mutation(api.sprints.end, { confirm: true }));
-
-  expect((await alice.query(api.sprints.backlog, {})).map((task) => task._id)).toContain(taskId);
-  const history = await alice.query(api.sprints.history, page);
-  expect(history.page[0]).toMatchObject({ baselineCount: 0 });
-});
-
 test("planning re-links a task whose Sprint entry outlived its placement", async () => {
   const { alice } = await setup();
   await alice.mutation(api.sprints.start, {});
@@ -294,43 +226,6 @@ test("planning re-links a task whose Sprint entry outlived its placement", async
   expect((await alice.query(api.sprints.current, {}))?.tasks.map((task) => task._id)).toEqual([
     taskId,
   ]);
-});
-
-test("ending a Sprint releases more stranded tasks than fit in one batch", async () => {
-  const { alice } = await setup();
-  const sprintId = await alice.mutation(api.sprints.start, {});
-  const projectId = await alice.mutation(api.projects.create, {
-    name: "Product",
-  });
-  const taskIds: Array<Id<"tasks">> = [];
-  for (let index = 0; index < 101; index += 1) {
-    taskIds.push(
-      await alice.mutation(api.tasks.create, {
-        projectId,
-        title: `Stranded ${index}`,
-      }),
-    );
-  }
-  await alice.run(async (ctx) => {
-    for (const taskId of taskIds) {
-      await ctx.db.patch(taskId, { currentSprintId: sprintId });
-    }
-  });
-
-  await finishClose(alice, await alice.mutation(api.sprints.end, { confirm: true }));
-
-  const stillPlaced = await alice.run(async (ctx) => {
-    let count = 0;
-    for (const taskId of taskIds) {
-      if ((await ctx.db.get(taskId))?.currentSprintId !== undefined) {
-        count += 1;
-      }
-    }
-    return count;
-  });
-  expect(stillPlaced).toBe(0);
-  const history = await alice.query(api.sprints.history, page);
-  expect(history.page[0]).toMatchObject({ baselineCount: 0, completedCount: 0 });
 });
 
 test("re-linking an entered task waits while a Sprint closes", async () => {

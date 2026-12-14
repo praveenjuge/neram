@@ -7,7 +7,6 @@ import type { MutationCtx } from "./_generated/server";
 import { findMembership, recordTargetedActivity } from "./model";
 import { mention } from "./schema";
 import { patchTaskStats, requireTaskAccess, taskCounts, taskStats, touchTask } from "./taskModel";
-import { canonicalKey, keysOf } from "./users";
 
 const ROOT_PAGE_SIZE = 20;
 const REPLY_PAGE_SIZE = 10;
@@ -81,13 +80,8 @@ async function validateMentions(
     previousEnd = end;
   }
   const subjects = [...new Set(ordered.map((item) => item.subject))];
-  const canonical = new Map<string, string>();
   for (const subject of subjects) {
-    const membership = await findMembership(
-      ctx,
-      args.project.organizationId,
-      await keysOf(ctx, subject),
-    );
+    const membership = await findMembership(ctx, args.project.organizationId, subject);
     if (!membership) {
       const mention = ordered.find((item) => item.subject === subject);
       throw new ConvexError({
@@ -96,9 +90,8 @@ async function validateMentions(
         subject,
       });
     }
-    canonical.set(subject, await canonicalKey(ctx, membership.userId));
   }
-  return ordered.map((item) => ({ ...item, subject: canonical.get(item.subject) ?? item.subject }));
+  return ordered;
 }
 
 export const list = query({
@@ -219,7 +212,7 @@ async function createComment(
 
   const notified = new Set<string>();
   for (const item of mentions) {
-    if (actor.keys.includes(item.subject) || notified.has(item.subject)) {
+    if (item.subject === actor.userId || notified.has(item.subject)) {
       continue;
     }
     notified.add(item.subject);
@@ -237,11 +230,11 @@ async function createComment(
   if (
     parent &&
     !parent.deletedAt &&
-    !actor.keys.includes(parent.authorSubject) &&
-    !notified.has(await canonicalKey(ctx, parent.authorSubject))
+    parent.authorSubject !== actor.userId &&
+    !notified.has(parent.authorSubject)
   ) {
     await recordTargetedActivity(ctx, {
-      subject: await canonicalKey(ctx, parent.authorSubject),
+      subject: parent.authorSubject,
       project,
       actor,
       type: "comment.replied",
@@ -310,7 +303,7 @@ export const edit = mutation({
         message: "You can't edit a deleted comment.",
       });
     }
-    if (!actor.keys.includes(current.authorSubject)) {
+    if (current.authorSubject !== actor.userId) {
       throw new ConvexError({
         code: "FORBIDDEN_MODERATION",
         message: "Only the author can edit this comment.",
@@ -324,15 +317,11 @@ export const edit = mutation({
     });
     const now = await touchTask(ctx, task);
     await ctx.db.patch(current._id, { body, mentions, updatedAt: now });
-    const previouslyMentioned = new Set(
-      await Promise.all(
-        current.mentions.map(async (item) => await canonicalKey(ctx, item.subject)),
-      ),
-    );
+    const previouslyMentioned = new Set(current.mentions.map((item) => item.subject));
     const notified = new Set<string>();
     for (const item of mentions) {
       if (
-        actor.keys.includes(item.subject) ||
+        item.subject === actor.userId ||
         previouslyMentioned.has(item.subject) ||
         notified.has(item.subject)
       ) {
@@ -366,7 +355,7 @@ export const remove = mutation({
       });
     }
     const { task, actor, isAdmin } = await requireTaskAccess(ctx, current.taskId);
-    if (!actor.keys.includes(current.authorSubject) && !isAdmin) {
+    if (current.authorSubject !== actor.userId && !isAdmin) {
       throw new ConvexError({
         code: "FORBIDDEN_MODERATION",
         message: "Only the author or a workspace admin can delete this comment.",

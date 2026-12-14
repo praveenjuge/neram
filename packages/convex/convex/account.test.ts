@@ -23,7 +23,7 @@ test("deleting an account hands over admin and renames the person in history", a
   const taskId = await alice.mutation(api.tasks.create, {
     projectId,
     title: "Ship",
-    assigneeSubject: "user_alice",
+    assigneeSubject: alice.userId,
   });
   await alice.mutation(api.tasks.move, { taskId, status: "done" });
   const aliceComment = await alice.mutation(api.taskComments.create, {
@@ -37,11 +37,11 @@ test("deleting an account hands over admin and renames the person in history", a
     taskId,
     body,
     mentions: [
-      { start: 5, length: label.length + 1, subject: "user_alice", label },
+      { start: 5, length: label.length + 1, subject: alice.userId, label },
       {
         start: body.indexOf("@bob"),
         length: "@bob@example.com".length,
-        subject: "user_bob",
+        subject: bob.userId,
         label: "bob@example.com",
       },
     ],
@@ -60,7 +60,7 @@ test("deleting an account hands over admin and renames the person in history", a
   }));
   expect(state.members).toHaveLength(1);
   expect(state.members[0]).toMatchObject({
-    userId: "user_bob",
+    userId: bob.userId,
     role: "org:admin",
   });
   expect(state.users.map((user) => user.email)).toEqual(["bob@example.com"]);
@@ -86,7 +86,7 @@ test("a workspace the person is alone in is deleted", async () => {
   });
   await addMember(t, {
     organizationId: "org_solo",
-    userId: "user_alice",
+    userId: alice.userId,
     role: "org:admin",
     displayName: "alice@example.com",
   });

@@ -9,9 +9,7 @@ export async function claimImport(
   user: Doc<"users">,
   verifiedEmails: Array<string>,
 ): Promise<Doc<"users">> {
-  if (user.legacyClerkUserId) {
-    return user;
-  }
+  const claimed = { ...user };
   for (const address of verifiedEmails) {
     const row = await ctx.db
       .query("clerkImports")
@@ -20,22 +18,16 @@ export async function claimImport(
     if (!row) {
       continue;
     }
-    const taken = await ctx.db
-      .query("users")
-      .withIndex("by_legacy_clerk_user_id", (q) => q.eq("legacyClerkUserId", row.clerkUserId))
-      .first();
-    if (taken) {
-      continue;
-    }
     const membership = await ctx.db
       .query("organizationMembers")
       .withIndex("by_user", (q) => q.eq("userId", row.clerkUserId))
       .first();
-    const lastOrganizationId = user.lastOrganizationId ?? membership?.organizationId;
+    const lastOrganizationId = claimed.lastOrganizationId ?? membership?.organizationId;
     const patch = {
-      legacyClerkUserId: row.clerkUserId,
       ...(lastOrganizationId ? { lastOrganizationId } : null),
-      ...(row.clerkCreatedAt ? { createdAt: row.clerkCreatedAt } : null),
+      ...(row.clerkCreatedAt
+        ? { createdAt: Math.min(claimed.createdAt, row.clerkCreatedAt) }
+        : null),
       updatedAt: Date.now(),
     };
     await ctx.db.patch(user._id, patch);
@@ -51,7 +43,7 @@ export async function claimImport(
       from: row.clerkUserId,
       to: user._id,
     });
-    return { ...user, ...patch };
+    Object.assign(claimed, patch);
   }
-  return user;
+  return claimed;
 }

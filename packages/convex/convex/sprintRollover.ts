@@ -118,25 +118,6 @@ async function closeTasks(ctx: MutationCtx, job: Doc<"sprintRolloverJobs">) {
   });
 }
 
-type StrandedTaskRelease = "allReleased" | "moreMayRemain";
-
-async function releaseStrandedTasks(
-  ctx: MutationCtx,
-  job: Doc<"sprintRolloverJobs">,
-  now: number,
-): Promise<StrandedTaskRelease> {
-  const stranded = await ctx.db
-    .query("tasks")
-    .withIndex("by_organization_and_current_sprint", (q) =>
-      q.eq("organizationId", job.organizationId).eq("currentSprintId", job.closingSprintId),
-    )
-    .take(BATCH_SIZE);
-  for (const task of stranded) {
-    await ctx.db.patch(task._id, { currentSprintId: undefined, updatedAt: now });
-  }
-  return stranded.length < BATCH_SIZE ? "allReleased" : "moreMayRemain";
-}
-
 async function finalize(ctx: MutationCtx, job: Doc<"sprintRolloverJobs">) {
   const settings = await getSettings(ctx, job.organizationId);
   const sprint = await ctx.db.get(job.closingSprintId);
@@ -144,9 +125,6 @@ async function finalize(ctx: MutationCtx, job: Doc<"sprintRolloverJobs">) {
     throw new Error("Sprint close references are missing");
   }
   const now = Date.now();
-  if ((await releaseStrandedTasks(ctx, job, now)) === "moreMayRemain") {
-    return;
-  }
   if (sprint.state !== "closed") {
     await ctx.db.patch(sprint._id, {
       state: "closed",

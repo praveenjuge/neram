@@ -50,11 +50,7 @@ async function sendsInLastHour(ctx: MutationCtx, email: string) {
   return recent.filter((row) => row._creationTime > Date.now() - HOUR_MS).length;
 }
 
-export function isReviewCode(row: Doc<"emailCodes">) {
-  return row.kind === "review" || (row.kind === undefined && row.linkCode === undefined);
-}
-
-export function isUsedUp(row: Doc<"emailCodes">) {
+function isUsedUp(row: Doc<"emailCodes">) {
   return row.state === "used" || row.attempts >= MAX_ATTEMPTS;
 }
 
@@ -239,7 +235,7 @@ export const verify = mutation({
     }
     await ctx.db.patch(row._id, { state: "used" });
 
-    if (isReviewCode(row)) {
+    if (row.kind === "review") {
       const found = await ctx.runMutation(components.authEmail.verifiedEmails.lookupEmail, {
         email: row.email,
       });

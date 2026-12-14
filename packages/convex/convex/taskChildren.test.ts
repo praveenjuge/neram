@@ -107,7 +107,7 @@ test("threaded comments paginate by level and target mention/reply activity", as
   const root = await alice.mutation(api.taskComments.create, {
     taskId,
     body: "Hi @Bob",
-    mentions: [{ start: 3, length: 4, subject: "user_bob", label: "Bob" }],
+    mentions: [{ start: 3, length: 4, subject: bob.userId, label: "Bob" }],
   });
   const reply = await bob.mutation(api.taskComments.reply, {
     commentId: root,
@@ -376,7 +376,6 @@ test("comment pages honour endCursor so clients can pin page bounds", async () =
 test("outsiders cannot read or mutate task children", async () => {
   const { t, alice } = await organizationFixture(modules);
   const charlie = await signInAs(t, {
-    key: "charlie",
     email: "charlie@example.com",
   });
   const projectId = await alice.mutation(api.projects.create, {

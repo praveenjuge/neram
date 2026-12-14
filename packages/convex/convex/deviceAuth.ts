@@ -6,7 +6,7 @@ import { startSessionForVerifiedUser } from "./auth";
 import { siteUrl } from "./email";
 import { randomToken, sha256 } from "./tokens";
 import { findMembership } from "./model";
-import { currentUser, userKeys } from "./users";
+import { currentUser, userKey } from "./users";
 
 const EXPIRES_IN_SECONDS = 10 * 60;
 const POLL_INTERVAL_SECONDS = 5;
@@ -191,7 +191,7 @@ export const approve = mutation({
     if (
       !organization ||
       organization.state !== "active" ||
-      !(await findMembership(ctx, args.organizationId, userKeys(current.user)))
+      !(await findMembership(ctx, args.organizationId, userKey(current.user)))
     ) {
       fail("NOT_FOUND", "Workspace not found.");
     }

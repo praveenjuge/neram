@@ -430,52 +430,15 @@ test("the apps sign in with the same flow and return to neram://", async () => {
   expect(current.organization.organizationId).toBe(acme.organizationId);
 });
 
-test("people are shown by email, and old names are backfilled to emails", async () => {
-  vi.useFakeTimers();
+test("people are shown by email", async () => {
   const t = setup();
   const alice = await signIn(t, "alice@example.com");
-  const { organizationId } = await alice.as.mutation(api.workspaces.create, {
-    name: "Acme",
-  });
-  const me = await alice.as.query(api.users.me, {});
-  if (!me) {
-    throw new Error("Not signed in");
-  }
-  expect(me).not.toHaveProperty("name");
-
-  await t.run(async (ctx) => {
-    await ctx.db.patch(me.userId, { name: "Alice Liddell" });
-    const member = await ctx.db
-      .query("organizationMembers")
-      .withIndex("by_organization_and_user", (q) =>
-        q.eq("organizationId", organizationId).eq("userId", me.userKey),
-      )
-      .unique();
-    await ctx.db.patch(member!._id, { displayName: "Alice Liddell" });
-    await ctx.db.insert("organizationActivity", {
-      organizationId,
-      actorUserId: me.userKey,
-      actorName: "Alice Liddell",
-      type: "sprint.started",
-      createdAt: Date.now(),
-    });
-  });
-
+  await alice.as.mutation(api.workspaces.create, { name: "Acme" });
+  expect(await alice.as.query(api.users.me, {})).not.toHaveProperty("name");
   const members = await alice.as.query(api.organizations.members, {
     paginationOpts: { numItems: 10, cursor: null },
   });
   expect(members.page[0].displayName).toBe("alice@example.com");
-
-  await t.mutation(internal.migrations.namesToEmails, {});
-  await t.finishAllScheduledFunctions(vi.runAllTimers);
-  const rows = await t.run(async (ctx) => ({
-    user: await ctx.db.get(me.userId),
-    member: await ctx.db.query("organizationMembers").first(),
-    activity: await ctx.db.query("organizationActivity").first(),
-  }));
-  expect(rows.user?.name).toBeUndefined();
-  expect(rows.member?.displayName).toBe("alice@example.com");
-  expect(rows.activity?.actorName).toBe("alice@example.com");
 });
 
 async function lastCode(t: T, to: string) {
@@ -568,6 +531,8 @@ test("a code allows 5 tries, and an address 10 codes an hour", async () => {
       await ctx.db.insert("emailCodes", {
         email: "carol@example.com",
         codeHash: "x",
+        kind: "email",
+        state: "pending",
         attempts: 0,
         expiresAt: Date.now(),
       });
@@ -611,31 +576,6 @@ test("the App Review demo account signs in with its fixed code", async () => {
       throw new Error(done.message);
     }
     expect(await signedIn(t, done.tokens).query(api.users.me, {})).toEqual(me);
-  } finally {
-    vi.stubEnv("REVIEW_EMAIL", undefined);
-    vi.stubEnv("REVIEW_CODE", undefined);
-  }
-});
-
-test("a review code stored before kind and state existed still signs in once", async () => {
-  vi.stubEnv("REVIEW_EMAIL", "review@example.com");
-  vi.stubEnv("REVIEW_CODE", "246810");
-  try {
-    const t = setup();
-    await signIn(t, "review@example.com");
-    const deviceSecret = await sendCode(t, "review@example.com");
-    await t.run(async (ctx) => {
-      const row = await ctx.db.query("emailCodes").order("desc").first();
-      await ctx.db.patch(row!._id, { kind: undefined, state: undefined });
-    });
-    const verify = () =>
-      t.mutation(api.emailCode.verify, {
-        email: "review@example.com",
-        code: "246810",
-        deviceSecret,
-      });
-    expect((await verify()).success).toBe(true);
-    expect(await verify()).toMatchObject({ success: false });
   } finally {
     vi.stubEnv("REVIEW_EMAIL", undefined);
     vi.stubEnv("REVIEW_CODE", undefined);

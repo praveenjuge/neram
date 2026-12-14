@@ -201,9 +201,6 @@ export const purgeWorkspace = internalMutation({
       await finish(ctx, job._id, job.organizationId);
       return null;
     }
-    if (job.phase === "clerk") {
-      await finish(ctx, job._id, job.organizationId);
-    }
     return null;
   },
 });

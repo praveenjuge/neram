@@ -1,7 +1,7 @@
 /// <reference types="vite/client" />
 import { expect, test } from "vite-plus/test";
 
-import { addMember, addWorkspace, signInAs, testConvex } from "../test-utils/organization";
+import { addWorkspace, signInAs, testConvex } from "../test-utils/organization";
 import { api } from "./_generated/api";
 
 const modules = import.meta.glob("./**/*.ts");
@@ -13,16 +13,10 @@ async function setup() {
     slug: "acme",
     name: "Acme",
   });
-  await addMember(t, {
-    organizationId: "org_acme",
-    userId: "alice",
-    role: "org:admin",
-    displayName: "Alice",
-  });
   const alice = await signInAs(t, {
-    key: "alice",
     email: "alice@example.com",
     organizationId: "org_acme",
+    role: "org:admin",
   });
   return { t, alice };
 }

@@ -16,31 +16,6 @@ export function userKey(user: Doc<"users">): string {
   return user._id;
 }
 
-export function userKeys(user: Doc<"users">): Array<string> {
-  return user.legacyClerkUserId ? [user._id, user.legacyClerkUserId] : [user._id];
-}
-
-async function userByStoredKey(ctx: QueryCtx, key: string) {
-  const legacy = await ctx.db
-    .query("users")
-    .withIndex("by_legacy_clerk_user_id", (q) => q.eq("legacyClerkUserId", key))
-    .first();
-  if (legacy) {
-    return legacy;
-  }
-  const id = ctx.db.normalizeId("users", key);
-  return id ? await ctx.db.get(id) : null;
-}
-
-export async function keysOf(ctx: QueryCtx, key: string): Promise<Array<string>> {
-  const user = await userByStoredKey(ctx, key);
-  return user ? userKeys(user) : [key];
-}
-
-export async function canonicalKey(ctx: QueryCtx, key: string): Promise<string> {
-  return (await keysOf(ctx, key))[0];
-}
-
 export function displayName(user: Doc<"users">) {
   return user.email ?? "Someone";
 }

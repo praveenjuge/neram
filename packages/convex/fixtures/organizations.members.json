@@ -3,28 +3,28 @@
   "isDone": true,
   "page": [
     {
-      "_creationTime": 1768478400000.001,
-      "_id": "0000000010001organizationMembers",
-      "createdAt": 1768478400000,
+      "_creationTime": 1768478400001,
+      "_id": "0000000010003organizationMembers",
+      "createdAt": 1768478400001,
       "displayName": "alice@example.com",
       "email": "alice@example.com",
-      "membershipId": "mem_user_alice",
+      "membershipId": "mem_000000000000000000000010001users",
       "organizationId": "org_acme",
       "role": "org:admin",
-      "updatedAt": 1768478400000,
-      "userId": "user_alice"
+      "updatedAt": 1768478400001,
+      "userId": "000000000000000000000010001users"
     },
     {
-      "_creationTime": 1768478400001,
-      "_id": "0000000010002organizationMembers",
+      "_creationTime": 1768478400001.003,
+      "_id": "0000000010006organizationMembers",
       "createdAt": 1768478400001,
       "displayName": "bob@example.com",
       "email": "bob@example.com",
-      "membershipId": "mem_user_bob",
+      "membershipId": "mem_000000000000000000000010004users",
       "organizationId": "org_acme",
       "role": "org:member",
       "updatedAt": 1768478400001,
-      "userId": "user_bob"
+      "userId": "000000000000000000000010004users"
     }
   ],
   "pageStatus": null,

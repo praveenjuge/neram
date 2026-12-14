@@ -63,7 +63,7 @@ test("client contract fixtures", async () => {
     title: "Write the launch post",
     description: "Cover the native apps.",
     dueDate: "2026-01-20",
-    assigneeSubject: "user_bob",
+    assigneeSubject: bob.userId,
   });
   const active = await alice.mutation(api.tasks.create, {
     projectId,
@@ -101,7 +101,7 @@ test("client contract fixtures", async () => {
       {
         start: mentionStartInUtf16CodeUnits,
         length: mentionText.length,
-        subject: "user_bob",
+        subject: bob.userId,
         label: "Bob",
       },
     ],
@@ -129,7 +129,9 @@ test("client contract fixtures", async () => {
   await alice.mutation(api.sprints.plan, { taskIds: [active] });
 
   await fixture("organizations.current", await alice.query(api.organizations.current, {}));
-  await fixture("organizations.members", await alice.query(api.organizations.members, firstPage));
+  await fixture("organizations.members", {
+    ...(await alice.query(api.organizations.members, firstPage)),
+  });
   await fixture("projects.list", await alice.query(api.projects.list, {}));
   await fixture("projects.names", await alice.query(api.projects.names, {}));
   await fixture("projects.get", await alice.query(api.projects.get, { projectId }));

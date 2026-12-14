@@ -10,7 +10,6 @@ import {
   Play,
   Plus,
   Reply,
-  RotateCcw,
   Square,
   Trash as Trash2,
   UserCheck,
@@ -52,9 +51,6 @@ const typeIcon: Partial<Record<ActivityItem["type"], VadivamIcon>> = {
   "sprint.started": Play,
   "sprint.ended": Square,
   "sprint.duration_changed": CalendarClock,
-  "sprint.rolled_over": RotateCcw,
-  "sprint.early_closed": RotateCcw,
-  "sprint.cadence_changed": CalendarClock,
 };
 
 function iconFor(item: ActivityItem): VadivamIcon {
@@ -109,12 +105,6 @@ function describe(item: ActivityItem): ReactNode {
       return <>ended {sprint}</>;
     case "sprint.duration_changed":
       return "changed the default Sprint length";
-    case "sprint.rolled_over":
-      return <>rolled over {sprint}</>;
-    case "sprint.early_closed":
-      return <>closed {sprint} early</>;
-    case "sprint.cadence_changed":
-      return "changed the Sprint cadence";
     default:
       return "made a change";
   }

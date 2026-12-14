@@ -58,13 +58,12 @@ export async function addMember(
 
 export async function signInAs(
   t: TestConvex,
-  user: { key: string; email: string; organizationId?: string },
+  user: { email: string; organizationId?: string; role?: Role },
 ) {
-  const tokens = await t.run(async (ctx) => {
+  const { userId, tokens } = await t.run(async (ctx) => {
     const now = Date.now();
     const userId = await ctx.db.insert("users", {
       email: user.email,
-      legacyClerkUserId: user.key,
       createdAt: now,
       updatedAt: now,
     });
@@ -84,9 +83,18 @@ export async function signInAs(
         updatedAt: now,
       });
     }
-    return tokens;
+    return { userId, tokens };
   });
-  return t.withIdentity({ ...sessionIdentity(tokens), issuer: ISSUER });
+  if (user.organizationId && user.role) {
+    await addMember(t, {
+      organizationId: user.organizationId,
+      userId,
+      role: user.role,
+      displayName: user.email,
+      email: user.email,
+    });
+  }
+  return Object.assign(t.withIdentity({ ...sessionIdentity(tokens), issuer: ISSUER }), { userId });
 }
 
 export async function organizationFixture(modules: Modules) {
@@ -96,35 +104,17 @@ export async function organizationFixture(modules: Modules) {
     slug: "acme",
     name: "Acme",
   });
-  for (const member of [
-    {
-      userId: "user_alice",
-      role: "org:admin" as const,
-      email: "alice@example.com",
-    },
-    {
-      userId: "user_bob",
-      role: "org:member" as const,
-      email: "bob@example.com",
-    },
-  ]) {
-    await addMember(t, {
-      organizationId: "org_acme",
-      displayName: member.email,
-      ...member,
-    });
-  }
   return {
     t,
     alice: await signInAs(t, {
-      key: "user_alice",
       email: "alice@example.com",
       organizationId: "org_acme",
+      role: "org:admin",
     }),
     bob: await signInAs(t, {
-      key: "user_bob",
       email: "bob@example.com",
       organizationId: "org_acme",
+      role: "org:member",
     }),
   };
 }

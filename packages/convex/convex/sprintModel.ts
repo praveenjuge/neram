@@ -153,26 +153,21 @@ export async function removeTaskFromSprint(
   },
 ) {
   const entry = await activeEntry(ctx, args.sprintId, args.task._id);
-  const placed = args.task.currentSprintId === args.sprintId;
-  if (!entry && !placed) {
+  if (!entry) {
     return;
   }
   await assertWritable(ctx, args.task.organizationId);
   const now = args.now ?? Date.now();
-  if (entry) {
-    await ctx.db.patch(entry._id, {
-      removedAt: now,
-      removedByUserId: args.actor.userId,
-      removedByName: args.actor.name,
-      removalReason: args.reason,
-    });
-  }
-  if (placed) {
-    await ctx.db.patch(args.task._id, {
-      currentSprintId: undefined,
-      updatedAt: now,
-    });
-  }
+  await ctx.db.patch(entry._id, {
+    removedAt: now,
+    removedByUserId: args.actor.userId,
+    removedByName: args.actor.name,
+    removalReason: args.reason,
+  });
+  await ctx.db.patch(args.task._id, {
+    currentSprintId: undefined,
+    updatedAt: now,
+  });
 }
 
 async function latestCreditedSprint(ctx: MutationCtx, task: Doc<"tasks">) {

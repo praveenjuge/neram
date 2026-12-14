@@ -65,25 +65,17 @@ export const members = query({
         q.eq("organizationId", access.organization.organizationId),
       )
       .paginate(args.paginationOpts);
-    return {
-      ...result,
-      page: result.page.map((row) => ({
-        ...row,
-        displayName: row.email ?? row.displayName,
-      })),
-    };
+    return result;
   },
 });
 
 export async function removeMemberAndDeleteEmptyWorkspace(
   ctx: MutationCtx,
   organizationId: string,
-  userIds: Array<string>,
+  userId: string,
 ) {
-  for (const userId of userIds) {
-    await deleteMembership(ctx, organizationId, userId);
-    await scheduleMemberCleanup(ctx, organizationId, userId);
-  }
+  await deleteMembership(ctx, organizationId, userId);
+  await scheduleMemberCleanup(ctx, organizationId, userId);
   if (!(await hasMembers(ctx, organizationId))) {
     await startWorkspaceDeletion(ctx, organizationId);
   }

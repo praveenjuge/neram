@@ -15,7 +15,7 @@ export const list = query({
       .filter((q) =>
         q.or(
           q.eq(q.field("recipientUserId"), undefined),
-          ...access.actor.keys.map((key) => q.eq(q.field("recipientUserId"), key)),
+          q.eq(q.field("recipientUserId"), access.actor.userId),
         ),
       )
       .order("desc")
