@@ -129,7 +129,8 @@ bun run build
 `bun run check` builds the agent package, then runs [Vite+](https://viteplus.dev)
 (`vp check`) for formatting, lint and type checks across the JS packages.
 `bun run lint` and `bun run format` also run swift-format and ktfmt for the
-native apps.
+native apps. `bun install` sets up a pre-commit hook that runs `vp check --fix`
+on staged files.
 
 ## Agent CLI and MCP
 
