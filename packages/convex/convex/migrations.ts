@@ -5,7 +5,6 @@ import { internal } from "./_generated/api";
 import type { Doc, Id, TableNames } from "./_generated/dataModel";
 import { internalMutation } from "./_generated/server";
 import type { MutationCtx } from "./_generated/server";
-import { normalizeEmail } from "./emailAddress";
 
 const PAGE_SIZE = 100;
 
@@ -217,52 +216,6 @@ export const userKeysToIds = internalMutation({
     );
     if (next) {
       await ctx.scheduler.runAfter(0, internal.migrations.userKeysToIds, { ...next, from, to });
-    }
-    return null;
-  },
-});
-
-export const dropLegacyClerkIds = internalMutation({
-  args: runArgs,
-  returns: v.null(),
-  handler: async (ctx, args) => {
-    const apply = !args.dryRun;
-    const next = await drive(
-      ctx,
-      "dropLegacyClerkIds",
-      [
-        step(ctx, "users", async (user) => {
-          const from = user.legacyClerkUserId;
-          if (from === undefined) {
-            return false;
-          }
-          if (!apply) {
-            return true;
-          }
-          const email = user.email;
-          if (email) {
-            const imports = await ctx.db
-              .query("clerkImports")
-              .withIndex("by_email", (q) => q.eq("email", normalizeEmail(email)))
-              .take(10);
-            for (const row of imports) {
-              if (row.clerkUserId === from) {
-                await ctx.db.delete(row._id);
-              }
-            }
-          }
-          await ctx.db.patch(user._id, { legacyClerkUserId: undefined });
-          await ctx.scheduler.runAfter(0, internal.migrations.userKeysToIds, {
-            from,
-            to: user._id,
-          });
-          return true;
-        }),
-      ],
-      args,
-    );
-    if (next) {
-      await ctx.scheduler.runAfter(0, internal.migrations.dropLegacyClerkIds, next);
     }
     return null;
   },

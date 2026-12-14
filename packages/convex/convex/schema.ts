@@ -263,7 +263,6 @@ export default defineSchema({
   users: defineTable({
     email: v.optional(v.string()),
     imageUrl: v.optional(v.string()),
-    legacyClerkUserId: v.optional(v.string()),
     lastOrganizationId: v.optional(v.string()),
     createdAt: v.number(),
     updatedAt: v.number(),
