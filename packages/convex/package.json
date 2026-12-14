@@ -21,15 +21,14 @@
   },
   "dependencies": {
     "@convex-dev/auth": "2.1.0",
-    "@convex-dev/resend": "^0.2.10",
     "convex": "^1.51.2",
     "date-fns": "^4.4.0"
   },
   "devDependencies": {
     "@edge-runtime/vm": "^5.0.0",
-    "@types/node": "^24",
+    "@types/node": "^24.19.5",
     "convex-test": "^0.0.76",
-    "typescript": "~6",
+    "typescript": "~7.0.2",
     "vite": "catalog:"
   }
 }

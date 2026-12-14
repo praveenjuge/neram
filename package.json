@@ -24,6 +24,7 @@
     "typecheck": "vp run --filter neram build && vp check --no-fmt --no-lint"
   },
   "devDependencies": {
+    "@cloudflare/oxlint-config": "^0.3.0",
     "vite": "catalog:",
     "vite-plus": "catalog:"
   },

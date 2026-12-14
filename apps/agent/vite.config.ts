@@ -20,6 +20,6 @@ export default defineConfig({
     fixedExtension: false,
     hash: false,
     sourcemap: false,
-    dts: true,
+    dts: { generator: "tsrs" },
   },
 })
