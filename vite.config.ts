@@ -22,6 +22,9 @@ export default defineConfig({
       "vite-plus/prefer-vite-plus-imports": "error",
     },
   },
+  staged: {
+    "*": "vp check --fix",
+  },
   fmt: {
     ignorePatterns: generated,
     sortTailwindcss: {

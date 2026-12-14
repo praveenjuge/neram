@@ -18,6 +18,7 @@
     "docs:dev": "vp run --filter @neram/web dev",
     "format": "vp fmt && vp run --filter @neram/apple --filter @neram/android format",
     "lint": "vp lint && vp run --filter @neram/apple --filter @neram/android lint",
+    "prepare": "vp config --no-agent",
     "preview": "vp run --filter @neram/web preview",
     "test": "vp run -r test",
     "typecheck": "vp run --filter neram build && vp check --no-fmt --no-lint"
