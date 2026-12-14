@@ -40,9 +40,11 @@ type Tokens = {
   userId: string
 }
 type SendResult =
-  { success: true; deviceSecret: string } | { success: false; message: string }
+  | { success: true; deviceSecret: string }
+  | { success: false; message: string }
 type VerifyResult =
-  { success: true; tokens: Tokens } | { success: false; message: string }
+  | { success: true; tokens: Tokens }
+  | { success: false; message: string }
 
 /** A session for a user, as Convex Auth's methods make one. */
 async function completeSignIn(

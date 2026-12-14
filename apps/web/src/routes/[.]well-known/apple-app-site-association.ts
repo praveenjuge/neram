@@ -19,6 +19,8 @@ function GET() {
   )
 }
 
-export const Route = createFileRoute("/.well-known/apple-app-site-association")({
-  server: { handlers: { GET } },
-})
+export const Route = createFileRoute("/.well-known/apple-app-site-association")(
+  {
+    server: { handlers: { GET } },
+  }
+)

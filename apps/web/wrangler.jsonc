@@ -11,7 +11,7 @@
     "enabled": true,
     "logs": { "enabled": true, "invocation_logs": true },
     "traces": { "enabled": true },
-    "issues": { "enabled": true }
+    "issues": { "enabled": true },
   },
   // Prerendered pages live at docs/cli/index.html; serve them at /docs/cli
   // (no trailing slash) to keep the URLs the site has always used.

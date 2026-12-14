@@ -87,10 +87,7 @@ try {
   results.error = String(e)
 } finally {
   console.log(JSON.stringify(results, null, 2))
-  console.log(
-    "\n[stderr]",
-    stderrChunks.join("").slice(0, 400) || "(clean)"
-  )
+  console.log("\n[stderr]", stderrChunks.join("").slice(0, 400) || "(clean)")
   child.kill()
   process.exit(0)
 }

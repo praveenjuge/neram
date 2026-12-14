@@ -251,13 +251,15 @@ export const outputSchemas = {
     taskCount: z.number(),
   }),
   list_sprint_tasks: z.object({}).passthrough(),
-  sprint_history: z.object({
-    sprints: z.array(z.object({}).passthrough()).optional(),
-    page: z.array(z.object({}).passthrough()).optional(),
-    isDone: z.boolean().optional(),
-    cursor: z.string().nullable().optional(),
-    continueCursor: z.string().optional(),
-  }).passthrough(),
+  sprint_history: z
+    .object({
+      sprints: z.array(z.object({}).passthrough()).optional(),
+      page: z.array(z.object({}).passthrough()).optional(),
+      isDone: z.boolean().optional(),
+      cursor: z.string().nullable().optional(),
+      continueCursor: z.string().optional(),
+    })
+    .passthrough(),
   capture_task: z.object({
     taskId: z.string(),
     projectId: z.string(),

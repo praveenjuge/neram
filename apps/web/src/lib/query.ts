@@ -94,7 +94,8 @@ export function readSavedQuery<Query extends FunctionReference<"query">>(
 ): FunctionReturnType<Query> | undefined {
   if (typeof window === "undefined") return undefined
   return readSaved(storageKey(scope, getFunctionName(query), args)) as
-    FunctionReturnType<Query> | undefined
+    | FunctionReturnType<Query>
+    | undefined
 }
 
 /**

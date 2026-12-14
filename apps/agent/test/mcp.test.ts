@@ -22,8 +22,20 @@ function fakeApi(overrides: Partial<NeramApi> = {}): NeramApi {
   }
   return {
     listWorkspaces: vi.fn(async () => [
-      { organizationId: "org_1", slug: "acme", name: "Acme", role: "org:admin" as const, active: true },
-      { organizationId: "org_2", slug: "beta", name: "Beta", role: "org:member" as const, active: false },
+      {
+        organizationId: "org_1",
+        slug: "acme",
+        name: "Acme",
+        role: "org:admin" as const,
+        active: true,
+      },
+      {
+        organizationId: "org_2",
+        slug: "beta",
+        name: "Beta",
+        role: "org:member" as const,
+        active: false,
+      },
     ]),
     switchWorkspace: vi.fn(async () => undefined),
     currentWorkspace: vi.fn(async () => ({
@@ -388,9 +400,7 @@ describe("neram mcp server", () => {
       expect(payload.resourceTemplates).toEqual(
         expect.arrayContaining(["neram://project/{id}", "neram://task/{id}"])
       )
-      expect(payload.prompts).toEqual(
-        expect.arrayContaining(["plan-sprint"])
-      )
+      expect(payload.prompts).toEqual(expect.arrayContaining(["plan-sprint"]))
       expect(human).toContain("Resource templates: neram://project/{id}")
     } finally {
       await client.close()

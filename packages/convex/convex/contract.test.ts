@@ -160,10 +160,7 @@ test("client contract fixtures", async () => {
     "sprints.history",
     await alice.query(api.sprints.history, firstPage)
   )
-  await fixture(
-    "activity.list",
-    await bob.query(api.activity.list, firstPage)
-  )
+  await fixture("activity.list", await bob.query(api.activity.list, firstPage))
 
   await fixture("errors.EDIT_CONFLICT", {
     ...(await errorData(

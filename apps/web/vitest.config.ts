@@ -7,5 +7,6 @@ export default defineConfig({
     // https://viteplus.dev/guide/vitest-v5#remove-unneeded-compatibility-settings
     // https://vitest.dev/guide/migration/#clearmocks-is-enabled-by-default
     clearMocks: false,
-    exclude: ["e2e/**", "node_modules/**"] },
+    exclude: ["e2e/**", "node_modules/**"],
+  },
 })

@@ -134,11 +134,17 @@ export default defineConfig({
     ignorePatterns: [
       "node_modules/",
       "coverage/",
-      ".pnpm-store/",
-      "pnpm-lock.yaml",
-      "package-lock.json",
-      "pnpm-lock.yaml",
-      "yarn.lock",
+      // Swift and Kotlin apps format with swift-format and ktfmt.
+      "apps/apple/**",
+      "apps/android/**",
+      // Generated files.
+      "apps/web/src/routeTree.gen.ts",
+      "apps/web/worker-configuration.d.ts",
+      "packages/convex/convex/_generated/**",
+      // Vendored agent skills.
+      ".agents/**",
+      "skills/**",
+      "skills-lock.json",
     ],
   },
 })
