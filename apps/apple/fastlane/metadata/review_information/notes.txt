@@ -1,8 +1,37 @@
-Neram signs people in with a 6-digit code sent by email. The demo account above doesn't get an email: its code is always the password above.
+WHAT NERAM IS
+Neram is a task board for small teams. People keep their projects' tasks in one place, move them from To do to Done, and plan the next one to four weeks in a Sprint. It's for small teams, freelancers and individuals who find tools like Jira too heavy. The same workspace syncs live with the Neram web app (neram.praveenjuge.com).
+
+SIGNING IN
+Neram signs people in with a 6-digit code sent by email. There are no passwords. The demo account above doesn't get an email: its code is always the password above.
 
 1. Enter the demo email and tap Continue.
-2. Enter the 6-digit code (the password above). The demo workspace opens.
+2. Enter the 6-digit code (the password above) and tap Sign In. The demo workspace opens.
 
-To delete an account: tap the avatar in the top right, then Delete Account. Please don't delete the demo account itself, or the next review can't sign in.
+New accounts are made the same way: enter any email, then the code from the email. A new account then names its first workspace. There is only one account type.
 
-The app is free, has no in-app purchases and no ads. Workspace content is only visible to invited members.
+MAIN FEATURES
+- Tasks: tap New Task to add one. Tap a task to change its status, assignee and due date, add subtasks and comment.
+- Sprint: tap Start Sprint, then add tasks to it.
+- Projects: create, edit and archive projects, and invite teammates by email.
+- Activity: a timeline of changes in the workspace.
+
+DELETING AN ACCOUNT
+Tap the avatar in the top right, then Delete Account, then confirm. This removes the email address and signs out on every device. Please don't delete the demo account itself, or the next review can't sign in.
+
+USER CONTENT
+There is no public content. Workspaces are private and invite-only, so tasks and comments are only seen by members the owner invited.
+
+EXTERNAL SERVICES
+- Convex (convex.dev): backend, database and sign-in.
+- Cloudflare Email Service: sends sign-in codes and invitation emails.
+- Sentry (sentry.io): crash reports only. No email, tasks or comments are sent.
+No AI services, payment processors, ads or tracking.
+
+REGIONS
+The app works the same in every region.
+
+REGULATED CONTENT
+None. Neram isn't in a regulated industry and has no third-party content.
+
+IN-APP PURCHASES
+None. The app is free and open source (github.com/praveenjuge/neram), with no ads.
