@@ -33,6 +33,8 @@ Create local env files from the examples:
 - `packages/convex/.env.local` names the Convex deployment. Sign-in emails need
   `SITE_URL`, `CLOUDFLARE_ACCOUNT_ID`, `CLOUDFLARE_EMAIL_API_TOKEN` and
   `EMAIL_FROM` set on the deployment with `npx convex env set`.
+- On a development deployment, set `SPRINT_REPAIR_CRON` to `off` so the five-minute
+  Sprint repair cron does not run there. Leave it unset in production.
 
 Start development:
 

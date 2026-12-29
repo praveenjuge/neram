@@ -36,6 +36,7 @@ type Env = {
   readonly REVIEW_CODE: string | undefined;
   readonly REVIEW_EMAIL: string | undefined;
   readonly SITE_URL: string | undefined;
+  readonly SPRINT_REPAIR_CRON: string | undefined;
 };
 
 /**
