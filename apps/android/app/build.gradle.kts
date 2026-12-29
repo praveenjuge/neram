@@ -5,7 +5,6 @@ plugins {
     alias(libs.plugins.ksp)
     alias(libs.plugins.hilt)
     alias(libs.plugins.ktfmt)
-    alias(libs.plugins.sentry)
 }
 
 android {
@@ -41,7 +40,6 @@ android {
                 "CONVEX_URL",
                 "\"https://energized-guineapig-888.convex.cloud\"",
             )
-            buildConfigField("String", "SENTRY_DSN", "\"\"")
         }
         release {
             signingConfig = signingConfigs.findByName("upload")
@@ -52,11 +50,6 @@ android {
                 "proguard-rules.pro",
             )
             buildConfigField("String", "CONVEX_URL", "\"https://impartial-clam-554.convex.cloud\"")
-            buildConfigField(
-                "String",
-                "SENTRY_DSN",
-                "\"https://4d2135705a6f4d1ea7482b915bfef795@o4509483678236672.ingest.us.sentry.io/4512242538905600\"",
-            )
         }
     }
 
@@ -71,20 +64,6 @@ android {
 kotlin { jvmToolchain(21) }
 
 ktfmt { kotlinLangStyle() }
-
-sentry {
-    org = "teakvault"
-    projectName = "neram-android"
-    // An unset Actions secret arrives as an empty string, so blank counts as absent.
-    val token =
-        providers.environmentVariable("SENTRY_AUTH_TOKEN").orNull?.takeIf { it.isNotBlank() }
-    authToken = token
-    autoUploadProguardMapping = token != null
-    includeSourceContext = false
-    tracingInstrumentation { enabled = false }
-    autoInstallation { enabled = false }
-    telemetry = false
-}
 
 dependencies {
     implementation(libs.androidx.core)
@@ -114,7 +93,6 @@ dependencies {
     implementation(libs.kotlinx.coroutines.android)
     implementation(libs.kotlinx.serialization.json)
     implementation(libs.convex)
-    implementation(libs.sentry.android)
 
     testImplementation(libs.junit)
     testImplementation(libs.kotlinx.coroutines.test)

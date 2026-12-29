@@ -50,5 +50,4 @@ jobs:
           ANDROID_UPLOAD_KEY_PASSWORD: ${{ secrets.ANDROID_UPLOAD_KEY_PASSWORD }}
           PLAY_JSON_KEY_PATH: ${{ runner.temp }}/play.json
           PLAY_RELEASE_STATUS: ${{ inputs.release_status }}
-          SENTRY_AUTH_TOKEN: ${{ secrets.SENTRY_AUTH_TOKEN }}
         run: bundle exec fastlane internal

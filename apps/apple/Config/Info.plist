@@ -15,7 +15,5 @@
 	</array>
 	<key>CONVEX_URL</key>
 	<string>$(CONVEX_URL)</string>
-	<key>SENTRY_DSN</key>
-	<string>$(SENTRY_DSN)</string>
 </dict>
 </plist>

@@ -92,8 +92,7 @@ holds for a session. The app keeps the session in the Keychain.
 
 Workspace links like `https://neram.praveenjuge.com/w/…` open in the app as
 Universal Links. `apps/web/src/routes/[.]well-known/apple-app-site-association.ts`
-serves the association file. Release builds report crashes to Sentry once
-`SENTRY_DSN` is set in `Config/Release.xcconfig`.
+serves the association file.
 
 To upload an iOS build to TestFlight for internal testers, run fastlane with an
 App Store Connect API key that has the Admin role:

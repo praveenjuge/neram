@@ -8,7 +8,6 @@
 
 /* Begin PBXBuildFile section */
 		263BC36F7E827260BCF27B13 /* NeramKit in Frameworks */ = {isa = PBXBuildFile; productRef = 17D233A3BE5C20CD667E4DB1 /* NeramKit */; };
-		5E7A2C0B9D4F4E1A8B3C6D23 /* Sentry in Frameworks */ = {isa = PBXBuildFile; productRef = 5E7A2C0B9D4F4E1A8B3C6D22 /* Sentry */; };
 /* End PBXBuildFile section */
 
 /* Begin PBXContainerItemProxy section */
@@ -56,7 +55,6 @@
 			buildActionMask = 2147483647;
 			files = (
 				263BC36F7E827260BCF27B13 /* NeramKit in Frameworks */,
-				5E7A2C0B9D4F4E1A8B3C6D23 /* Sentry in Frameworks */,
 			);
 			runOnlyForDeploymentPostprocessing = 0;
 		};
@@ -143,7 +141,6 @@
 			name = Neram;
 			packageProductDependencies = (
 				17D233A3BE5C20CD667E4DB1 /* NeramKit */,
-				5E7A2C0B9D4F4E1A8B3C6D22 /* Sentry */,
 			);
 			productName = Neram;
 			productReference = B3534DFB7765BA2324E1EC6D /* Neram.app */;
@@ -179,7 +176,6 @@
 			mainGroup = 917BCD371390E82D73933EAB;
 			minimizedProjectReferenceProxies = 1;
 			packageReferences = (
-				5E7A2C0B9D4F4E1A8B3C6D21 /* XCRemoteSwiftPackageReference "sentry-cocoa" */,
 				EF2D8E59C9CB237F6CFF5F28 /* XCLocalSwiftPackageReference "NeramKit" */,
 			);
 			preferredProjectObjectVersion = 77;
@@ -534,26 +530,10 @@
 		};
 /* End XCLocalSwiftPackageReference section */
 
-/* Begin XCRemoteSwiftPackageReference section */
-		5E7A2C0B9D4F4E1A8B3C6D21 /* XCRemoteSwiftPackageReference "sentry-cocoa" */ = {
-			isa = XCRemoteSwiftPackageReference;
-			repositoryURL = "https://github.com/getsentry/sentry-cocoa";
-			requirement = {
-				kind = exactVersion;
-				version = 9.30.1;
-			};
-		};
-/* End XCRemoteSwiftPackageReference section */
-
 /* Begin XCSwiftPackageProductDependency section */
 		17D233A3BE5C20CD667E4DB1 /* NeramKit */ = {
 			isa = XCSwiftPackageProductDependency;
 			productName = NeramKit;
-		};
-		5E7A2C0B9D4F4E1A8B3C6D22 /* Sentry */ = {
-			isa = XCSwiftPackageProductDependency;
-			package = 5E7A2C0B9D4F4E1A8B3C6D21 /* XCRemoteSwiftPackageReference "sentry-cocoa" */;
-			productName = Sentry;
 		};
 /* End XCSwiftPackageProductDependency section */
 	};

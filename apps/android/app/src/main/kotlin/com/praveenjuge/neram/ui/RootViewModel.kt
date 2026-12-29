@@ -2,7 +2,6 @@ package com.praveenjuge.neram.ui
 
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
-import com.praveenjuge.neram.CrashReporting
 import com.praveenjuge.neram.data.Account
 import com.praveenjuge.neram.data.AppSession
 import com.praveenjuge.neram.data.Calls
@@ -22,7 +21,6 @@ import kotlinx.coroutines.flow.combine
 import kotlinx.coroutines.flow.distinctUntilChanged
 import kotlinx.coroutines.flow.filter
 import kotlinx.coroutines.flow.map
-import kotlinx.coroutines.flow.onEach
 import kotlinx.coroutines.flow.stateIn
 import kotlinx.coroutines.launch
 
@@ -81,9 +79,8 @@ constructor(
         viewModelScope.launch {
             session.follow(
                 combine(identity.filter { it.loaded }, attempt) { identity, _ ->
-                        AppSession.Identity(identity.userId, identity.workspaceId)
-                    }
-                    .onEach { CrashReporting.setUser(it.userId) }
+                    AppSession.Identity(identity.userId, identity.workspaceId)
+                }
             )
         }
         viewModelScope.launch {

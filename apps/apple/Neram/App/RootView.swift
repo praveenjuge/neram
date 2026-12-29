@@ -13,7 +13,6 @@ struct RootView: View {
       }
       .deepLinkAlert(links)
       .task(id: Identity(userId: account.userKey, organizationId: account.workspaceId)) {
-        CrashReporting.setUser(id: account.userKey)
         await session.update(userId: account.userKey, organizationId: account.workspaceId)
       }
       .task { await session.watchConnection() }

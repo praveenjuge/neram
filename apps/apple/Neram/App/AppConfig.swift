@@ -8,14 +8,6 @@ enum AppConfig {
     return url
   }()
 
-  static let sentryDSN = optionalValue("SENTRY_DSN")
-
-  private static func optionalValue(_ key: String) -> String? {
-    guard let value = Bundle.main.object(forInfoDictionaryKey: key) as? String, !value.isEmpty
-    else { return nil }
-    return value
-  }
-
   private static func value(_ key: String) -> String {
     guard let value = Bundle.main.object(forInfoDictionaryKey: key) as? String, !value.isEmpty
     else {

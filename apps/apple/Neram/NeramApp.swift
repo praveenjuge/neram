@@ -8,7 +8,6 @@ struct NeramApp: App {
   @State private var links = DeepLinkRouter()
 
   init() {
-    CrashReporting.start()
     let account = Account(
       http: ConvexHTTP(deploymentURL: AppConfig.convexURL),
       store: KeychainSessionStore())

@@ -3,7 +3,7 @@ title: Privacy
 description: How Neram handles your account and workspace data.
 ---
 
-Last updated: Dec 10, 2026. This is a minimal, developer-oriented notice for the hosted instance at `neram.praveenjuge.com`. If you self-host Neram, this does not apply beyond your own deployment.
+Last updated: Dec 29, 2026. This is a minimal, developer-oriented notice for the hosted instance at `neram.praveenjuge.com`. If you self-host Neram, this does not apply beyond your own deployment.
 
 ## Data we store
 
@@ -11,7 +11,7 @@ We store your account (your email address), workspace memberships, projects, tas
 
 ## Mobile apps
 
-The iPhone, iPad and Android apps use the same account and workspace data. When an app crashes, it sends a crash report to [Sentry](https://sentry.io): the stack trace, device model, OS version, app version, and your user ID so a crash can be traced to an account. Reports don't include your email, tasks or comments. The apps don't track you across other apps or websites and have no ads.
+The iPhone, iPad and Android apps use the same account and workspace data. They don't send crash reports. The apps don't track you across other apps or websites and have no ads.
 
 ## Sign-in and tokens
 

@@ -1,3 +1,2 @@
 // "/$()/" keeps xcconfig from reading "//" in URLs as a comment.
 CONVEX_URL = https:/$()/energized-guineapig-888.convex.cloud
-SENTRY_DSN =

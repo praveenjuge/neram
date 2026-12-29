@@ -1,6 +1,5 @@
 // "/$()/" keeps xcconfig from reading "//" in URLs as a comment.
 CONVEX_URL = https:/$()/impartial-clam-554.convex.cloud
-SENTRY_DSN = https:/$()/6ddeb46b9e0ad5da5f211d5a74133844@o4509483678236672.ingest.us.sentry.io/4512238727266304
 // The Convex library's simulator slice is arm64 only, so Release simulator
 // builds (screenshots, UI tests) skip Intel.
 EXCLUDED_ARCHS[sdk=iphonesimulator*] = x86_64

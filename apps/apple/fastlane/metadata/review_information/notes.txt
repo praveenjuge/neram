@@ -24,7 +24,6 @@ There is no public content. Workspaces are private and invite-only, so tasks and
 EXTERNAL SERVICES
 - Convex (convex.dev): backend, database and sign-in.
 - Cloudflare Email Service: sends sign-in codes and invitation emails.
-- Sentry (sentry.io): crash reports only. No email, tasks or comments are sent.
 No AI services, payment processors, ads or tracking.
 
 REGIONS
