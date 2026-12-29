@@ -11,6 +11,7 @@ const app = defineApp({
     EMAIL_FROM: v.optional(v.string()),
     REVIEW_EMAIL: v.optional(v.string()),
     REVIEW_CODE: v.optional(v.string()),
+    SPRINT_REPAIR_CRON: v.optional(v.string()),
   },
 });
 
